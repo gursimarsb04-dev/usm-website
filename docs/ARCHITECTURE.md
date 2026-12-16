@@ -43,7 +43,7 @@ See [CONTENT_EDITING.md](./CONTENT_EDITING.md) for AI/human edit rules.
 
 ### Content
 - `page_sections`, `announcements`, `faqs`, `programs_content`, `team_members`, `chapter_page_content`
-- Each content table (plus `ssas` / `events`) has `year` and `is_current` (migration `012`). Public site and content RLS use `is_current = true`. Prefer Notion `*_current.json` when seeding.
+- Each content table (plus `ssas` / `events`) has `year` and `is_current` (migration `012`). Public site and content RLS use `is_current = true`. Seed from Notion `*_current.json` (plus Outdated rows kept non-current).
 - `content_changes` — audit log (`who`, `table_name`, `row_id`, before/after JSON, `source` human|ai, `approved`)
 
 ### Operations

@@ -35,7 +35,7 @@ npm run dev   # http://localhost:3000
 1. [supabase.com](https://supabase.com) → new project
 2. SQL Editor → run migrations in order (see `supabase/README.md`):
    `001` → `007` → `002` → `003` → `004` → `005` → `006` → `008` → `009` → `010` → `011` → `012`
-3. Then run `supabase/seed.sql` (public Current chapters/events/programs + EXAMPLE grants/tasks). Re-run when `*_current.json` Notion exports arrive.
+3. Then run `supabase/seed.sql` (year-tagged public content from `*_current.json` + Outdated rows with `is_current=false`; EXAMPLE grants/tasks only).
 4. Settings → API → copy URL + **anon** key into `.env.local`
 5. Copy **service_role** key into `.env.local` (server-only; never `NEXT_PUBLIC_`)
 6. Authentication → Providers → enable **Email** (magic links)
@@ -121,4 +121,4 @@ Editable marketing/ops copy lives in Supabase tables with stable slugs. Structur
 
 ## Privacy
 
-Seed and public pages intentionally omit phones, personal emails, street addresses, and donor data. Event descriptions from Notion were internal planning notes — public UI shows name / date / location only. Chapter counts in copy are normalized to **40+** where Notion docs conflict.
+Seed and public pages intentionally omit phones, personal emails, street addresses, and donor data. Event descriptions from Notion were internal planning notes — public UI shows name / date / location only. Public chapter count uses **43 SSAs** (Aug 2026 winner); Outdated facts stay in seed with `is_current = false`. Grants and tasks stay out of the repo.

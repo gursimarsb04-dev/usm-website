@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'United Sikh Movement', template: '%s · United Sikh Movement' },
   description:
-    "America's largest Sikh student network — helping Sikh youth excel professionally, personally, and spiritually across 40 active chapters nationwide.",
+    "America's largest Sikh student network — helping Sikh youth excel professionally, personally, and spiritually across 43 SSAs nationwide.",
   openGraph: { type: 'website', siteName: 'United Sikh Movement', images: ['/photos/hero.jpg'] },
   twitter: { card: 'summary_large_image', site: '@usmnetwork' },
 };

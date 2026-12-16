@@ -59,7 +59,7 @@ Content tables include:
 - `year` — optional label (e.g. `2025-26` or `2026`)
 - `is_current` — boolean; **public site only shows `is_current = true`**
 
-Prefer seeding from Notion `*_current.json` exports when available. Outdated rows may remain in the DB with `is_current = false` for history; do not delete chapters solely because they are outdated.
+Seed from the year-tagged Notion export (`chapters_current.json`, `events_current.json`, `programs_and_content_current.json`). Outdated rows may remain with `is_current = false` for history; do not delete chapters solely because they are outdated. Public chapter count uses **43 SSAs** (Aug 2026); Sacramento Langar Seva is Outdated and must not appear as a current program.
 
 ## Validation rules
 

@@ -9,9 +9,8 @@ Run in the Supabase SQL Editor, or with `supabase db push`.
    - `011` — roles, content tables, grants CRM, audit log, RLS
    - `012` — `year` + `is_current` on content tables; public RLS requires `is_current`
 2. **Seed**, after all migrations: `seed.sql`. It is safe to re-run.
-   Public content comes from the Notion export (prefer `chapters_current.json`, `events_current.json`, `programs_and_content_current.json` when those exist). Until then the seed uses the full export and marks inactive chapters `is_current = false`. Chapter counts in copy use **40+**. Operational placeholders (grants/tasks/AI queue) are marked `-- EXAMPLE` / `is_example = true`.
+   Public content is regenerated from the year-tagged Notion export: `chapters_current.json` (24), `events_current.json` (7 planned), and `programs_and_content_current.json`, plus non-current rows kept with `is_current = false` and `year` filled. Public copy uses **43 SSAs**. Sacramento Langar Seva is Outdated (`is_current = false`). Operational placeholders (grants/tasks/AI queue) are marked `-- EXAMPLE` / `is_example = true`.
    **Do not** put real grants/projects into seed — import locally via `scripts/import-internal.ts` and `data/internal/` (gitignored).
-   When the `*_current.json` files land, regenerate and re-apply `seed.sql`.
 
 `seed_all_ssas.sql`, `seed_ca_chapters.sql` and `seed_example.sql` are older standalone seeds. Prefer `seed.sql` for a fresh project.
 
