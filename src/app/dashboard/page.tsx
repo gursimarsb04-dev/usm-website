@@ -34,11 +34,11 @@ export default async function DashboardOverview() {
     safe<Grant>(grantQuery),
     loadTasks(ctx),
     loadChapterHealth(),
-    safe<{ id: string; ssa_id: string | null; request_type: string; details: string; status: string; created_at: string }>(
+    safe<{ id: string; ssa_id: string | null; category: string; description: string; status: string; created_at: string }>(
       db
-        .from('support_requests')
-        .select('id, ssa_id, request_type, details, status, created_at')
-        .in('status', ['new', 'in_review'])
+        .from('help_requests')
+        .select('id, ssa_id, category, description, status, created_at')
+        .in('status', ['new', 'in_review', 'in_progress'])
         .order('created_at', { ascending: false })
     ),
   ]);
@@ -183,9 +183,9 @@ export default async function DashboardOverview() {
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-teal-ink">
                           {h.ssa_id ? ssaNames.get(h.ssa_id) ?? 'Chapter' : 'USM'} ·{' '}
-                          <span className="capitalize">{h.request_type.replace('_', ' ')}</span>
+                          <span className="capitalize">{h.category.replace('_', ' ')}</span>
                         </p>
-                        <p className="line-clamp-1 text-xs text-teal-ink/60">{h.details}</p>
+                        <p className="line-clamp-1 text-xs text-teal-ink/60">{h.description}</p>
                       </div>
                       <Badge tone={h.status === 'new' ? 'gold' : 'neutral'}>{h.status.replace('_', ' ')}</Badge>
                     </li>

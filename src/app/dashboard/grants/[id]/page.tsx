@@ -59,8 +59,11 @@ export default async function GrantDetailPage({ params }: { params: { id: string
 
   const owners = await loadOwnerNames([grant.owner_id]);
   const stage = GRANT_STAGES.find(s => s.key === grant.stage);
-  const checklist = grant.checklist ?? {};
-  const done = DRAFT_ZERO_CHECKLIST.filter(i => checklist[i.key]).length;
+  const checklistItems = Array.isArray(grant.draft_zero_checklist) ? grant.draft_zero_checklist : [];
+  const doneByLabel = new Map(
+    checklistItems.map((c) => [c.item?.toLowerCase?.() ?? '', Boolean(c.done)]),
+  );
+  const done = DRAFT_ZERO_CHECKLIST.filter((i) => doneByLabel.get(i.label.toLowerCase()) || doneByLabel.get(i.key)).length;
 
   const facts: [string, React.ReactNode][] = [
     ['Funder', grant.funder ?? '—'],
@@ -68,7 +71,7 @@ export default async function GrantDetailPage({ params }: { params: { id: string
     ['Deadline', fmtDate(grant.deadline)],
     ['Platform', <ExternalLink key="p" href={grant.platform_url} label="Open application portal" />],
     ['Owner', grant.owner_id ? owners.get(grant.owner_id) ?? '—' : 'Unassigned'],
-    ['Google Doc', <ExternalLink key="d" href={grant.doc_url} label="Open document" />],
+    ['Google Doc', <ExternalLink key="d" href={grant.doc_link} label="Open document" />],
     ['Decision date', fmtDate(grant.decision_date)],
     ['Report due', fmtDate(grant.report_due)],
   ];
@@ -103,8 +106,11 @@ export default async function GrantDetailPage({ params }: { params: { id: string
 
         <Panel title={`Draft Zero checklist (${done}/${DRAFT_ZERO_CHECKLIST.length})`}>
           <ul className="space-y-2.5">
-            {DRAFT_ZERO_CHECKLIST.map(item => {
-              const ok = Boolean(checklist[item.key]);
+            {DRAFT_ZERO_CHECKLIST.map((item) => {
+              const ok =
+                doneByLabel.get(item.label.toLowerCase()) ||
+                doneByLabel.get(item.key) ||
+                false;
               return (
                 <li key={item.key} className="flex items-start gap-2.5 text-sm">
                   <span

@@ -6,9 +6,7 @@
 // static fallbacks without try/catch. Uses the anon client: only rows RLS
 // exposes publicly are visible.
 //
-// Column names below are the agreed shape for the content migration. Queries
-// use `select('*')` and sort/filter in JS so a missing optional column
-// (sort_order, published, …) degrades gracefully instead of erroring.
+// Column names match migration 011_roles_content_dashboard.sql.
 import { supabasePublic } from '@/lib/supabase-public';
 import { SSA_PUBLIC_COLUMNS } from '@/lib/ssa-columns';
 import { isSupabaseConfigured } from '@/lib/supabase-config';
@@ -18,28 +16,22 @@ type Base = { id: string; created_at?: string | null; updated_at?: string | null
 type Orderable = { sort_order?: number | null; published?: boolean | null };
 
 export type PageSection = Base & Orderable & {
-  page: string;          // e.g. 'home', 'about'
-  section_key: string;   // e.g. 'hero', 'mission'
-  title: string | null;
-  subtitle?: string | null;
+  slug: string;
+  page_path: string; // e.g. '/', '/about'
+  heading: string | null;
   body: string | null;
-  image_url?: string | null;
-  cta_label?: string | null;
-  cta_href?: string | null;
-  data?: Record<string, unknown> | null;
 };
 
 export type Announcement = Base & Orderable & {
+  slug: string;
   title: string;
   body: string | null;
-  link_url?: string | null;
-  link_label?: string | null;
   starts_at?: string | null;
   ends_at?: string | null;
-  ssa_id?: string | null; // null = network-wide
 };
 
 export type Faq = Base & Orderable & {
+  slug: string;
   question: string;
   answer: string;
   category?: string | null;
@@ -50,19 +42,13 @@ export type ProgramContent = Base & Orderable & {
   title: string;
   summary?: string | null;
   body?: string | null;
-  image_url?: string | null;
-  cta_label?: string | null;
-  cta_href?: string | null;
 };
 
 export type TeamMember = Base & Orderable & {
+  slug: string;
   name: string;
-  role?: string | null;
+  title_role?: string | null;
   bio?: string | null;
-  photo_url?: string | null;
-  group?: string | null; // e.g. 'board', 'staff'
-  email?: string | null;
-  linkedin_url?: string | null;
 };
 
 export type ContentEvent = Base & {
@@ -107,74 +93,95 @@ async function fetchRows<T>(
   }
 }
 
-export async function getPageSections(page?: string): Promise<PageSection[]> {
-  const rows = await fetchRows<PageSection>('page_sections', (q) => (page ? q.eq('page', page) : q));
+export async function getPageSections(pagePath?: string): Promise<PageSection[]> {
+  const rows = await fetchRows<PageSection>('page_sections', (q) => {
+    let query = q.eq('is_current', true);
+    if (pagePath) query = query.eq('page_path', pagePath);
+    return query;
+  });
   return bySortOrder(visible(rows));
 }
 
-/** One section by page + key, or null. */
-export async function getPageSection(page: string, sectionKey: string): Promise<PageSection | null> {
-  const rows = await getPageSections(page);
-  return rows.find((s) => s.section_key === sectionKey) ?? null;
+/** One section by page path + slug, or null. */
+export async function getPageSection(pagePath: string, slug: string): Promise<PageSection | null> {
+  const rows = await getPageSections(pagePath);
+  return rows.find((s) => s.slug === slug) ?? null;
 }
 
-export async function getAnnouncements(opts: { ssaId?: string | null; limit?: number } = {}): Promise<Announcement[]> {
+export async function getAnnouncements(opts: { limit?: number } = {}): Promise<Announcement[]> {
   const now = Date.now();
-  const rows = await fetchRows<Announcement>('announcements');
+  const rows = await fetchRows<Announcement>('announcements', (q) => q.eq('is_current', true));
   const active = visible(rows).filter((a) => {
     if (a.starts_at && new Date(a.starts_at).getTime() > now) return false;
     if (a.ends_at && new Date(a.ends_at).getTime() < now) return false;
-    if (opts.ssaId !== undefined && a.ssa_id != null && a.ssa_id !== opts.ssaId) return false;
     return true;
   });
-  const sorted = bySortOrder(active).sort((a, b) => {
-    // Newest first unless an explicit sort_order was set.
-    if ((a.sort_order ?? 0) !== (b.sort_order ?? 0)) return 0;
-    return (b.created_at ?? '').localeCompare(a.created_at ?? '');
-  });
+  const sorted = active.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
   return opts.limit ? sorted.slice(0, opts.limit) : sorted;
 }
 
 export async function getFaqs(category?: string): Promise<Faq[]> {
-  const rows = await fetchRows<Faq>('faqs', (q) => (category ? q.eq('category', category) : q));
+  const rows = await fetchRows<Faq>('faqs', (q) => {
+    let query = q.eq('is_current', true);
+    if (category) query = query.eq('category', category);
+    return query;
+  });
   return bySortOrder(visible(rows));
 }
 
 export async function getProgramsContent(): Promise<ProgramContent[]> {
-  return bySortOrder(visible(await fetchRows<ProgramContent>('programs_content')));
+  return bySortOrder(
+    visible(await fetchRows<ProgramContent>('programs_content', (q) => q.eq('is_current', true))),
+  );
 }
 
 export async function getProgramContent(slug: string): Promise<ProgramContent | null> {
-  const rows = await fetchRows<ProgramContent>('programs_content', (q) => q.eq('slug', slug));
+  const rows = await fetchRows<ProgramContent>('programs_content', (q) =>
+    q.eq('slug', slug).eq('is_current', true),
+  );
   return visible(rows)[0] ?? null;
 }
 
-export async function getTeamMembers(group?: string): Promise<TeamMember[]> {
-  const rows = await fetchRows<TeamMember>('team_members', (q) => (group ? q.eq('group', group) : q));
-  return bySortOrder(visible(rows));
+export async function getTeamMembers(): Promise<TeamMember[]> {
+  return bySortOrder(
+    visible(await fetchRows<TeamMember>('team_members', (q) => q.eq('is_current', true))),
+  );
 }
 
-/** Upcoming (default) or past events straight from the `events` table. */
+/**
+ * Upcoming (default) or past events from `events`.
+ * Public UI should show title / date / location only — descriptions from Notion
+ * were internal planning notes and are seeded as null.
+ */
 export async function getEvents(
   opts: { ssaId?: string | null; upcoming?: boolean; limit?: number } = {},
 ): Promise<ContentEvent[]> {
   const { ssaId, upcoming = true, limit = 100 } = opts;
   const nowIso = new Date().toISOString();
   const rows = await fetchRows<ContentEvent>('events', (q) => {
-    let query = upcoming ? q.gte('starts_at', nowIso) : q.lt('starts_at', nowIso);
+    let query = q.eq('is_current', true);
+    query = upcoming ? query.gte('starts_at', nowIso) : query.lt('starts_at', nowIso);
     if (ssaId) query = query.eq('ssa_id', ssaId);
     return query.order('starts_at', { ascending: upcoming }).limit(limit);
   });
-  // Hide events awaiting approval; `status` may not exist before migration 005.
+  // Hide pending; also tolerate missing is_current column pre-012 (eq may error → []).
   return rows.filter((e) => e.status !== 'pending');
 }
 
 /** Chapters live in the `ssas` table (public columns only — never `pin`). */
 export async function getChapters(): Promise<SSA[]> {
-  return fetchRows<SSA>('ssas', (q) => q.neq('status', 'inactive').order('name'), SSA_PUBLIC_COLUMNS);
+  return fetchRows<SSA>(
+    'ssas',
+    (q) => q.eq('is_current', true).neq('status', 'inactive').order('name'),
+    SSA_PUBLIC_COLUMNS,
+  );
 }
 
 export async function getChapterBySlug(slug: string): Promise<SSA | null> {
-  const rows = await fetchRows<SSA>('ssas', (q) => q.eq('slug', slug).limit(1), SSA_PUBLIC_COLUMNS);
+  const rows = await fetchRows<SSA>(
+    'ssas',
+    (q) => q.eq('slug', slug).eq('is_current', true).limit(1),
+    SSA_PUBLIC_COLUMNS,
+  );
   return rows[0] ?? null;
 }

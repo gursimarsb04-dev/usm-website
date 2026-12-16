@@ -5,12 +5,15 @@
 Run in the Supabase SQL Editor, or with `supabase db push`.
 
 1. **Migrations**, in this order. `007` has to run before `002`, because `002` grants column access on columns that `007` adds.
-   `001` -> `007` -> `002` -> `003` -> `004` -> `005` -> `006` -> `008` -> `009` -> `010` -> `011`
-   `011_roles_content_dashboard.sql` is additive. It adds the role system, the AI-editable content tables, the ops dashboard tables (grants, projects, tasks, help requests), the directors-only tables, and the AI and audit tables. It has RLS on every new table.
+   `001` -> `007` -> `002` -> `003` -> `004` -> `005` -> `006` -> `008` -> `009` -> `010` -> `011` -> `012`
+   - `011` — roles, content tables, grants CRM, audit log, RLS
+   - `012` — `year` + `is_current` on content tables; public RLS requires `is_current`
 2. **Seed**, after all migrations: `seed.sql`. It is safe to re-run.
-   It contains the real chapter roster (the same 82 chapters as `seed_all_ssas.sql`) plus placeholder rows. Every placeholder row is marked `-- EXAMPLE`, has `is_example = true`, and uses an `example-` slug. Remove them with `delete from public.<table> where is_example;`.
+   Public content comes from the Notion export (prefer `chapters_current.json`, `events_current.json`, `programs_and_content_current.json` when those exist). Until then the seed uses the full export and marks inactive chapters `is_current = false`. Chapter counts in copy use **40+**. Operational placeholders (grants/tasks/AI queue) are marked `-- EXAMPLE` / `is_example = true`.
+   **Do not** put real grants/projects into seed — import locally via `scripts/import-internal.ts` and `data/internal/` (gitignored).
+   When the `*_current.json` files land, regenerate and re-apply `seed.sql`.
 
-`seed_all_ssas.sql`, `seed_ca_chapters.sql` and `seed_example.sql` are older standalone seeds. `seed.sql` replaces them for a fresh project.
+`seed_all_ssas.sql`, `seed_ca_chapters.sql` and `seed_example.sql` are older standalone seeds. Prefer `seed.sql` for a fresh project.
 
 ## First director
 

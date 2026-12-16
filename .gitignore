@@ -4,6 +4,12 @@ node_modules
 .env
 .vercel
 *.tsbuildinfo
+.worktrees/
+
+# Internal ops exports (grants, projects/tasks) — never commit; may be public repo
+data/internal/*
+!data/internal/README.md
+!data/internal/.gitkeep
 
 # credential sheet — never commit
 USM-portal-logins.pdf

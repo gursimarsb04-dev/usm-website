@@ -34,7 +34,7 @@ export async function loadChapterHealth() {
     safe<{ ssa_id: string; member_count: number | null; school_year: string }>(
       db.from('wrapped_submissions').select('ssa_id, member_count, school_year').order('school_year', { ascending: false })
     ),
-    safe<{ ssa_id: string | null; status: string }>(db.from('support_requests').select('ssa_id, status')),
+    safe<{ ssa_id: string | null; status: string }>(db.from('help_requests').select('ssa_id, status')),
   ]);
 
   const eventsOk = !events.error;

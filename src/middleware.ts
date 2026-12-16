@@ -3,11 +3,20 @@ import { createServerClient } from '@supabase/ssr';
 import { getSupabaseAnonKey, getSupabaseUrl } from '@/lib/supabase-config';
 import { canAccessDashboard, canAccessSsaHome, homePathForRole, normalizeRole } from '@/lib/roles';
 
-// Protects /dashboard/** and the SSA leader home at exactly /ssa. Public
-// chapter pages at /ssa/[slug] are deliberately not matched.
+// Protect /dashboard/** and SSA leader portal routes. Public chapter landings
+// at /ssa/[slug] are matched then immediately passed through when the segment
+// is not a known portal page.
 export const config = {
-  matcher: ['/dashboard/:path*', '/ssa'],
+  matcher: ['/dashboard/:path*', '/ssa', '/ssa/:path*'],
 };
+
+const SSA_PORTAL = new Set(['help', 'events', 'content', 'ai']);
+
+function isSsaPortalPath(pathname: string) {
+  if (pathname === '/ssa') return true;
+  const seg = pathname.split('/')[2];
+  return Boolean(seg && SSA_PORTAL.has(seg));
+}
 
 function redirectTo(req: NextRequest, path: string, params?: Record<string, string>) {
   const url = req.nextUrl.clone();
@@ -18,9 +27,15 @@ function redirectTo(req: NextRequest, path: string, params?: Record<string, stri
 }
 
 export async function middleware(req: NextRequest) {
+  const path = req.nextUrl.pathname;
+
+  // Public chapter pages: /ssa/<slug>
+  if (path.startsWith('/ssa/') && !isSsaPortalPath(path)) {
+    return NextResponse.next();
+  }
+
   const url = getSupabaseUrl();
   const anon = getSupabaseAnonKey();
-  const path = req.nextUrl.pathname;
 
   // Without Supabase there is no way to authenticate, so send people to the
   // login page, which explains that sign-in isn't set up yet.

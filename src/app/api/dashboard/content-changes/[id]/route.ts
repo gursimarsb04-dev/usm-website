@@ -32,8 +32,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       .from('content_changes')
       .update({
         approved: decision === 'approve',
-        reviewed_by: ctx.userId,
-        reviewed_at: new Date().toISOString(),
+        approved_by: ctx.userId,
+        approved_at: new Date().toISOString(),
       })
       .eq('id', params.id)
       .is('approved', null)

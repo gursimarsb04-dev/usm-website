@@ -19,8 +19,8 @@ export default async function ProjectsPage() {
   if (!ctx) return null;
 
   const tasks = await loadTasks(ctx);
-  const grantIds = Array.from(new Set(tasks.data.map(t => t.grant_id).filter(Boolean))) as string[];
-  const eventIds = Array.from(new Set(tasks.data.map(t => t.event_id).filter(Boolean))) as string[];
+  const grantIds = Array.from(new Set(tasks.data.map((t) => t.linked_grant_id).filter(Boolean))) as string[];
+  const eventIds = Array.from(new Set(tasks.data.map((t) => t.linked_event_id).filter(Boolean))) as string[];
 
   const [owners, grants, events] = await Promise.all([
     loadOwnerNames(tasks.data.map(t => t.owner_id)),
@@ -47,12 +47,12 @@ export default async function ProjectsPage() {
         return {
           id: t.id,
           title: t.title ?? 'Untitled task',
-          href: t.grant_id ? `/dashboard/grants/${t.grant_id}` : undefined,
+          href: t.linked_grant_id ? `/dashboard/grants/${t.linked_grant_id}` : undefined,
           meta: [
             t.owner_id ? `Owner: ${owners.get(t.owner_id) ?? '—'}` : 'Unowned',
             `Due: ${fmtDate(t.due_date)}`,
-            t.grant_id ? `Grant: ${grantName.get(t.grant_id) ?? '—'}` : null,
-            t.event_id ? `Event: ${eventName.get(t.event_id) ?? '—'}` : null,
+            t.linked_grant_id ? `Grant: ${grantName.get(t.linked_grant_id) ?? '—'}` : null,
+            t.linked_event_id ? `Event: ${eventName.get(t.linked_event_id) ?? '—'}` : null,
           ],
           badge: d !== null && d < 0 ? <Badge tone="bad">Overdue</Badge> : undefined,
         };

@@ -5,8 +5,8 @@ import PageHeader from '@/components/dashboard/PageHeader';
 import StatCard from '@/components/dashboard/StatCard';
 import { dashboardDb, fmtDate, fmtMoney, okContext, safe } from '@/lib/dashboard';
 
-type Donor = { id: string; name: string | null; email: string | null };
-type Gift = { donor_id: string; amount: number | null; given_at: string | null };
+type Donor = { id: string; display_name: string | null; email: string | null };
+type Gift = { donor_id: string; amount: number | null; gift_date: string | null };
 
 // Donor data is directors-only and is deliberately never passed to any AI
 // helper, webhook payload or prompt. Keep it that way.
@@ -27,8 +27,8 @@ export default async function DonorsPage() {
 
   const db = dashboardDb();
   const [donors, gifts] = await Promise.all([
-    safe<Donor>(db.from('donors').select('id, name, email').order('name')),
-    safe<Gift>(db.from('gifts').select('donor_id, amount, given_at')),
+    safe<Donor>(db.from('donors').select('id, display_name, email').order('display_name')),
+    safe<Gift>(db.from('gifts').select('donor_id, amount, gift_date')),
   ]);
 
   const totals = new Map<string, { total: number; count: number; last: string | null }>();
@@ -36,7 +36,7 @@ export default async function DonorsPage() {
     const t = totals.get(g.donor_id) ?? { total: 0, count: 0, last: null };
     t.total += Number(g.amount ?? 0);
     t.count += 1;
-    if (g.given_at && (!t.last || g.given_at > t.last)) t.last = g.given_at;
+    if (g.gift_date && (!t.last || g.gift_date > t.last)) t.last = g.gift_date;
     totals.set(g.donor_id, t);
   }
   const grand = gifts.data.reduce((n, g) => n + Number(g.amount ?? 0), 0);
@@ -63,13 +63,16 @@ export default async function DonorsPage() {
           </div>
           <DataTable<Donor>
             rows={donors.data}
-            rowKey={d => d.id}
+            rowKey={(d) => d.id}
             columns={[
-              { header: 'Donor', cell: d => <span className="font-semibold text-teal">{d.name ?? '—'}</span> },
-              { header: 'Email', cell: d => d.email ?? '—' },
-              { header: 'Gifts', cell: d => totals.get(d.id)?.count ?? 0 },
-              { header: 'Total', cell: d => fmtMoney(totals.get(d.id)?.total ?? 0) },
-              { header: 'Last gift', cell: d => fmtDate(totals.get(d.id)?.last) },
+              {
+                header: 'Donor',
+                cell: (d) => <span className="font-semibold text-teal">{d.display_name ?? '—'}</span>,
+              },
+              { header: 'Email', cell: (d) => d.email ?? '—' },
+              { header: 'Gifts', cell: (d) => totals.get(d.id)?.count ?? 0 },
+              { header: 'Total', cell: (d) => fmtMoney(totals.get(d.id)?.total ?? 0) },
+              { header: 'Last gift', cell: (d) => fmtDate(totals.get(d.id)?.last) },
             ]}
           />
         </>

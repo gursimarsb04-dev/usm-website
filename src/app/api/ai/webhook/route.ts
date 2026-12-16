@@ -11,7 +11,16 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 // Auth: `Authorization: Bearer <AI_WEBHOOK_SECRET>`. Without the env var set the
 // endpoint is disabled (503).
 
-const ALLOWED_TARGETS = ['ssas', 'events', 'blog_posts', 'resources', 'opportunities', 'programs'];
+const ALLOWED_TARGETS = [
+  'page_sections',
+  'announcements',
+  'faqs',
+  'programs_content',
+  'team_members',
+  'chapter_page_content',
+  'events',
+  'ssas',
+];
 
 function authorized(req: Request) {
   const secret = process.env.AI_WEBHOOK_SECRET;
@@ -37,18 +46,24 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const helper = str(body.helper, 120);
-  const target_table = str(body.target_table, 60);
-  const summary = str(body.summary, 500);
-  const proposed_value = str(body.proposed_value, 20_000);
-  if (!helper || !target_table || !summary || !proposed_value) {
+  const table_name = str(body.table_name, 60) ?? str(body.target_table, 60);
+  const field_name = str(body.field_name, 80) ?? str(body.field, 80) ?? 'body';
+  const notes = str(body.notes, 500) ?? str(body.summary, 500);
+  if (!table_name) {
+    return NextResponse.json({ error: 'table_name is required' }, { status: 400 });
+  }
+  if (!ALLOWED_TARGETS.includes(table_name)) {
     return NextResponse.json(
-      { error: 'helper, target_table, summary and proposed_value are required strings' },
-      { status: 400 }
+      { error: `table_name must be one of: ${ALLOWED_TARGETS.join(', ')}` },
+      { status: 400 },
     );
   }
-  if (!ALLOWED_TARGETS.includes(target_table)) {
-    return NextResponse.json({ error: `target_table must be one of: ${ALLOWED_TARGETS.join(', ')}` }, { status: 400 });
+
+  const row_id = str(body.row_id, 80) ?? str(body.target_id, 80);
+  const before_json = body.before ?? body.before_json ?? null;
+  const after_json = body.after ?? body.after_json ?? body.proposed_value ?? null;
+  if (after_json == null) {
+    return NextResponse.json({ error: 'after / after_json is required' }, { status: 400 });
   }
 
   try {
@@ -56,12 +71,12 @@ export async function POST(req: Request) {
       .from('content_changes')
       .insert({
         source: 'ai',
-        proposed_by: helper,
-        target_table,
-        target_id: str(body.target_id, 80),
-        field: str(body.field, 80),
-        summary,
-        proposed_value,
+        table_name,
+        row_id,
+        field_name,
+        before_json,
+        after_json: typeof after_json === 'string' ? { value: after_json } : after_json,
+        notes,
         approved: null,
       })
       .select('id')
