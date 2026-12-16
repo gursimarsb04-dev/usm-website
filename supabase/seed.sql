@@ -6,7 +6,8 @@
 --   events.json / events_current.json (7 Current planned)
 --   programs_and_content_current.json (+ outdated rows from full file)
 --
--- Requires migrations 001–012 (year + is_current).
+-- Requires migrations 001–013 (portal v1 + year + is_current).
+-- Public pages do not show student leader names until leaders_confirmed.
 -- Public site filters is_current = true.
 -- Chapter count winner: 43 SSAs (Aug 2026).
 -- Sacramento Langar Seva is Outdated (is_current = false), not a current program.
@@ -17,70 +18,70 @@
 
 -- ── Chapters (Current → is_current true; Outdated → false) ──
 insert into public.ssas (slug, name, school, city, state, instagram_handle, description, website, board_members, status, year, is_current) values
-  ('rutgers-university-new-brunswick', 'Rutgers Sikh Student Association', 'Rutgers University - New Brunswick', 'New Brunswick', 'NJ', 'rutgerssikh', null, null, '[{"name": "Darshbir Singh Saini", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('purdue-university', 'Purdue University Sikh Student Association', 'Purdue University', 'West Lafayette', 'IN', 'Ssa.purdue', null, null, '[{"name": "Arshmeet Sodhi", "role": "Service and Education Chair"}]'::jsonb, 'live', '2026-27', true),
-  ('uc-merced', 'Sikh Student Association', 'UC Merced', 'Merced', 'CA', 'ssaucm', null, null, '[{"name": "Abhayjit Singh", "role": "President"}]'::jsonb, 'inactive', '2024-25', false),
-  ('california-state-university-of-northridge', 'CSUN Sikh Student Association', 'California State University of Northridge', 'Northridge', 'CA', 'Csun_ssa', null, null, '[{"name": "Manpreet kaur", "role": "President"}]'::jsonb, 'inactive', '2024-25', false),
-  ('san-jose-state-university', 'Sikh Student Association at SJSU', 'San Jose State University', 'San Jose', null, 'ssasjsu', null, null, '[{"name": "Manjeet Singh", "role": "seva Coordinator"}]'::jsonb, 'live', '2026-27', true),
-  ('california-state-university-fresno', 'Fresno State Gurbani Club', 'California State University Fresno', 'Fresno', 'CA', 'Fresnostate_gurbani_club', null, null, '[{"name": "Jasmeet Singh", "role": "President"}]'::jsonb, 'inactive', '2024-25', false),
-  ('university-of-illinois-at-urbana-champaign', 'UIUC SSA', 'University of Illinois at Urbana Champaign', 'Urbana', 'IL', 'uiuc_ssa', null, null, '[{"name": "Japjeev Kaur", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('uc-irvine', 'SSA UCI', 'UC Irvine', 'Irvine', 'CA', 'Ssa.ucirvine', null, null, '[{"name": "Varleen Kaur", "role": "President"}]'::jsonb, 'inactive', '2024-25', false),
-  ('santa-clara-university', 'Santa Clara University Sikhs', 'Santa Clara University', 'Santa Clara', 'CA', 'scusikhs', null, null, '[{"name": "Tejbir Sandhu", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('university-of-maryland', 'University of Maryland Sikh Student Association', 'University of Maryland', 'College Park', 'MD', 'Umdssa', null, null, '[{"name": "Navtej Singh Mann", "role": "Treasurer"}]'::jsonb, 'live', '2026-27', true),
-  ('carnegie-mellon-university', 'CMU SSA', 'Carnegie Mellon University', 'Las Vegas', 'NV', 'ssa.cmu', null, null, '[{"name": "Asees Kaur Chadha", "role": "Co-President"}]'::jsonb, 'live', '2026-27', true),
-  ('chapman-university', 'Sikh Student Association', 'Chapman University', 'Orange', 'CA', 'chapman.ssa', null, null, '[{"name": "Kiranjot Atwal", "role": "President"}]'::jsonb, 'inactive', '2024-25', false),
-  ('university-of-texas-at-austin', 'Texas SSA (or UT SSA but UT is trademarked for IG)', 'University of Texas at Austin', 'Austin', 'TX', 'texas_ssa', null, null, '[{"name": "Harry Singh Kang", "role": "President"}]'::jsonb, 'inactive', '2023-24', false),
-  ('new-jersey-institute-of-technology', 'NJITSSA', 'New Jersey Institute of Technology', 'Newark', 'NJ', 'njitssa', null, null, '[{"name": "Divneel Singh", "role": "VP"}]'::jsonb, 'live', '2026-27', true),
-  ('csu-stanislaus', 'Stan State SSA', 'CSU Stanislaus', 'Turlock', 'CA', 'Stanstatessa', null, null, '[{"name": "Rajveer Kaur", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('st-johns-university', 'SJU Avaaz', 'St. John''s University', 'Queens', 'NY', 'sjuavaaz', null, null, '[{"name": "Ekjot Jaswal", "role": "Secretary"}]'::jsonb, 'inactive', '2024-25', false),
-  ('princeton-university', 'Sikhs of Princeton', 'Princeton University', 'Princeton', 'NJ', 'sikhsofprinceton', null, null, '[{"name": "Ranveer Singh", "role": "Co-President"}]'::jsonb, 'live', '2026-27', true),
-  ('csu-long-beach', 'CSULB SSA', 'CSU Long Beach', 'Long Beach', 'CA', 'ssa_csulb', null, null, '[{"name": "Taranjot Kaur", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('csu-san-marcos', 'CSUSM SSA', 'CSU San Marcos', 'San Marcos', 'CA', 'CSUSM_SSA', null, null, '[{"name": "Navkiran kaler", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('columbia-university', 'columbia', 'Columbia University', 'New York', 'NY', 'columbiasikhs', null, null, '[{"name": "Jasminder Kohli", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('cornell-university', 'Cornell Sikh Student Association', 'Cornell University', 'Ithaca', 'NY', 'cornellsikhs', null, null, '[{"name": "Avneet Mehr", "role": "Senior Advisor, Former President"}]'::jsonb, 'live', '2026-27', true),
-  ('uc-riverside', 'UC Riverside SSA', 'UC Riverside', 'Riverside', 'CA', 'SSAUCR', null, null, '[{"name": "Achint Kaur", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('texas-tech-university', 'Texas Tech Sikh Student Association', 'Texas Tech University', 'Lubbock', 'TX', 'texastechsikhs', null, null, '[{"name": "Gursneh Kaur", "role": "President"}]'::jsonb, 'inactive', '2024-25', false),
-  ('de-anza-college', 'Sikh Student Association - De Anza', 'De Anza College', 'Cupertino', 'CA', 'ssa_deanza', null, null, '[{"name": "Harshdeep Singh", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('orange-coast-college', 'OCC SSA', 'Orange Coast College', 'Costa Mesa', 'CA', 'Occ.ssa', null, null, '[{"name": "Manjeet Singh", "role": "Treasurer"}]'::jsonb, 'inactive', '2024-25', false),
-  ('csu-east-bay', 'Sikh Student Association East Bay', 'CSU East Bay', 'Hayward', 'CA', 'ssa.eastbay', null, null, '[{"name": "Navdeep Kaur", "role": "President"}]'::jsonb, 'inactive', '2024-25', false),
+  ('rutgers-university-new-brunswick', 'Rutgers Sikh Student Association', 'Rutgers University - New Brunswick', 'New Brunswick', 'NJ', 'rutgerssikh', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('purdue-university', 'Purdue University Sikh Student Association', 'Purdue University', 'West Lafayette', 'IN', 'Ssa.purdue', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('uc-merced', 'Sikh Student Association', 'UC Merced', 'Merced', 'CA', 'ssaucm', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('california-state-university-of-northridge', 'CSUN Sikh Student Association', 'California State University of Northridge', 'Northridge', 'CA', 'Csun_ssa', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('san-jose-state-university', 'Sikh Student Association at SJSU', 'San Jose State University', 'San Jose', null, 'ssasjsu', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('california-state-university-fresno', 'Fresno State Gurbani Club', 'California State University Fresno', 'Fresno', 'CA', 'Fresnostate_gurbani_club', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('university-of-illinois-at-urbana-champaign', 'UIUC SSA', 'University of Illinois at Urbana Champaign', 'Urbana', 'IL', 'uiuc_ssa', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('uc-irvine', 'SSA UCI', 'UC Irvine', 'Irvine', 'CA', 'Ssa.ucirvine', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('santa-clara-university', 'Santa Clara University Sikhs', 'Santa Clara University', 'Santa Clara', 'CA', 'scusikhs', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('university-of-maryland', 'University of Maryland Sikh Student Association', 'University of Maryland', 'College Park', 'MD', 'Umdssa', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('carnegie-mellon-university', 'CMU SSA', 'Carnegie Mellon University', 'Las Vegas', 'NV', 'ssa.cmu', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('chapman-university', 'Sikh Student Association', 'Chapman University', 'Orange', 'CA', 'chapman.ssa', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('university-of-texas-at-austin', 'Texas SSA (or UT SSA but UT is trademarked for IG)', 'University of Texas at Austin', 'Austin', 'TX', 'texas_ssa', null, null, '[]'::jsonb, 'inactive', '2023-24', false),
+  ('new-jersey-institute-of-technology', 'NJITSSA', 'New Jersey Institute of Technology', 'Newark', 'NJ', 'njitssa', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('csu-stanislaus', 'Stan State SSA', 'CSU Stanislaus', 'Turlock', 'CA', 'Stanstatessa', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('st-johns-university', 'SJU Avaaz', 'St. John''s University', 'Queens', 'NY', 'sjuavaaz', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('princeton-university', 'Sikhs of Princeton', 'Princeton University', 'Princeton', 'NJ', 'sikhsofprinceton', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('csu-long-beach', 'CSULB SSA', 'CSU Long Beach', 'Long Beach', 'CA', 'ssa_csulb', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('csu-san-marcos', 'CSUSM SSA', 'CSU San Marcos', 'San Marcos', 'CA', 'CSUSM_SSA', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('columbia-university', 'columbia', 'Columbia University', 'New York', 'NY', 'columbiasikhs', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('cornell-university', 'Cornell Sikh Student Association', 'Cornell University', 'Ithaca', 'NY', 'cornellsikhs', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('uc-riverside', 'UC Riverside SSA', 'UC Riverside', 'Riverside', 'CA', 'SSAUCR', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('texas-tech-university', 'Texas Tech Sikh Student Association', 'Texas Tech University', 'Lubbock', 'TX', 'texastechsikhs', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('de-anza-college', 'Sikh Student Association - De Anza', 'De Anza College', 'Cupertino', 'CA', 'ssa_deanza', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('orange-coast-college', 'OCC SSA', 'Orange Coast College', 'Costa Mesa', 'CA', 'Occ.ssa', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('csu-east-bay', 'Sikh Student Association East Bay', 'CSU East Bay', 'Hayward', 'CA', 'ssa.eastbay', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
   ('george-mason-university', 'GMU Sikh Student Association', 'George Mason University', null, null, 'gmu_ssa', null, null, '[]'::jsonb, 'inactive', '2022', false),
-  ('sacramento-state', 'Sac state Sikh student association', 'Sacramento State', 'Sacramento', null, null, null, null, '[{"name": "Kamalpreet kaur", "role": "Vice president"}]'::jsonb, 'inactive', '2024-25', false),
-  ('university-of-southern-california', 'USC Sikh Student Association', 'University of Southern California', 'Los Angeles', 'CA', 'uscsikhs', null, null, '[{"name": "Gagneet Sidhu", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('ut-dallas', 'Sikh Student Association of UTDallas', 'UT Dallas', 'Richardson', 'TX', 'utd.ssa', null, null, '[{"name": "Sehaj Kaur Bal", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('california-state-univesity-san-bernardino', 'Sikh Student Association at CSUSB', 'California State Univesity San Bernardino', 'San Bernardino', 'CA', 'csusbssa', null, null, '[{"name": "Kabir Suri", "role": "President"}]'::jsonb, 'inactive', '2023-24', false),
-  ('university-of-georgia', 'UGA sikh student association', 'University of Georgia', 'Athens', null, 'Uga_ssa', null, null, '[{"name": "Amrinder Jakhar", "role": "President"}]'::jsonb, 'inactive', '2023-24', false),
-  ('boston-university', 'Sikh Association at Boston University (SABU)', 'Boston University', 'Boston', 'MA', 'sikhassociationbu', null, null, '[{"name": "Sukhneet Kaur Bhogal", "role": "President"}]'::jsonb, 'inactive', '2023-24', false),
-  ('csu-fullerton', 'CSUF SSA', 'CSU Fullerton', 'Fullerton', 'CA', 'csufssa', null, null, '[{"name": "Sehaj Dhaliwal", "role": "Co president"}]'::jsonb, 'live', '2026-27', true),
-  ('university-of-washington', 'UW Sikh Student Association', 'University of Washington', 'Seattle', 'WA', 'ssa_uw', null, null, '[{"name": "Jasjot Kaur Sanghera", "role": "Facilitator"}]'::jsonb, 'inactive', '2024-25', false),
-  ('university-of-san-francisco', 'Sikh Student Association', 'University of San Francisco', 'San Francisco', null, 'Sfsu_ssa', null, null, '[{"name": "Navneet Kaur", "role": "President"}]'::jsonb, 'live', '2026-27', true),
+  ('sacramento-state', 'Sac state Sikh student association', 'Sacramento State', 'Sacramento', null, null, null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('university-of-southern-california', 'USC Sikh Student Association', 'University of Southern California', 'Los Angeles', 'CA', 'uscsikhs', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('ut-dallas', 'Sikh Student Association of UTDallas', 'UT Dallas', 'Richardson', 'TX', 'utd.ssa', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('california-state-univesity-san-bernardino', 'Sikh Student Association at CSUSB', 'California State Univesity San Bernardino', 'San Bernardino', 'CA', 'csusbssa', null, null, '[]'::jsonb, 'inactive', '2023-24', false),
+  ('university-of-georgia', 'UGA sikh student association', 'University of Georgia', 'Athens', null, 'Uga_ssa', null, null, '[]'::jsonb, 'inactive', '2023-24', false),
+  ('boston-university', 'Sikh Association at Boston University (SABU)', 'Boston University', 'Boston', 'MA', 'sikhassociationbu', null, null, '[]'::jsonb, 'inactive', '2023-24', false),
+  ('csu-fullerton', 'CSUF SSA', 'CSU Fullerton', 'Fullerton', 'CA', 'csufssa', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('university-of-washington', 'UW Sikh Student Association', 'University of Washington', 'Seattle', 'WA', 'ssa_uw', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('university-of-san-francisco', 'Sikh Student Association', 'University of San Francisco', 'San Francisco', null, 'Sfsu_ssa', null, null, '[]'::jsonb, 'live', '2026-27', true),
   ('indiana-university', 'Sikh Student Association', 'Indiana University', null, null, 'ssa.iu', null, null, '[]'::jsonb, 'inactive', '2022', false),
   ('penn-state-university', 'PSU SSA', 'Penn State University', null, null, 'psu_ssa', null, null, '[]'::jsonb, 'inactive', '2022', false),
   ('stony-brook-university', 'Stony Brook Sikhs', 'Stony Brook University', null, null, 'stonybrookssa', null, null, '[]'::jsonb, 'inactive', '2022', false),
-  ('uc-santa-cruz', 'Sikh Student Association', 'UC Santa Cruz', 'Santa Cruz', 'CA', 'ucsc_ssa', null, null, '[{"name": "Japleen Dang", "role": "President"}]'::jsonb, 'live', '2026-27', true),
-  ('ucla', 'UCLA SSA', 'UCLA', 'Los Angeles', 'CA', 'ucla_ssa', null, null, '[{"name": "Aagya Kaur", "role": "Co-President"}]'::jsonb, 'inactive', '2024-25', false),
-  ('uc-santa-barbara', 'UCSB Sikh Student Association', 'UC Santa Barbara', 'Santa Barbara', 'CA', 'Ucsbssa', null, null, '[{"name": "Abhayjeet Dhoot", "role": "Co President"}]'::jsonb, 'live', '2026-27', true),
-  ('san-francisco-state-university', 'Sikh Students Association (SSA)', 'San Francisco State University', 'San Francisco', 'CA', 'sfsu_ssa', null, null, '[{"name": "Bhupinder Singh", "role": "President"}]'::jsonb, 'inactive', '2024-25', false),
-  ('las-positas-college', 'Sikh Student Association', 'Las Positas College', 'Livermore', 'CA', 'ssa.lpc', null, null, '[{"name": "Tanisha Kaur", "role": "President/Founder"}]'::jsonb, 'inactive', '2023-24', false),
-  ('uc-berkeley', 'Berkeley Sikh Student Association', 'UC Berkeley', 'Berkeley', 'CA', 'ucbssa', null, null, '[{"name": "Gurneet Kaur", "role": "Co-President"}]'::jsonb, 'live', '2026-27', true),
-  ('uc-san-diego', 'UCSD Sikh Student Association', 'UC San Diego', 'La Jolla', 'CA', 'ssa_ucsd', null, null, '[{"name": "Harman Behniwal", "role": "Co- President"}]'::jsonb, 'inactive', '2024-25', false),
-  ('uc-davis', 'SSA UC Davis', 'UC Davis', 'Davis', 'CA', 'ssaucdavis', null, null, '[{"name": "Samreen Kaur", "role": "Co-President"}]'::jsonb, 'live', '2026-27', true),
-  ('cal-poly-pomona', 'CPP Sikh Student Association', 'Cal Poly Pomona', 'Pomona', 'CA', 'CPPSSA', null, null, '[{"name": "Khushmeen Kaur", "role": "President"}]'::jsonb, 'inactive', '2024-25', false),
-  ('harvard-college', 'Sikhs and Companions of Harvard (SACH)', 'Harvard College', 'Cambridge', 'MA', 'harvardsikhs', null, null, '[{"name": "Jasdeep Gurm", "role": "Vice-President"}]'::jsonb, 'inactive', '2023-24', false),
+  ('uc-santa-cruz', 'Sikh Student Association', 'UC Santa Cruz', 'Santa Cruz', 'CA', 'ucsc_ssa', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('ucla', 'UCLA SSA', 'UCLA', 'Los Angeles', 'CA', 'ucla_ssa', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('uc-santa-barbara', 'UCSB Sikh Student Association', 'UC Santa Barbara', 'Santa Barbara', 'CA', 'Ucsbssa', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('san-francisco-state-university', 'Sikh Students Association (SSA)', 'San Francisco State University', 'San Francisco', 'CA', 'sfsu_ssa', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('las-positas-college', 'Sikh Student Association', 'Las Positas College', 'Livermore', 'CA', 'ssa.lpc', null, null, '[]'::jsonb, 'inactive', '2023-24', false),
+  ('uc-berkeley', 'Berkeley Sikh Student Association', 'UC Berkeley', 'Berkeley', 'CA', 'ucbssa', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('uc-san-diego', 'UCSD Sikh Student Association', 'UC San Diego', 'La Jolla', 'CA', 'ssa_ucsd', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('uc-davis', 'SSA UC Davis', 'UC Davis', 'Davis', 'CA', 'ssaucdavis', null, null, '[]'::jsonb, 'live', '2026-27', true),
+  ('cal-poly-pomona', 'CPP Sikh Student Association', 'Cal Poly Pomona', 'Pomona', 'CA', 'CPPSSA', null, null, '[]'::jsonb, 'inactive', '2024-25', false),
+  ('harvard-college', 'Sikhs and Companions of Harvard (SACH)', 'Harvard College', 'Cambridge', 'MA', 'harvardsikhs', null, null, '[]'::jsonb, 'inactive', '2023-24', false),
   ('virginia-commonwealth-university', 'Sikh Student Association of Virginia Commonwealth University', 'Virginia Commonwealth University', null, null, 'ssa_vcu', null, null, '[]'::jsonb, 'inactive', '2022', false)
 on conflict (slug) do update set
   name = excluded.name, school = excluded.school, city = excluded.city, state = excluded.state,
-  instagram_handle = excluded.instagram_handle, board_members = excluded.board_members,
+  instagram_handle = excluded.instagram_handle, board_members = '[]'::jsonb,
   status = excluded.status, year = excluded.year, is_current = excluded.is_current;
 
 -- Chapter landing extras
 insert into public.chapter_page_content (ssa_id, about, join_url, socials, leaders, year, is_current)
 select s.id, null, null,
   jsonb_strip_nulls(jsonb_build_object('instagram', nullif(s.instagram_handle, ''))),
-  coalesce(s.board_members, '[]'::jsonb), s.year, s.is_current
+  '[]'::jsonb, s.year, s.is_current
 from public.ssas s
 where s.slug in ('rutgers-university-new-brunswick', 'purdue-university', 'uc-merced', 'california-state-university-of-northridge', 'san-jose-state-university', 'california-state-university-fresno', 'university-of-illinois-at-urbana-champaign', 'uc-irvine', 'santa-clara-university', 'university-of-maryland', 'carnegie-mellon-university', 'chapman-university', 'university-of-texas-at-austin', 'new-jersey-institute-of-technology', 'csu-stanislaus', 'st-johns-university', 'princeton-university', 'csu-long-beach', 'csu-san-marcos', 'columbia-university', 'cornell-university', 'uc-riverside', 'texas-tech-university', 'de-anza-college', 'orange-coast-college', 'csu-east-bay', 'george-mason-university', 'sacramento-state', 'university-of-southern-california', 'ut-dallas', 'california-state-univesity-san-bernardino', 'university-of-georgia', 'boston-university', 'csu-fullerton', 'university-of-washington', 'university-of-san-francisco', 'indiana-university', 'penn-state-university', 'stony-brook-university', 'uc-santa-cruz', 'ucla', 'uc-santa-barbara', 'san-francisco-state-university', 'las-positas-college', 'uc-berkeley', 'uc-san-diego', 'uc-davis', 'cal-poly-pomona', 'harvard-college', 'virginia-commonwealth-university')
 on conflict (ssa_id) do update set
-  socials = excluded.socials, leaders = excluded.leaders, year = excluded.year, is_current = excluded.is_current;
+  socials = excluded.socials, leaders = '[]'::jsonb, year = excluded.year, is_current = excluded.is_current;
 
 -- Events: 15 dated seeded; 21 undated skipped (4 Current undated: parcharik-tour-gurbani-vichaar, case-competition-nyc, camp-kudrat-2027, midwest-leadership-retreat-2027).
 -- description intentionally NULL (internal planning notes); internal_budget omitted.
@@ -154,11 +155,11 @@ on conflict (slug) do update set name = excluded.name, title_role = excluded.tit
 insert into public.grants (title, funder, amount, deadline, platform_url, stage, notes, draft_zero_checklist, is_example) values
   ('EXAMPLE Community Grant', 'EXAMPLE Funder Foundation', 5000, current_date + 45, 'https://example.org/apply', 'research',
    'EXAMPLE placeholder — replace via internal import.',
-   '[{"item":"Create platform account","done":false},{"item":"Read open application","done":false},{"item":"Collect all questions","done":false},{"item":"Answer in a Google Doc","done":false},{"item":"Flag anything unsure","done":false}]'::jsonb,
+   '[]'::jsonb,
    true),
   ('EXAMPLE Youth Leadership Award', 'EXAMPLE Civic Trust', 10000, current_date + 20, 'https://example.org/youth', 'draft_zero',
    'EXAMPLE placeholder for Draft Zero checklist UI.',
-   '[{"item":"Create platform account","done":true},{"item":"Read open application","done":true},{"item":"Collect all questions","done":false},{"item":"Answer in a Google Doc","done":false},{"item":"Flag anything unsure","done":false}]'::jsonb,
+   '[]'::jsonb,
    true),
   ('EXAMPLE Reporting Sample', 'EXAMPLE State Arts Board', 2500, current_date - 10, null, 'reporting_due',
    'EXAMPLE awarded grant with reporting due.', '[]'::jsonb, true);
@@ -208,3 +209,16 @@ limit 1;
 insert into public.email_list_segments (slug, name, description, subscriber_count, is_example) values
   ('example-students', 'EXAMPLE Students', 'Placeholder segment count for dashboard email tab.', 0, true)
 on conflict (slug) do nothing;
+
+
+-- ── Resources index (links only; Second Brain SOPs) ──
+insert into public.resources (slug, title, audience, area, notion_url, summary, status, year, is_current, is_example) values
+  ('sop-grant-submission', 'Grant submission SOP', 'sevadaar', 'grants', null, 'How to move a grant through Draft Zero to submission.', 'draft', '2026', true, true),
+  ('sop-grant-reporting', 'Grant reporting SOP', 'sevadaar', 'grants', null, 'Post-award reporting checklist.', 'draft', '2026', true, true),
+  ('sop-chapter-onboarding', 'Chapter onboarding', 'ssa_leader', 'chapters', null, 'First steps after joining the USM network.', 'draft', '2026', true, true),
+  ('sop-event-planning', 'Event planning', 'ssa_leader', 'events', null, 'Plan a campus event with USM support.', 'draft', '2026', true, true),
+  ('sop-event-registration', 'Event registration', 'ssa_leader', 'events', null, 'How to set up registration links.', 'draft', '2026', true, true),
+  ('sop-event-recap', 'Post-event recap', 'ssa_leader', 'events', null, 'Capture attendance and photos after an event.', 'draft', '2026', true, true),
+  ('sop-leader-handoff', 'Chapter leader handoff', 'director', 'chapters', null, 'Invite new leaders and deactivate outgoing officers.', 'draft', '2026', true, true),
+  ('sop-access-roles', 'Portal access and roles', 'director', 'ops', null, 'How directors assign roles and chapters.', 'draft', '2026', true, true)
+on conflict (slug) do update set title = excluded.title, summary = excluded.summary, audience = excluded.audience, area = excluded.area;
