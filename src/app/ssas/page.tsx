@@ -49,8 +49,9 @@ export default async function SSADirectory() {
       <FadeUp>
         <PageHeader
           title="Find your SSA"
-          intro={`43 SSAs across the network${ssas.length ? ` (${ssas.length} on the map)` : ''}. Tap a pin to find yours.`}
+          intro={`43 SSAs across the network${ssas.length ? ` (${ssas.length} listed here)` : ''}. Tap a pin to find yours.`}
         />
+        <p className="mt-3 text-sm text-teal-soft">More chapters are being added to the directory.</p>
       </FadeUp>
 
       <FadeUp className="mt-10">
@@ -63,7 +64,7 @@ export default async function SSADirectory() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {/* Every chapter links to its page. */}
           {ssas.map((s) => (
-            <Card key={s.id} href={`/ssa/${s.slug}`} className="p-4" padded={false}>
+            <Card key={s.id} href={`/ssas/${s.slug}`} className="p-4" padded={false}>
               <div className="font-display font-semibold text-teal-ink">{s.name}</div>
               <div className="text-sm text-teal-soft">{s.school}</div>
               <div className="mt-1 text-xs font-semibold text-teal">Chapter page →</div>

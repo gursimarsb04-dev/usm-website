@@ -1,6 +1,6 @@
 # USM Website — unitedsikhmovement.org
 
-Public site + role-based dashboards for United Sikh Movement.
+Public site + role-aware portal for United Sikh Movement.
 
 **Stack:** Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · Supabase (Auth + Postgres + RLS) · Sanity (legacy editorial) · Vercel (`usm-website-three.vercel.app`).
 
@@ -11,14 +11,16 @@ Public site + role-based dashboards for United Sikh Movement.
 | Area | Path | Notes |
 |------|------|--------|
 | Public site | `/`, `/about`, `/programs`, `/events`, `/ssas`, … | Existing pages kept working |
-| Chapter landing | `/ssa/[slug]` | Light USM badge; content from DB |
-| Chapter directory | `/ssas` | Map + list; links to chapter pages |
-| Magic-link login | `/login` | Supabase email OTP |
-| Director / Sevadaar dashboard | `/dashboard/*` | Overview, projects, chapters, grants CRM, donors, email, ads, AI queue |
-| SSA leader dashboard | `/ssa`, `/ssa/help`, `/ssa/events`, … | Scoped by RLS to their chapter |
-| Legacy portal / admin | `/portal`, `/admin` | Kept for transition |
+| Chapter directory | `/ssas` | Headline **43 SSAs**; lists current chapters; more being added |
+| Chapter page (canonical) | `/ssas/[slug]` | `/ssa/[slug]` redirects here |
+| Magic-link / email-code login | `/login` | Supabase OTP; invite-only |
+| **Portal (Phase 1)** | `/portal` | Role-aware: director inbox, sevadaar My work, SSA leader mobile tabs |
+| Director | `/portal/inbox`, `/grants`, `/projects`, `/chapters`, `/help`, `/review`, `/resources`, `/settings` | Full CRUD; approve applies patches |
+| Sevadaar | `/portal/my-work`, `/grants`, `/resources` | Assigned grants/tasks only |
+| SSA leader | `/portal/chapter/*` | Events, My page (publish + log), Help, Resources, Ask USM stub |
+| Legacy PIN `/portal/dashboard`, `/admin` | Redirect to `/login` or `/portal` | Frozen |
 
-Without Supabase env vars the public site still renders (static fallbacks / empty states) and dashboards explain that sign-in is not configured yet.
+Without Supabase env vars the public site still renders; `/portal` explains that sign-in is not configured.
 
 ## Setup
 
@@ -34,16 +36,28 @@ npm run dev   # http://localhost:3000
 
 1. [supabase.com](https://supabase.com) → new project
 2. SQL Editor → run migrations in order (see `supabase/README.md`):
-   `001` → `007` → `002` → `003` → `004` → `005` → `006` → `008` → `009` → `010` → `011` → `012`
-3. Then run `supabase/seed.sql` (year-tagged public content from `*_current.json` + Outdated rows with `is_current=false`; EXAMPLE grants/tasks only).
+   `001` → `007` → `002` → `003` → `004` → `005` → `006` → `008` → `009` → `010` → `011` → `012` → **`013`**
+3. Then run `supabase/seed.sql` (year-tagged `*_current` content; Outdated rows with `is_current=false`; no public leader names until confirmed; EXAMPLE grants/tasks only).
 4. Settings → API → copy URL + **anon** key into `.env.local`
 5. Copy **service_role** key into `.env.local` (server-only; never `NEXT_PUBLIC_`)
-6. Authentication → Providers → enable **Email** (magic links)
+6. Authentication → Providers → enable **Email** (magic links + OTP codes)
 
-### 3. Invite the first director (Gursimar / Simar)
+### 2b. Custom SMTP (required before inviting many leaders)
+
+Supabase’s default email SMTP is **rate-limited** (about 2 messages/hour) and meant for non-production. Before inviting chapter leaders:
+
+1. Create a free [Brevo](https://www.brevo.com/) account (300 sends/day on free).
+2. Supabase → Project Settings → Authentication → SMTP Settings → enable custom SMTP with Brevo credentials.
+3. Confirm Auth email templates still include the magic link **and** the 6-digit code.
+
+### 2c. Free-tier pause
+
+Free Supabase projects **pause after about a week of inactivity**. A weekly digest job (Phase 2) or any scheduled ping keeps the project awake; otherwise resume from the dashboard after pause.
+
+### 3. Invite the first director
 
 1. Auth → Users → Invite user (their email)
-2. They open `/login`, complete the magic link once (creates `profiles` row)
+2. They open `/login`, complete the magic link or code once (creates `profiles` row)
 3. In SQL:
 
 ```sql
@@ -52,20 +66,21 @@ set role = 'director'
 where id = '<their-auth-user-uuid>';
 ```
 
+Users **cannot** change their own `role` or `ssa_id` (trigger in migrations `011`/`013`).
+
 ### 4. Make someone an SSA leader
 
 ```sql
--- Link their auth user to a chapter
 update public.profiles
 set role = 'ssa_leader',
-    ssa_id = (select id from public.ssas where slug = 'rutgers-university-new-brunswick'),
+    ssa_id = (select id from public.ssas where slug = 'uc-davis'),
     full_name = 'Name'
 where id = '<their-auth-user-uuid>';
 ```
 
-They sign in at `/login` and land on `/ssa`.
+They sign in at `/login` and land on `/portal/chapter`.
 
-### 5. Sevadaar (staff, filtered dashboard)
+### 5. Sevadaar
 
 ```sql
 update public.profiles set role = 'sevadaar' where id = '<uuid>';
@@ -75,40 +90,22 @@ update public.profiles set role = 'sevadaar' where id = '<uuid>';
 ### 6. Vercel
 
 1. Import the GitHub repo in Vercel
-2. Set env vars from `.env.example` (at least `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
+2. Set env vars from `.env.example`
 3. Deploy; domain cutover last after owner review
 
 ### 7. Internal grants / projects (optional, local only)
 
-`grants.json` and `projects_tasks.json` are **internal** — do not commit them.
+Real grants/tasks stay **out of the repo**. Import locally via `scripts/import-internal.ts` and gitignored `data/internal/`.
 
-```bash
-cp /path/to/grants.json /path/to/projects_tasks.json data/internal/
-export USM_INTERNAL_DATA_DIR="$(pwd)/data/internal"
-export NEXT_PUBLIC_SUPABASE_URL=...
-export SUPABASE_SERVICE_ROLE_KEY=...
-npx tsx scripts/import-internal.ts --dry-run
-npx tsx scripts/import-internal.ts
-```
+## Content model (Phase 1)
 
-See `data/internal/README.md`.
+- **Chapter-owned fields** (about, join link, socials, leaders): publish immediately from My page, logged in `content_changes`, directors can **Revert** from Review.
+- **AI edits and USM-wide pages**: pending until a director **Approve**s (calls `apply_content_change`).
+- Public chapter count label: **43 SSAs** (`site_settings`). Directory lists `is_current` chapters with a “more being added” note.
+- Student leader names are **not** public until `leaders_confirmed` (leaders add them in the portal).
+- Pending public event submissions are **not** readable via anon API (`status = approved` only).
 
-## Content editing (AI + humans)
-
-Editable marketing/ops copy lives in Supabase tables with stable slugs. Structure (routes, layout, nav) stays in code.
-
-- Rules: [`docs/CONTENT_EDITING.md`](docs/CONTENT_EDITING.md)
-- Architecture / RLS / roles: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- AI webhook stubs: [`docs/AI_HOOKS.md`](docs/AI_HOOKS.md)
-- SSA health formula: [`docs/SSA_HEALTH.md`](docs/SSA_HEALTH.md)
-
-**Never send to AI:** `donors`, `gifts`, email subscriber PII.
-
-## Design system
-
-- Teal `#235470` structure · Gold `#F5D78C` for CTAs
-- Fonts: Bricolage Grotesque (display) / Albert Sans (body)
-- Prefer existing `<FadeUp>`, `<Phulkari>`, empty states — owner will polish visuals later
+See [`docs/CONTENT_EDITING.md`](docs/CONTENT_EDITING.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/PHASE2.md`](docs/PHASE2.md).
 
 ## Scripts
 
@@ -121,4 +118,4 @@ Editable marketing/ops copy lives in Supabase tables with stable slugs. Structur
 
 ## Privacy
 
-Seed and public pages intentionally omit phones, personal emails, street addresses, and donor data. Event descriptions from Notion were internal planning notes — public UI shows name / date / location only. Public chapter count uses **43 SSAs** (Aug 2026 winner); Outdated facts stay in seed with `is_current = false`. Grants and tasks stay out of the repo.
+Seed and public pages omit phones, personal emails, street addresses, and donor data. Event descriptions from Notion were internal planning notes — public UI shows name / date / location only. Public chapter count uses **43 SSAs**. Grants and tasks stay out of the repo.

@@ -29,6 +29,9 @@ export const SSA_PUBLIC_COLUMNS = [
   'meets_where',
   'founded_year',
   'status',
+  'is_current',
+  'leaders_confirmed',
+  'network_status',
   'created_at',
   'updated_at',
 ].join(', ');

@@ -190,11 +190,11 @@ insert into public.ai_helpers (slug, name, description, status, is_example) valu
   ('example-content-editor', 'EXAMPLE Content Editor', 'Stub AI helper that proposes copy edits for director approval.', 'active', true)
 on conflict (slug) do nothing;
 
-insert into public.content_changes (table_name, row_id, field_name, before_json, after_json, source, approved, notes, is_example)
+insert into public.content_changes (table_name, row_id, field_name, before_json, after_json, source, actor_kind, status, approved, notes, is_example)
 select 'announcements', a.id, 'body',
-  jsonb_build_object('body', a.body),
-  jsonb_build_object('body', 'EXAMPLE proposed rewrite awaiting director approval.'),
-  'ai', null, 'EXAMPLE pending AI edit for /dashboard/ai queue.', true
+  to_jsonb(a.body),
+  to_jsonb('EXAMPLE proposed rewrite awaiting director approval.'::text),
+  'ai', 'ai', 'pending', null, 'EXAMPLE pending AI edit for /portal/review queue.', true
 from public.announcements a
 where a.slug = 'example-welcome'
   and not exists (select 1 from public.content_changes c where c.is_example and c.notes like 'EXAMPLE pending AI edit%');
@@ -215,10 +215,10 @@ on conflict (slug) do nothing;
 insert into public.resources (slug, title, audience, area, notion_url, summary, status, year, is_current, is_example) values
   ('sop-grant-submission', 'Grant submission SOP', 'sevadaar', 'grants', null, 'How to move a grant through Draft Zero to submission.', 'draft', '2026', true, true),
   ('sop-grant-reporting', 'Grant reporting SOP', 'sevadaar', 'grants', null, 'Post-award reporting checklist.', 'draft', '2026', true, true),
-  ('sop-chapter-onboarding', 'Chapter onboarding', 'ssa_leader', 'chapters', null, 'First steps after joining the USM network.', 'draft', '2026', true, true),
-  ('sop-event-planning', 'Event planning', 'ssa_leader', 'events', null, 'Plan a campus event with USM support.', 'draft', '2026', true, true),
-  ('sop-event-registration', 'Event registration', 'ssa_leader', 'events', null, 'How to set up registration links.', 'draft', '2026', true, true),
-  ('sop-event-recap', 'Post-event recap', 'ssa_leader', 'events', null, 'Capture attendance and photos after an event.', 'draft', '2026', true, true),
-  ('sop-leader-handoff', 'Chapter leader handoff', 'director', 'chapters', null, 'Invite new leaders and deactivate outgoing officers.', 'draft', '2026', true, true),
-  ('sop-access-roles', 'Portal access and roles', 'director', 'ops', null, 'How directors assign roles and chapters.', 'draft', '2026', true, true)
+  ('sop-chapter-onboarding', 'Chapter onboarding', 'ssa_leader', 'chapters', null, 'First steps after joining the USM network.', 'published', '2026', true, true),
+  ('sop-event-planning', 'Event planning', 'ssa_leader', 'events', null, 'Plan a campus event with USM support.', 'published', '2026', true, true),
+  ('sop-event-registration', 'Event registration', 'ssa_leader', 'events', null, 'How to set up registration links.', 'published', '2026', true, true),
+  ('sop-event-recap', 'Post-event recap', 'ssa_leader', 'events', null, 'Capture attendance and photos after an event.', 'published', '2026', true, true),
+  ('sop-leader-handoff', 'Chapter leader handoff', 'director', 'chapters', null, 'Invite new leaders and deactivate outgoing officers.', 'published', '2026', true, true),
+  ('sop-access-roles', 'Portal access and roles', 'director', 'ops', null, 'How directors assign roles and chapters.', 'published', '2026', true, true)
 on conflict (slug) do update set title = excluded.title, summary = excluded.summary, audience = excluded.audience, area = excluded.area;

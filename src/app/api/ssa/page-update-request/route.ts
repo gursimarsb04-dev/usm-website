@@ -5,21 +5,14 @@ import { parseChangeRequest } from '@/lib/ssa-ai';
 
 export const dynamic = 'force-dynamic';
 
-// Creates a pending `content_changes` row from a plain-language request typed
-// into the "Update this page" panel on /ssa/[slug]. Nothing is applied to the
-// live page; a USM reviewer approves it first. `before` is a snapshot of the
-// chapter's current page fields; `after` is null until AI parsing exists.
 const TABLE = 'chapter_page_content';
 
-// Lets the (statically cached) public page ask, client-side, whether the
-// signed-in visitor leads this chapter, and lists their recent proposals.
-// content_changes RLS only lets a user read rows they logged themselves.
 export async function GET() {
   const { leader, error } = await requireLeader();
   if (error) return NextResponse.json({ leaderOf: null, changes: [] });
   const { data } = await leader.sb
     .from('content_changes')
-    .select('id, notes, approved, created_at')
+    .select('id, notes, approved, status, created_at')
     .eq('changed_by', leader.userId)
     .eq('table_name', TABLE)
     .order('created_at', { ascending: false })
@@ -27,15 +20,8 @@ export async function GET() {
   return NextResponse.json({ leaderOf: leader.ssa.slug, changes: data ?? [] });
 }
 
-// Logs a pending (approved = null) human-sourced content_changes row from a
-// plain-language request typed into the "Update this page" panel. Nothing is
-// applied to the live page; a director approves it first.
-//   table_name/row_id  chapter_page_content row for this chapter (null if the
-//                      chapter has not saved page content yet)
-//   field_name         parsed target field, or 'unspecified' until AI parsing exists
-//   before_json        { ssa_id, ...current page fields } snapshot
-//   after_json         null (stub) until AI parsing fills in the proposal
-//   notes              the leader's request, verbatim
+// Optional helper: plain-language request becomes a pending change for Review
+// (AI/USM-wide path). Leaders can also edit My page directly.
 export async function POST(req: Request) {
   const { leader, error } = await requireLeader();
   if (error) return error;
@@ -59,10 +45,14 @@ export async function POST(req: Request) {
       after_json: parsed.after,
       changed_by: leader.userId,
       source: 'human',
+      actor_kind: 'human',
+      status: 'pending',
       approved: null,
+      requested_by_role: 'ssa_leader',
+      ssa_id: leader.ssa.id,
       notes: requestText,
     })
-    .select('id, notes, approved, created_at')
+    .select('id, notes, approved, status, created_at')
     .single();
   if (dbErr) return badRequest(dbErr.message);
   return NextResponse.json(data);

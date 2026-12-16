@@ -21,18 +21,22 @@ export function isSevadaar(role: Role | null | undefined): boolean {
   return role === 'sevadaar';
 }
 
-/** Staff dashboard (/dashboard): directors and sevadaars. */
+/** Staff portal: directors and sevadaars. */
 export function canAccessDashboard(role: Role | null | undefined): boolean {
   return isDirector(role) || isSevadaar(role);
 }
 
-/** Chapter leader home (/ssa). Staff may also view it. */
+/** Chapter leader portal (and staff may view). */
 export function canAccessSsaHome(role: Role | null | undefined): boolean {
   return role === 'ssa_leader' || canAccessDashboard(role);
 }
 
+/** Anyone with a portal home. */
+export function canAccessPortal(role: Role | null | undefined): boolean {
+  return canAccessDashboard(role) || role === 'ssa_leader';
+}
+
 export function homePathForRole(role: Role | null | undefined): string {
-  if (canAccessDashboard(role)) return '/dashboard';
-  if (role === 'ssa_leader') return '/ssa';
+  if (canAccessPortal(role)) return '/portal';
   return '/';
 }

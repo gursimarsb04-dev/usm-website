@@ -55,4 +55,4 @@ export const getLeader = cache(async (): Promise<LeaderState> => {
   }
 });
 
-export const LOGIN_HREF = '/login?next=/ssa';
+export const LOGIN_HREF = '/login?next=/portal/chapter';

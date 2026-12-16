@@ -14,6 +14,9 @@ export type SSA = {
   founded_year?: number | null;
   programs_content?: string | null;
   members_content?: string | null;
+  is_current?: boolean;
+  leaders_confirmed?: boolean;
+  network_status?: 'active' | 'inactive' | 'unknown';
 };
 
 export type USMEvent = {

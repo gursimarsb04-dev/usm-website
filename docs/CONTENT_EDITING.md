@@ -61,6 +61,16 @@ Content tables include:
 
 Seed from the year-tagged Notion export (`chapters_current.json`, `events_current.json`, `programs_and_content_current.json`). Outdated rows may remain with `is_current = false` for history; do not delete chapters solely because they are outdated. Public chapter count uses **43 SSAs** (Aug 2026); Sacramento Langar Seva is Outdated and must not appear as a current program.
 
+### Editing model (Phase 1)
+
+| Kind | Who | Behavior |
+|------|-----|----------|
+| Chapter-owned fields (`chapter_page_content`) | SSA leader | Publish immediately; logged as `content_changes` with `status=applied`; director can Revert |
+| AI proposals / USM-wide pages | AI or staff proposal | Stay `pending` until director Approve → `apply_content_change()` |
+| Plain-language “Update this page” chat | SSA leader | Creates a **pending** human change for Review (optional helper) |
+
+Student leader names stay off public pages until `ssas.leaders_confirmed` is true.
+
 ## Validation rules
 
 - `slug`: lowercase kebab-case, unique per table, stable once published

@@ -5,9 +5,10 @@
 Run in the Supabase SQL Editor, or with `supabase db push`.
 
 1. **Migrations**, in this order. `007` has to run before `002`, because `002` grants column access on columns that `007` adds.
-   `001` -> `007` -> `002` -> `003` -> `004` -> `005` -> `006` -> `008` -> `009` -> `010` -> `011` -> `012`
+   `001` -> `007` -> `002` -> `003` -> `004` -> `005` -> `006` -> `008` -> `009` -> `010` -> `011` -> `012` -> `013`
    - `011` — roles, content tables, grants CRM, audit log, RLS
    - `012` — `year` + `is_current` on content tables; public RLS requires `is_current`
+   - `013` — portal v1: ssa_id guard, approved-only event reads, apply/revert, inbox views, resources, site_settings
 2. **Seed**, after all migrations: `seed.sql`. It is safe to re-run.
    Public content is regenerated from the year-tagged Notion export: `chapters_current.json` (24), `events_current.json` (7 planned), and `programs_and_content_current.json`, plus non-current rows kept with `is_current = false` and `year` filled. Public copy uses **43 SSAs**. Sacramento Langar Seva is Outdated (`is_current = false`). Operational placeholders (grants/tasks/AI queue) are marked `-- EXAMPLE` / `is_example = true`.
    **Do not** put real grants/projects into seed — import locally via `scripts/import-internal.ts` and `data/internal/` (gitignored).

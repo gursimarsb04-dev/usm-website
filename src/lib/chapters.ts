@@ -72,6 +72,7 @@ export type Chapter = {
     | 'contact_email'
     | 'cover_photo_url'
     | 'programs_content'
+    | 'leaders_confirmed'
   > | null;
   image: string | null;
   initials: string;
@@ -156,7 +157,9 @@ function build(row: SSA | null, fb: SSA | undefined, slug: string): Chapter | nu
         meets_where: row.meets_where ?? null,
         founded_year: row.founded_year ?? null,
         joining_instructions: row.joining_instructions ?? null,
-        board_members: row.board_members ?? [],
+        // Hide student names until the chapter confirms them in the portal.
+        board_members: row.leaders_confirmed ? (row.board_members ?? []) : [],
+        leaders_confirmed: Boolean(row.leaders_confirmed),
         contact_email: row.contact_email ?? null,
         cover_photo_url: row.cover_photo_url ?? null,
         programs_content: row.programs_content ?? null,

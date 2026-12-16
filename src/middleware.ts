@@ -1,21 +1,20 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { getSupabaseAnonKey, getSupabaseUrl } from '@/lib/supabase-config';
-import { canAccessDashboard, canAccessSsaHome, homePathForRole, normalizeRole } from '@/lib/roles';
+import { canAccessPortal, homePathForRole, normalizeRole } from '@/lib/roles';
 
-// Protect /dashboard/** and SSA leader portal routes. Public chapter landings
-// at /ssa/[slug] are matched then immediately passed through when the segment
-// is not a known portal page.
+// Protect the unified /portal. Legacy /dashboard and /ssa leader routes redirect
+// via next.config; public /ssas/[slug] is not matched here.
 export const config = {
-  matcher: ['/dashboard/:path*', '/ssa', '/ssa/:path*'],
+  matcher: ['/portal', '/portal/:path*', '/dashboard/:path*', '/ssa', '/ssa/:path*'],
 };
 
-const SSA_PORTAL = new Set(['help', 'events', 'content', 'ai']);
+const LEGACY_SSA_PORTAL = new Set(['help', 'events', 'content', 'ai']);
 
-function isSsaPortalPath(pathname: string) {
+function isLegacySsaPortal(pathname: string) {
   if (pathname === '/ssa') return true;
   const seg = pathname.split('/')[2];
-  return Boolean(seg && SSA_PORTAL.has(seg));
+  return Boolean(seg && LEGACY_SSA_PORTAL.has(seg));
 }
 
 function redirectTo(req: NextRequest, path: string, params?: Record<string, string>) {
@@ -29,16 +28,46 @@ function redirectTo(req: NextRequest, path: string, params?: Record<string, stri
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
 
-  // Public chapter pages: /ssa/<slug>
-  if (path.startsWith('/ssa/') && !isSsaPortalPath(path)) {
+  // Public chapter landings formerly at /ssa/<slug> — pass through so the page
+  // can issue a permanent redirect to /ssas/<slug>.
+  if (path.startsWith('/ssa/') && !isLegacySsaPortal(path)) {
     return NextResponse.next();
   }
 
+  // Map legacy dashboard / SSA portal paths to /portal (auth still required).
+  let portalPath = path;
+  if (path === '/dashboard' || path.startsWith('/dashboard/')) {
+    const map: Record<string, string> = {
+      '/dashboard': '/portal/inbox',
+      '/dashboard/grants': '/portal/grants',
+      '/dashboard/projects': '/portal/projects',
+      '/dashboard/chapters': '/portal/chapters',
+      '/dashboard/ai': '/portal/review',
+      '/dashboard/email': '/portal/settings',
+      '/dashboard/ads': '/portal/settings',
+      '/dashboard/donors': '/portal/settings',
+    };
+    if (path.startsWith('/dashboard/grants/')) {
+      portalPath = path.replace('/dashboard/grants/', '/portal/grants/');
+    } else {
+      portalPath = map[path] ?? '/portal/inbox';
+    }
+  } else if (isLegacySsaPortal(path)) {
+    const map: Record<string, string> = {
+      '/ssa': '/portal/chapter',
+      '/ssa/help': '/portal/chapter/help',
+      '/ssa/events': '/portal/chapter/events',
+      '/ssa/content': '/portal/chapter/my-page',
+      '/ssa/ai': '/portal/chapter/ask',
+    };
+    portalPath = map[path] ?? '/portal/chapter';
+  }
+
+  // Skip auth gate for the old PIN login page — it redirects to /login in-app.
+  if (path === '/portal/login') return NextResponse.next();
+
   const url = getSupabaseUrl();
   const anon = getSupabaseAnonKey();
-
-  // Without Supabase there is no way to authenticate, so send people to the
-  // login page, which explains that sign-in isn't set up yet.
   if (!url || !anon) return redirectTo(req, '/login', { notice: 'not_configured' });
 
   try {
@@ -55,7 +84,7 @@ export async function middleware(req: NextRequest) {
     });
 
     const { data } = await supabase.auth.getUser();
-    if (!data.user) return redirectTo(req, '/login', { next: path });
+    if (!data.user) return redirectTo(req, '/login', { next: portalPath });
 
     const { data: profile } = await supabase
       .from('profiles')
@@ -64,8 +93,10 @@ export async function middleware(req: NextRequest) {
       .maybeSingle();
     const role = normalizeRole((profile as any)?.role);
 
-    const allowed = path.startsWith('/dashboard') ? canAccessDashboard(role) : canAccessSsaHome(role);
-    if (!allowed) return redirectTo(req, homePathForRole(role));
+    if (!canAccessPortal(role)) return redirectTo(req, homePathForRole(role));
+
+    // Rewrite legacy URLs to the new portal without a second hop when possible.
+    if (portalPath !== path) return redirectTo(req, portalPath);
 
     return res;
   } catch {
