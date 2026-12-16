@@ -34,6 +34,7 @@ const COLUMNS: { heading: string; links: { label: string; href: string; external
       { label: 'Resources', href: '/resources' },
       { label: 'Blog', href: '/news' },
       { label: 'Contact', href: '/contact' },
+      { label: 'Login', href: '/login' },
       { label: 'SSA Portal', href: '/portal/login' },
     ],
   },

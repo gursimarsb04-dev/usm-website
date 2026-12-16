@@ -6,17 +6,18 @@ import BrandMark from './BrandMark';
 // Wayfinding links. Donate is deliberately NOT in here — it's the conversion
 // action and gets its own pill treatment so it reads as a button, not a page.
 // The desktop bar shows the primary set; the rest live in the mobile menu and
-// the footer so the bar doesn't overcrowd.
+// the footer so the bar doesn't overcrowd. Five primary items; Blog moved down to
+// the menu and footer.
 const primaryLinks = [
   { href: '/about', label: 'About' },
   { href: '/programs', label: 'Programs' },
   { href: '/ssas', label: 'Find Your SSA' },
   { href: '/events', label: 'Events' },
   { href: '/resources', label: 'Resources' },
-  { href: '/news', label: 'Blog' },
 ];
 const links = [
   ...primaryLinks,
+  { href: '/news', label: 'Blog' },
   { href: '/opportunities', label: 'Opportunities' },
   { href: '/contact', label: 'Contact' },
 ];
@@ -57,8 +58,8 @@ export default function Nav() {
           >
             Donate
           </Link>
-          <Link href="/portal/login" className="text-xs text-white/60 hover:text-white whitespace-nowrap">
-            SSA Login
+          <Link href="/login" className="text-sm font-medium text-white/85 hover:text-gold whitespace-nowrap transition-colors">
+            Login
           </Link>
         </div>
         <button onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}
@@ -77,7 +78,7 @@ export default function Nav() {
           >
             Donate
           </Link>
-          <Link href="/portal/login" onClick={() => setOpen(false)} className="text-sm text-white/60">SSA Login</Link>
+          <Link href="/login" onClick={() => setOpen(false)} className="text-sm text-white/70">Login</Link>
         </div>
       )}
     </header>

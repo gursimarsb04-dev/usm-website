@@ -60,7 +60,7 @@ export default async function SSADirectory() {
             <Card key={s.id} href={`/ssas/${s.slug}`} className="p-4" padded={false}>
               <div className="font-display font-semibold text-teal-ink">{s.name}</div>
               <div className="text-sm text-teal-soft">{s.school}</div>
-              <div className="mt-1 text-xs font-semibold text-teal">View chapter →</div>
+              <div className="mt-1 text-xs font-semibold text-teal">Chapter page →</div>
             </Card>
           ))}
         </div>
