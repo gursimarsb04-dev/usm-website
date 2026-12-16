@@ -49,7 +49,7 @@ export default async function SSADirectory() {
       <FadeUp>
         <PageHeader
           title="Find your SSA"
-          intro={`40 active chapters, with ${ssas.length} chapters listed on the map. Tap a pin to find yours.`}
+          intro={`40+ chapters across the network${ssas.length ? ` (${ssas.length} on the map)` : ''}. Tap a pin to find yours.`}
         />
       </FadeUp>
 
