@@ -15,7 +15,7 @@ export default function MinisiteSpotlight({ spotlight: s }: { spotlight: Chapter
   return (
     <section className="mx-auto max-w-wrap px-5 pt-14 sm:px-8 lg:pt-20">
       <FadeUp>
-        <div className="relative overflow-hidden rounded-3xl bg-sc-secondary px-6 py-8 text-sc-on-secondary sm:px-10 sm:py-10 lg:flex lg:items-center lg:justify-between lg:gap-10">
+        <div className="relative overflow-hidden rounded-3xl bg-sc-secondary ring-1 ring-sc-primary/15 px-6 py-8 text-sc-on-secondary sm:px-10 sm:py-10 lg:flex lg:items-center lg:justify-between lg:gap-10">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] opacity-70">{s.eyebrow}</p>
             <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">{s.title}</h2>

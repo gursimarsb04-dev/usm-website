@@ -79,7 +79,7 @@ export default function ChapterMinisite({
         <section className="border-t border-sc-primary/10">
           <div className="mx-auto max-w-3xl px-5 py-14 sm:px-8 lg:py-20">
             <FadeUp>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sc-primary/60">Questions</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">Questions</p>
               <h2 className="mt-2 font-display text-3xl font-bold text-sc-primary">Good to know</h2>
               <div className="mt-6">
                 <FaqAccordion items={faq.items} />

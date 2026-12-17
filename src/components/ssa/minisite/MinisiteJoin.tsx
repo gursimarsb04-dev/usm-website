@@ -33,7 +33,7 @@ export default function MinisiteJoin({ chapter: c }: { chapter: Chapter }) {
       <div className="mx-auto max-w-wrap px-5 py-16 sm:px-8 lg:py-24">
         <FadeUp>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sc-secondary">Get involved</p>
-          <h2 className="mt-2 font-display text-4xl font-bold leading-tight sm:text-5xl">Join in {steps.length} steps</h2>
+          <h2 className="mt-2 font-display text-4xl font-bold leading-tight sm:text-5xl">{steps.length > 1 ? `Join in ${steps.length} steps` : 'Come say hi'}</h2>
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-sc-on-primary/80">{welcome}</p>
         </FadeUp>
 
@@ -41,7 +41,7 @@ export default function MinisiteJoin({ chapter: c }: { chapter: Chapter }) {
           {steps.map((s, i) => (
             <FadeUp key={s.title} delay={i * 80}>
               <li className="flex h-full flex-col rounded-2xl bg-sc-on-primary/[0.07] p-6 ring-1 ring-sc-on-primary/10">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-sc-secondary font-display text-lg font-bold text-sc-on-secondary">
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-sc-secondary font-display text-lg font-bold text-sc-on-secondary ring-1 ring-sc-primary/25">
                   {i + 1}
                 </span>
                 <h3 className="mt-4 font-display text-xl font-semibold">{s.title}</h3>

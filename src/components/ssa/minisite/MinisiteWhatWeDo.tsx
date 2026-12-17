@@ -23,14 +23,14 @@ export default function MinisiteWhatWeDo({
 
   return (
     <section>
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sc-primary/60">Who we are</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">Who we are</p>
       <h2 className="mt-2 font-display text-3xl font-bold text-sc-primary">What we do</h2>
 
       {about ? (
         <>
-          <p className="mt-6 whitespace-pre-line text-lg leading-relaxed text-sc-primary/85">{about}</p>
+          <p className="mt-6 whitespace-pre-line text-lg leading-relaxed text-stone-700">{about}</p>
           {sourced ? (
-            <p className="mt-3 text-xs text-sc-primary/50">
+            <p className="mt-3 text-xs text-stone-400">
               From{' '}
               <a href={sourced.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-sc-primary">
                 {sourced.sourceLabel}
@@ -41,7 +41,7 @@ export default function MinisiteWhatWeDo({
       ) : null}
 
       {!about && !pillars.length ? (
-        <p className="mt-6 text-lg leading-relaxed text-sc-primary/85">
+        <p className="mt-6 text-lg leading-relaxed text-stone-700">
           A student-run home on campus for Sikh students and anyone curious about Sikhi and Punjabi culture.
         </p>
       ) : null}
@@ -50,14 +50,14 @@ export default function MinisiteWhatWeDo({
         <div className="mt-6 grid gap-4">
           {pillars.map((p) => (
             <div key={p.title} className="flex gap-4 rounded-2xl border border-sc-primary/10 p-5">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sc-secondary text-sc-on-secondary">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sc-primary text-sc-on-primary">
                 <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   {ICONS[p.pillar]}
                 </svg>
               </span>
               <div>
                 <h3 className="font-display text-lg font-semibold text-sc-primary">{p.title}</h3>
-                <p className="mt-1 leading-relaxed text-sc-primary/75">{p.body}</p>
+                <p className="mt-1 leading-relaxed text-stone-700">{p.body}</p>
               </div>
             </div>
           ))}

@@ -3,6 +3,7 @@
 // other chapter keeps the link-in-bio stack.
 import { berkeley } from '@/content/chapters/berkeley';
 import { gwu } from '@/content/chapters/gwu';
+import { NETWORK, networkContent } from '@/content/chapters/network';
 
 export type Pillar = 'sikhi' | 'professional' | 'community';
 
@@ -46,16 +47,17 @@ export type ChapterMinisiteContent = {
   recurring?: { when: string; where?: string };
 };
 
-const CONTENT: Record<string, ChapterMinisiteContent> = { berkeley, gwu };
+/** Hand-written chapter files; they override the generated network data. */
+const CURATED: Record<string, ChapterMinisiteContent> = { berkeley, gwu };
 
-export const MINISITE_SLUGS = new Set(Object.keys(CONTENT));
+export const MINISITE_SLUGS = new Set([...Object.keys(NETWORK), ...Object.keys(CURATED)]);
 
 export function isMinisite(slug: string): boolean {
   return MINISITE_SLUGS.has(slug);
 }
 
 export function minisiteContent(slug: string): ChapterMinisiteContent {
-  return CONTENT[slug] ?? {};
+  return { ...(networkContent(slug) ?? {}), ...(CURATED[slug] ?? {}) };
 }
 
 /** Is a spotlight still upcoming or running on `now`? */

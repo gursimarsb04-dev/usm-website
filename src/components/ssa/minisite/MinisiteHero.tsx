@@ -74,7 +74,7 @@ export default function MinisiteHero({
               aria-hidden
               className="grid h-16 w-16 place-items-center rounded-2xl bg-sc-secondary sm:h-20 sm:w-20"
             >
-              <span className="font-display text-xl font-bold tracking-tight text-sc-on-secondary sm:text-2xl">
+              <span className={`font-display font-bold tracking-tight text-sc-on-secondary ${c.initials.length > 3 ? 'text-base sm:text-lg' : 'text-xl sm:text-2xl'}`}>
                 {c.initials}
               </span>
             </div>

@@ -16,7 +16,7 @@ export default function MinisiteNetwork({ chapter: c, nearby }: { chapter: Chapt
   return (
     <section className="mx-auto max-w-wrap px-5 py-14 sm:px-8 lg:py-20">
       <FadeUp>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sc-primary/60">Part of something bigger</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">Part of something bigger</p>
         <h2 className="mt-2 max-w-2xl font-display text-3xl font-bold text-sc-primary">
           {c.displayName} is one of 40+ SSAs in the United Sikh Movement network
         </h2>
@@ -25,7 +25,7 @@ export default function MinisiteNetwork({ chapter: c, nearby }: { chapter: Chapt
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
         {near.length ? (
           <FadeUp>
-            <h3 className="text-sm font-semibold text-sc-primary/70">Nearby chapters</h3>
+            <h3 className="text-sm font-semibold text-stone-500">Nearby chapters</h3>
             <ul className="mt-3 space-y-2">
               {near.map((n) => (
                 <li key={n.slug}>
@@ -38,20 +38,20 @@ export default function MinisiteNetwork({ chapter: c, nearby }: { chapter: Chapt
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-sc-primary">{n.displayName}</span>
-                      <span className="block truncate text-sm text-sc-primary/60">{n.school}</span>
+                      <span className="block truncate text-sm text-stone-500">{n.school}</span>
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
-            <Link href={usmHref('/ssas', origin)} className="mt-4 inline-block text-sm font-semibold text-sc-primary underline decoration-sc-secondary decoration-2 underline-offset-4">
+            <Link href={usmHref('/ssas', origin)} className="mt-4 inline-block text-sm font-semibold text-sc-primary underline decoration-sc-primary/30 decoration-2 underline-offset-4">
               Find an SSA near you
             </Link>
           </FadeUp>
         ) : null}
 
         <FadeUp delay={100}>
-          <h3 className="text-sm font-semibold text-sc-primary/70">USM programs open to members</h3>
+          <h3 className="text-sm font-semibold text-stone-500">USM programs open to members</h3>
           <ul className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
             {PROGRAMS.map((p) => (
               <li key={p.href}>
@@ -61,9 +61,9 @@ export default function MinisiteNetwork({ chapter: c, nearby }: { chapter: Chapt
                 >
                   <span>
                     <span className="block font-semibold text-sc-primary">{p.title}</span>
-                    <span className="block text-sm text-sc-primary/60">{p.body}</span>
+                    <span className="block text-sm text-stone-500">{p.body}</span>
                   </span>
-                  <span aria-hidden className="text-sc-primary/50">→</span>
+                  <span aria-hidden className="text-stone-400">→</span>
                 </Link>
               </li>
             ))}

@@ -41,14 +41,14 @@ export default function MinisiteThisWeek({
 
   return (
     <section>
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sc-primary/60">On the calendar</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">On the calendar</p>
       <h2 className="mt-2 font-display text-3xl font-bold text-sc-primary">What&apos;s next</h2>
 
       {when ? (
-        <div className="mt-6 rounded-2xl bg-sc-secondary/25 px-5 py-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-sc-primary/70">We meet</p>
+        <div className="mt-6 rounded-2xl bg-sc-primary/[0.06] px-5 py-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">We meet</p>
           <p className="mt-1 font-display text-lg font-semibold text-sc-primary">{when}</p>
-          {where ? <p className="text-sm text-sc-primary/75">{where}</p> : null}
+          {where ? <p className="text-sm text-stone-700">{where}</p> : null}
         </div>
       ) : null}
 
@@ -65,7 +65,7 @@ export default function MinisiteThisWeek({
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-display text-lg font-semibold leading-snug text-sc-primary">{e.title}</p>
-                  <p className="mt-0.5 text-sm text-sc-primary/70">
+                  <p className="mt-0.5 text-sm text-stone-500">
                     {time}
                     {e.location ? ` · ${e.location}` : ''}
                   </p>
@@ -76,7 +76,7 @@ export default function MinisiteThisWeek({
                         {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                         data-track="event_register_click"
                         data-event-name={e.title}
-                        className="text-sc-primary underline decoration-sc-secondary decoration-2 underline-offset-4"
+                        className="text-sc-primary underline decoration-sc-primary/30 decoration-2 underline-offset-4"
                       >
                         RSVP
                       </a>
@@ -85,7 +85,7 @@ export default function MinisiteThisWeek({
                       href={googleCalUrl(e)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sc-primary/60 underline underline-offset-4 hover:text-sc-primary"
+                      className="text-stone-500 underline underline-offset-4 hover:text-sc-primary"
                     >
                       Add to calendar
                     </a>
@@ -97,13 +97,13 @@ export default function MinisiteThisWeek({
         </ul>
       ) : (
         <div className="mt-6 rounded-2xl border border-dashed border-sc-primary/20 px-5 py-6">
-          <p className="text-sc-primary/80">Nothing on the calendar yet. Events are announced on Instagram first.</p>
+          <p className="text-stone-700">Nothing on the calendar yet. Events are announced on Instagram first.</p>
           {c.instagram ? (
             <a
               href={c.instagram.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-2 font-semibold text-sc-primary underline decoration-sc-secondary decoration-2 underline-offset-4"
+              className="mt-3 inline-flex items-center gap-2 font-semibold text-sc-primary underline decoration-sc-primary/30 decoration-2 underline-offset-4"
             >
               <InstagramGlyph className="h-4 w-4" /> Follow @{c.instagram.handle}
             </a>
@@ -113,13 +113,13 @@ export default function MinisiteThisWeek({
 
       {content.pastEvents?.length ? (
         <div className="mt-10">
-          <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-sc-primary/60">Past events</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">Past events</h3>
           <ul className="mt-3 space-y-3">
             {content.pastEvents.map((e) => {
               const inner = (
                 <>
                   <span className="block font-display font-semibold text-sc-primary">{e.title}</span>
-                  <span className="block text-sm text-sc-primary/60">
+                  <span className="block text-sm text-stone-500">
                     {e.when}
                     {e.note ? ` · ${e.note}` : ''}
                   </span>
@@ -143,7 +143,7 @@ export default function MinisiteThisWeek({
 
       <a
         href={`/api/calendar.ics?ssa=${encodeURIComponent(c.slug)}`}
-        className="mt-4 inline-block text-sm font-semibold text-sc-primary/60 underline underline-offset-4 hover:text-sc-primary"
+        className="mt-4 inline-block text-sm font-semibold text-stone-500 underline underline-offset-4 hover:text-sc-primary"
       >
         Subscribe to our calendar
       </a>

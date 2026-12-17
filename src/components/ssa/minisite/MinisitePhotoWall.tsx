@@ -27,7 +27,7 @@ export default function MinisitePhotoWall({
       <FadeUp>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sc-primary/60">In pictures</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">In pictures</p>
             <h2 className="mt-2 font-display text-3xl font-bold text-sc-primary">Moments</h2>
           </div>
         </div>
@@ -68,9 +68,9 @@ export default function MinisitePhotoWall({
             >
               <span>
                 <span className="block font-display font-semibold text-sc-primary">{a.title}</span>
-                <span className="block text-sm text-sc-primary/60">{a.count ? `${a.count} photos on Flickr` : 'Full album on Flickr'}</span>
+                <span className="block text-sm text-stone-500">{a.count ? `${a.count} photos on Flickr` : 'Full album on Flickr'}</span>
               </span>
-              <span aria-hidden className="text-sc-primary/50">↗</span>
+              <span aria-hidden className="text-stone-400">↗</span>
             </a>
           ))}
           {wrapped ? (
@@ -88,7 +88,7 @@ export default function MinisitePhotoWall({
         </div>
       ) : null}
       {content.photos?.length || albums.length ? (
-        <p className="mt-3 text-xs text-sc-primary/50">Photos: United Sikh Movement</p>
+        <p className="mt-3 text-xs text-stone-400">Photos: United Sikh Movement</p>
       ) : null}
     </section>
   );
