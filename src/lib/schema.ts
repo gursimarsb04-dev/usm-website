@@ -81,10 +81,18 @@ export function chapterSchema(c: Chapter) {
     '@type': 'Organization',
     name: c.displayName,
     url: abs(`/ssas/${c.slug}`),
-    ...(c.research.about[0] ? { description: c.research.about[0].text } : {}),
-    ...(c.details?.contact_email || c.research.email ? { email: c.details?.contact_email || c.research.email!.address } : {}),
-    ...(c.instagram || c.research.links.length
-      ? { sameAs: [...(c.instagram ? [c.instagram.url] : []), ...c.research.links.map((l) => l.url)] }
+    ...(c.details?.about || c.research.about[0]
+      ? { description: c.details?.about || c.research.about[0]!.text }
+      : {}),
+    // Never publish personal or org emails on public chapter schema.
+    ...(c.instagram || c.research.links.length || Object.keys(c.details?.socials ?? {}).length
+      ? {
+          sameAs: [
+            ...(c.instagram ? [c.instagram.url] : []),
+            ...Object.values(c.details?.socials ?? {}).filter(Boolean),
+            ...c.research.links.map((l) => l.url),
+          ],
+        }
       : {}),
     // The chapter is an independent student group at its school.
     parentOrganization: { '@type': /secondary|high school/i.test(c.school) ? 'HighSchool' : 'CollegeOrUniversity', name: c.school },

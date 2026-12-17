@@ -1,38 +1,35 @@
 // Chapter (SSA) data for the /ssas/[slug] landing pages and the /ssas map.
 //
-// Three sources, merged per chapter:
-//  1. Supabase `ssas`: the row (any status). Only a chapter that has claimed
-//     its page (status "live") contributes its own details: meeting time,
-//     description, board, etc.
-//  2. The static roster (ssa-fallback.ts): name, school, city, coordinates.
-//  3. Instagram research (ssa-instagram.ts, generated from
-//     content-import/ssa/ssa_instagram.csv): display name, bio, confidence.
-//  4. Public research (ssa-research.ts, generated from
-//     content-import/ssa/research.json): verbatim descriptions from campus
-//     directories and chapter sites, sourced facts, official links, the
-//     chapter's organization email, and roster corrections.
+// Sources, merged per chapter:
+//  1. Supabase `ssas`: the row (any status). Claimed chapters (status "live")
+//     contribute meeting time, description, board flag, etc.
+//  2. Supabase `chapter_page_content`: leader-edited about / join / socials /
+//     leaders / tagline / welcome / meets — published immediately.
+//  3. The static roster (ssa-fallback.ts): name, school, city, coordinates.
+//  4. Instagram research (ssa-instagram.ts): display name, bio, confidence.
+//  5. Public research (ssa-research.ts): sourced descriptions, facts, links.
 //
-// Rules from content-import/ssa/landing_page_plan.md:
-//  - Link Instagram only when confidence is exactly "high", when an official
-//    campus page lists the same handle, or when the chapter entered the handle
-//    itself (claimed page).
-//  - Index a page only when it has real, verified content about the chapter:
-//    a sourced description, the Instagram bio, or details the chapter gave
-//    itself, plus a way to reach the chapter. Everything else is
-//    noindex,follow, and flips to indexable on its own once that content
-//    exists.
-//  - No follower counts. No hosted profile pictures until permission is decided.
+// Privacy: public pages never render personal phones, emails, or street
+// addresses. Organization emails may still exist in research for indexability
+// checks but are not shown in the UI.
 import { supabasePublic } from '@/lib/supabase-public';
 import { SSA_PUBLIC_COLUMNS } from '@/lib/ssa-columns';
 import { ssaFallbacks } from '@/lib/ssa-fallback';
 import { chapterInstagram } from '@/lib/ssa-instagram';
 import { chapterResearch, type ChapterResearch } from '@/lib/ssa-research';
+import { getChapterPageContent } from '@/lib/ssa-page-content-server';
+import {
+  EMPTY_PAGE_CONTENT,
+  normalizePageContent,
+  type ChapterPageContent,
+  type Leader,
+  type Socials,
+} from '@/lib/ssa-page-content';
 import type { SSA } from '@/lib/types';
 
 /**
- * Switch for chapter profile pictures. Leave false until chapters have given
- * permission. When true, a chapter with an `image` path in ssa-instagram.ts
- * shows it in the hero instead of the generic initials graphic.
+ * Switch for chapter profile pictures from Instagram research. Leave false
+ * until chapters have given permission. Leader-set logo_url always shows.
  */
 export const CHAPTER_IMAGES_ENABLED = false;
 
@@ -60,20 +57,25 @@ export type Chapter = {
   bioPulledOn: string | null;
   /** Claimed by the chapter: its own details are present below. */
   claimed: boolean;
-  details: Pick<
-    SSA,
-    | 'tagline'
-    | 'description'
-    | 'meets_when'
-    | 'meets_where'
-    | 'founded_year'
-    | 'joining_instructions'
-    | 'board_members'
-    | 'contact_email'
-    | 'cover_photo_url'
-    | 'programs_content'
-    | 'leaders_confirmed'
-  > | null;
+  /** Merged public page fields (chapter_page_content + claimed ssas row). */
+  details: {
+    tagline: string | null;
+    description: string | null;
+    about: string | null;
+    welcome_text: string | null;
+    meets_when: string | null;
+    meets_where: string | null;
+    founded_year: number | null;
+    joining_instructions: string | null;
+    join_url: string | null;
+    socials: Socials;
+    board_members: Leader[];
+    leaders_confirmed: boolean;
+    cover_photo_url: string | null;
+    logo_url: string | null;
+    programs_content: string | null;
+    last_confirmed_at: string | null;
+  };
   image: string | null;
   initials: string;
   indexable: boolean;
@@ -138,36 +140,52 @@ export function correctedSSA<T extends Pick<SSA, 'slug' | 'school' | 'city' | 's
   };
 }
 
-function build(row: SSA | null, fb: SSA | undefined, slug: string): Chapter | null {
+function handleFromSocials(socials: Socials): string | null {
+  const raw = socials.instagram;
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    const part = u.pathname.replace(/\//g, '').trim();
+    return part || null;
+  } catch {
+    return null;
+  }
+}
+
+function build(row: SSA | null, fb: SSA | undefined, slug: string, page: ChapterPageContent): Chapter | null {
   const raw = row ?? fb;
   if (!raw) return null;
   const base = correctedSSA(raw);
   const pub = chapterResearch[slug];
   const claimed = row?.status === 'live';
   const research = chapterInstagram[slug];
+  const leadersConfirmed = Boolean(row?.leaders_confirmed);
 
-  const handle = safeInstagramHandle(slug, claimed ? row?.instagram_handle : fb?.instagram_handle ?? row?.instagram_handle, claimed);
+  const handle =
+    safeInstagramHandle(slug, claimed ? row?.instagram_handle : fb?.instagram_handle ?? row?.instagram_handle, claimed) ||
+    (claimed ? handleFromSocials(page.socials) : null);
   const verifiedResearch = research?.confidence === 'high';
   const bio = verifiedResearch ? research.bio : null;
-  const details = claimed && row
-    ? {
-        tagline: row.tagline ?? null,
-        description: row.description ?? null,
-        meets_when: row.meets_when ?? null,
-        meets_where: row.meets_where ?? null,
-        founded_year: row.founded_year ?? null,
-        joining_instructions: row.joining_instructions ?? null,
-        // Hide student names until the chapter confirms them in the portal.
-        board_members: row.leaders_confirmed ? (row.board_members ?? []) : [],
-        leaders_confirmed: Boolean(row.leaders_confirmed),
-        contact_email: row.contact_email ?? null,
-        cover_photo_url: row.cover_photo_url ?? null,
-        programs_content: row.programs_content ?? null,
-      }
-    : null;
-  const hasUsmDetails = !!(details && (details.tagline || details.description || details.meets_when || details.meets_where || details.founded_year));
+
+  const pageLeaders = page.leaders;
+  const rowLeaders = (row?.board_members ?? []).map((b) => ({ name: b.name, role: b.role || undefined }));
+  const leaders = pageLeaders.length > 0 ? pageLeaders : rowLeaders;
+
+  const tagline = page.tagline || (claimed ? row?.tagline ?? null : null);
+  const about = page.about;
+  const description = claimed ? row?.description ?? null : null;
+  const meets_when = page.meets_when || (claimed ? row?.meets_when ?? null : null);
+  const meets_where = page.meets_where || (claimed ? row?.meets_where ?? null : null);
+  const cover_photo_url = page.cover_photo_url || (claimed ? row?.cover_photo_url ?? null : null);
+  const logo_url = page.logo_url;
+  const join_url = page.join_url;
+  const joining_instructions = claimed ? row?.joining_instructions ?? null : null;
+
+  const hasUsmDetails = !!(tagline || about || description || meets_when || meets_where || (claimed && row?.founded_year) || join_url);
 
   const school = base.school;
+  const logoOrResearch = logo_url || (CHAPTER_IMAGES_ENABLED ? research?.image ?? null : null);
+
   return {
     id: row?.id ?? base.id,
     slug,
@@ -184,12 +202,31 @@ function build(row: SSA | null, fb: SSA | undefined, slug: string): Chapter | nu
     bio,
     bioPulledOn: bio ? research?.pulledOn ?? null : null,
     claimed,
-    details,
-    image: CHAPTER_IMAGES_ENABLED ? research?.image ?? null : null,
+    details: {
+      tagline,
+      description,
+      about,
+      welcome_text: page.welcome_text,
+      meets_when,
+      meets_where,
+      founded_year: claimed ? row?.founded_year ?? null : null,
+      joining_instructions,
+      join_url,
+      socials: page.socials,
+      // Names only when the chapter explicitly opted in.
+      board_members: leadersConfirmed ? leaders : [],
+      leaders_confirmed: leadersConfirmed,
+      cover_photo_url,
+      logo_url,
+      programs_content: claimed ? row?.programs_content ?? null : null,
+      last_confirmed_at: page.last_confirmed_at,
+    },
+    image: logoOrResearch,
     initials: schoolInitials(school),
+    // Same reachability rule as before (email may count without being shown).
     indexable:
       (!!bio || hasUsmDetails || (pub?.about.length ?? 0) > 0) &&
-      (!!handle || !!pub?.email || !!details?.contact_email || (pub?.links.length ?? 0) > 0),
+      (!!handle || !!pub?.email || !!join_url || !!(claimed && row?.contact_email) || (pub?.links.length ?? 0) > 0 || Object.keys(page.socials).length > 0),
   };
 }
 
@@ -200,20 +237,33 @@ export async function getChapter(slug: string): Promise<Chapter | null> {
     const { data } = await supabasePublic().from('ssas').select(SSA_PUBLIC_COLUMNS).eq('slug', slug).maybeSingle();
     if (data && (data as unknown as SSA).status !== 'inactive') row = data as unknown as SSA;
   } catch {}
-  return build(row, ssaFallbacks.find((f) => f.slug === slug), slug);
+  const page = row?.id ? await getChapterPageContent(row.id) : EMPTY_PAGE_CONTENT;
+  return build(row, ssaFallbacks.find((f) => f.slug === slug), slug, page);
 }
 
 /** Every chapter on the roster (for the sitemap and nearby-chapter lookups). */
 export async function getAllChapters(): Promise<Chapter[]> {
   let rows: SSA[] = [];
+  const pageBySsa = new Map<string, ChapterPageContent>();
   try {
     const { data } = await supabasePublic().from('ssas').select(SSA_PUBLIC_COLUMNS).neq('status', 'inactive');
     rows = (data as unknown as SSA[]) ?? [];
+    const ids = rows.map((r) => r.id).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    if (ids.length) {
+      const { data: pages } = await supabasePublic().from('chapter_page_content').select('*').in('ssa_id', ids);
+      for (const p of pages ?? []) {
+        pageBySsa.set((p as { ssa_id: string }).ssa_id, normalizePageContent(p as Record<string, unknown>));
+      }
+    }
   } catch {}
   const bySlug = new Map(rows.map((r) => [r.slug, r]));
   const slugs = new Set([...ssaFallbacks.map((f) => f.slug), ...rows.map((r) => r.slug)]);
   return Array.from(slugs)
-    .map((slug) => build(bySlug.get(slug) ?? null, ssaFallbacks.find((f) => f.slug === slug), slug))
+    .map((slug) => {
+      const row = bySlug.get(slug) ?? null;
+      const page = row ? pageBySsa.get(row.id) ?? EMPTY_PAGE_CONTENT : EMPTY_PAGE_CONTENT;
+      return build(row, ssaFallbacks.find((f) => f.slug === slug), slug, page);
+    })
     .filter(Boolean) as Chapter[];
 }
 

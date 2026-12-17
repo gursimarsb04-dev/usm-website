@@ -19,9 +19,11 @@ const NOTICES: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: { next?: string; error?: string; notice?: string };
+  searchParams: { next?: string; error?: string; notice?: string; chapter?: string };
 }) {
   const configured = isSupabaseConfigured();
+  const chapterSlug = searchParams.chapter?.trim() || null;
+  const next = searchParams.next || (chapterSlug ? '/portal/chapter' : undefined);
 
   if (configured) {
     const profile = await getProfile();
@@ -43,7 +45,9 @@ export default async function LoginPage({
             USM
           </p>
           <p className="mt-5 text-white/70 text-lg leading-relaxed max-w-xs">
-            Directors, sevadaars, and chapter leaders: one link, no password.
+            {chapterSlug
+              ? `Claiming a chapter page starts here. After you sign in, a director will confirm your role.`
+              : 'Directors, sevadaars, and chapter leaders: one link, no password.'}
           </p>
         </div>
         <div className="space-y-4 text-sm text-white/60">
@@ -66,6 +70,12 @@ export default async function LoginPage({
             Enter your email and we&apos;ll send you a secure sign-in link.
           </p>
 
+          {chapterSlug && (
+            <p className="mt-4 rounded-xl border border-teal/15 bg-white/70 px-4 py-3 text-sm text-teal-ink">
+              You&apos;re requesting access for <span className="font-semibold">{chapterSlug}</span>. Directors approve chapter claims.
+            </p>
+          )}
+
           {notice && configured && (
             <p role="alert" className="mt-5 rounded-xl bg-gold/30 px-4 py-3 text-sm text-teal-ink">
               {notice}
@@ -73,7 +83,7 @@ export default async function LoginPage({
           )}
 
           {configured ? (
-            <LoginForm next={searchParams.next} />
+            <LoginForm next={next} />
           ) : (
             <div className="mt-8 rounded-2xl border border-dashed border-teal/20 bg-white/60 px-6 py-8 text-center">
               <span className="inline-block w-3 h-3 rotate-45 bg-gold/60 mb-4" aria-hidden />
