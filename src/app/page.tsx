@@ -44,7 +44,7 @@ const pillars = [
   {
     title: 'SSA Network',
     line: '43 SSAs. One sangat.',
-    body: 'We are the backbone behind 40 Sikh Student Associations coast to coast — leadership retreats, regional conferences, funding, and resources, so your chapter can thrive instead of just scraping by.',
+    body: 'We are the backbone behind 43 Sikh Student Associations coast to coast — leadership retreats, regional conferences, funding, and resources, so your chapter can thrive instead of just scraping by.',
     href: '/ssas',
     img: '/photos/pillar-network.jpg',
   },
