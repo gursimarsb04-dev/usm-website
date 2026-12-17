@@ -29,17 +29,25 @@ export default function FadeUp({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const show = () => el.classList.add('in-view');
+    // Content must never stay hidden. Reveal right away if the section is
+    // already on screen or above it (e.g. after a jump or a fast fling), and
+    // trigger on the first visible pixel rather than a share of the element,
+    // which tall sections on small phones could fail to reach.
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight) show();
     const obs = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting) {
-          el.classList.add('in-view');
+        if (e.isIntersecting || e.boundingClientRect.top < 0) {
+          show();
           if (once) obs.disconnect();
         } else if (!once) {
           el.classList.remove('in-view');
         }
       },
-      { threshold: 0.15, rootMargin: '0px 0px -8% 0px' }
+      { threshold: 0, rootMargin: '0px 0px -6% 0px' }
     );
+    if (once && el.classList.contains('in-view')) return;
     obs.observe(el);
     return () => obs.disconnect();
   }, [once]);

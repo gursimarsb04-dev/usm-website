@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import LoginForm from './LoginForm';
 import { isSupabaseConfigured } from '@/lib/supabase-config';
@@ -38,11 +37,11 @@ export default async function LoginPage({
           <p className="text-gold font-display text-xs tracking-widest uppercase font-semibold">
             United Sikh Movement
           </p>
-          <h1 className="font-display text-5xl font-bold mt-4 leading-tight">
+          <p className="font-display text-5xl font-bold mt-4 leading-tight">
             Sign in to
             <br />
             USM
-          </h1>
+          </p>
           <p className="mt-5 text-white/70 text-lg leading-relaxed max-w-xs">
             Directors, sevadaars, and chapter leaders: one link, no password.
           </p>
@@ -59,14 +58,10 @@ export default async function LoginPage({
 
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-14 bg-sand/40">
         <div className="w-full max-w-sm">
-          <div className="lg:hidden text-center mb-10">
-            <p className="text-gold-deep font-display text-xs tracking-widest uppercase font-semibold">
-              United Sikh Movement
-            </p>
-            <h1 className="font-display text-3xl font-bold text-teal mt-1">Login</h1>
-          </div>
-
-          <h2 className="font-display text-2xl font-bold text-teal">Welcome back</h2>
+          <p className="lg:hidden mb-3 text-gold-deep font-display text-xs tracking-widest uppercase font-semibold">
+            United Sikh Movement
+          </p>
+          <h1 className="font-display text-3xl lg:text-2xl font-bold text-teal">Sign in</h1>
           <p className="text-teal-soft text-sm mt-1">
             Enter your email and we&apos;ll send you a secure sign-in link.
           </p>
@@ -84,11 +79,7 @@ export default async function LoginPage({
               <span className="inline-block w-3 h-3 rotate-45 bg-gold/60 mb-4" aria-hidden />
               <p className="font-display text-lg font-semibold text-teal">Sign-in isn&apos;t set up yet</p>
               <p className="mt-2 text-sm text-teal-ink/70 leading-relaxed">
-                Accounts are coming soon. In the meantime, chapter leaders can use the{' '}
-                <Link href="/portal/login" className="text-teal underline decoration-gold decoration-2 underline-offset-4">
-                  SSA Portal
-                </Link>
-                .
+                Accounts are coming soon. Reach out to your USM coordinator below if you need something before then.
               </p>
             </div>
           )}

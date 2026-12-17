@@ -42,9 +42,13 @@ export default function SSAMap({ ssas }: { ssas: SSA[] }) {
   return (
     <MapContainer center={[39.5, -98]} zoom={4} className="ssa-map" scrollWheelZoom={true}>
       <FitBounds points={pinned.map((s) => [s.latitude!, s.longitude!])} />
+      {/* OpenStreetMap's standard tiles need no key (CARTO's now do). The
+          `ssa-tiles` class softens them in globals.css to match the brand. */}
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        className="ssa-tiles"
+        maxZoom={19}
       />
       {pinned.map((s) => (
         <CircleMarker
