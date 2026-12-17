@@ -30,7 +30,7 @@ export default async function Resources() {
           intro={
             <>
               Guides and tools for Sikh students. SSA leaders: your full toolkit lives in{' '}
-              <Link href="/portal/login" className="underline text-teal">the portal</Link>.
+              <Link href="/login" className="underline text-teal">the portal</Link>.
             </>
           }
         />
@@ -59,7 +59,7 @@ export default async function Resources() {
           title="No resources published yet"
           body="Guides, templates, and toolkits will appear here as the USM team publishes them."
           actionLabel="SSA leaders: open the portal toolkit →"
-          actionHref="/portal/login"
+          actionHref="/login"
         />
       )}
     </div>

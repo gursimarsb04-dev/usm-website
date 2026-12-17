@@ -24,6 +24,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
+        {/* Without JavaScript the scroll reveal never runs: show everything. */}
+        <noscript>
+          <style>{'.reveal,.fade-up{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}'}</style>
+        </noscript>
         <ScrollProgress />
         <Nav />
         <main>{children}</main>

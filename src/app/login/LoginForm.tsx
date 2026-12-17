@@ -199,9 +199,6 @@ export default function LoginForm({ next }: { next?: string }) {
       >
         {state === 'loading' ? 'Sending…' : mode === 'code' ? 'Email me a code' : 'Email me a sign-in link'}
       </button>
-      <p className="text-xs text-teal-soft leading-relaxed">
-        Production tip: configure custom SMTP (Brevo) in Supabase Auth before inviting many leaders — the default SMTP is rate-limited.
-      </p>
     </form>
   );
 }
