@@ -1,47 +1,95 @@
 import Link from 'next/link';
 import FadeUp from '@/components/FadeUp';
 import type { Chapter } from '@/lib/chapters';
+import type { ChapterMinisiteContent } from '@/lib/chapter-minisite';
 import type { Wrapped } from '@/lib/types';
 
 export default function MinisitePhotoWall({
   chapter: c,
   photos,
+  content,
   wrapped,
 }: {
   chapter: Chapter;
   photos: { id: string; url: string; caption?: string }[];
+  content: ChapterMinisiteContent;
   wrapped: Wrapped | null;
 }) {
-  if (!photos.length && !wrapped) return null;
+  const items = [
+    ...photos.map((p) => ({ key: p.id, src: p.url, alt: p.caption || c.displayName, caption: p.caption })),
+    ...(content.photos ?? []).map((p) => ({ key: p.src, src: p.src, alt: p.alt, caption: p.caption })),
+  ].slice(0, 8);
+  const albums = content.albums ?? [];
+  if (!items.length && !albums.length && !wrapped) return null;
 
   return (
-    <section className="bg-sc-primary/[0.04] py-14 lg:py-20">
-      <div className="mx-auto max-w-wrap px-5 sm:px-8">
-        <FadeUp>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sc-primary/60">The year so far</p>
-          <h2 className="mt-2 font-display text-3xl font-bold text-sc-primary">Photo wall</h2>
-        </FadeUp>
-        {photos.length ? (
-          <div className="mt-8 columns-2 gap-3 sm:columns-3 lg:columns-4 [&>*]:mb-3">
-            {photos.slice(0, 8).map((p) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={p.id} src={p.url} alt={p.caption || c.displayName} className="w-full break-inside-avoid rounded-2xl object-cover" />
-            ))}
+    <section className="mx-auto max-w-wrap px-5 py-14 sm:px-8 lg:py-20">
+      <FadeUp>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sc-primary/60">In pictures</p>
+            <h2 className="mt-2 font-display text-3xl font-bold text-sc-primary">Moments</h2>
           </div>
-        ) : null}
-        {wrapped ? (
-          <Link
-            href={`/ssas/${c.slug}/wrapped`}
-            className="mt-6 flex items-center justify-between gap-4 rounded-2xl bg-sc-primary px-6 py-5 text-sc-on-primary transition-transform hover:-translate-y-0.5"
-          >
-            <span>
-              <span className="block text-xs uppercase tracking-widest text-sc-secondary">{wrapped.school_year} Wrapped</span>
-              <span className="mt-1 block font-display text-xl font-bold">See the year in numbers</span>
-            </span>
-            <span aria-hidden className="text-2xl text-sc-secondary">→</span>
-          </Link>
-        ) : null}
-      </div>
+        </div>
+      </FadeUp>
+
+      {items.length ? (
+        <div className={`mt-8 grid gap-4 ${items.length === 1 ? '' : 'sm:grid-cols-2'} ${items.length > 2 ? 'lg:grid-cols-3' : ''}`}>
+          {items.map((p, i) => (
+            <FadeUp key={p.key} delay={i * 80}>
+              <figure className="group relative overflow-hidden rounded-3xl">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={p.src}
+                  alt={p.alt}
+                  loading="lazy"
+                  className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+                {p.caption ? (
+                  <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-5 pb-4 pt-10 font-display font-semibold text-white">
+                    {p.caption}
+                  </figcaption>
+                ) : null}
+              </figure>
+            </FadeUp>
+          ))}
+        </div>
+      ) : null}
+
+      {albums.length || wrapped ? (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {albums.map((a) => (
+            <a
+              key={a.href}
+              href={a.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-4 rounded-2xl border border-sc-primary/10 px-5 py-4 transition-colors hover:border-sc-primary/30"
+            >
+              <span>
+                <span className="block font-display font-semibold text-sc-primary">{a.title}</span>
+                <span className="block text-sm text-sc-primary/60">{a.count ? `${a.count} photos on Flickr` : 'Full album on Flickr'}</span>
+              </span>
+              <span aria-hidden className="text-sc-primary/50">↗</span>
+            </a>
+          ))}
+          {wrapped ? (
+            <Link
+              href={`/ssas/${c.slug}/wrapped`}
+              className="flex items-center justify-between gap-4 rounded-2xl bg-sc-primary px-5 py-4 text-sc-on-primary"
+            >
+              <span>
+                <span className="block text-xs uppercase tracking-widest text-sc-secondary">{wrapped.school_year} Wrapped</span>
+                <span className="block font-display font-semibold">See the year in numbers</span>
+              </span>
+              <span aria-hidden className="text-sc-secondary">→</span>
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+      {content.photos?.length || albums.length ? (
+        <p className="mt-3 text-xs text-sc-primary/50">Photos: United Sikh Movement</p>
+      ) : null}
     </section>
   );
 }

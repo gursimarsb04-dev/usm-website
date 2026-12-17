@@ -97,7 +97,7 @@ export default function MinisiteThisWeek({
         </ul>
       ) : (
         <div className="mt-6 rounded-2xl border border-dashed border-sc-primary/20 px-5 py-6">
-          <p className="text-sc-primary/80">Events are announced on Instagram first.</p>
+          <p className="text-sc-primary/80">Nothing on the calendar yet. Events are announced on Instagram first.</p>
           {c.instagram ? (
             <a
               href={c.instagram.url}
@@ -110,6 +110,36 @@ export default function MinisiteThisWeek({
           ) : null}
         </div>
       )}
+
+      {content.pastEvents?.length ? (
+        <div className="mt-10">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-sc-primary/60">Past events</h3>
+          <ul className="mt-3 space-y-3">
+            {content.pastEvents.map((e) => {
+              const inner = (
+                <>
+                  <span className="block font-display font-semibold text-sc-primary">{e.title}</span>
+                  <span className="block text-sm text-sc-primary/60">
+                    {e.when}
+                    {e.note ? ` · ${e.note}` : ''}
+                  </span>
+                </>
+              );
+              return (
+                <li key={e.title}>
+                  {e.href ? (
+                    <a href={e.href} className="block rounded-xl px-3 py-2 -mx-3 transition-colors hover:bg-sc-primary/[0.05]">
+                      {inner}
+                    </a>
+                  ) : (
+                    <div className="px-0 py-2">{inner}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
 
       <a
         href={`/api/calendar.ics?ssa=${encodeURIComponent(c.slug)}`}

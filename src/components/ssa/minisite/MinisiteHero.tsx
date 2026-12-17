@@ -32,7 +32,7 @@ export default function MinisiteHero({
   const d = c.details;
   const cover = d.cover_photo_url || content.coverImage || null;
   const place = [c.city, c.state].filter(Boolean).join(', ');
-  const lede = d.tagline || c.bio?.split('\n')[0] || null;
+  const lede = d.tagline || content.legacy || c.bio?.split('\n')[0] || null;
   const join = joinLink(c);
 
   const primaryCls =
@@ -46,7 +46,7 @@ export default function MinisiteHero({
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={cover} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-sc-primary via-sc-primary/85 to-sc-primary/40" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-sc-primary from-35% via-sc-primary/60 to-sc-primary/0 lg:bg-gradient-to-r lg:from-sc-primary lg:via-sc-primary/85 lg:to-sc-primary/20" />
         </>
       ) : (
         <div
@@ -60,7 +60,7 @@ export default function MinisiteHero({
         className="absolute -right-32 -top-32 -z-10 h-96 w-96 rounded-full bg-sc-secondary opacity-20 blur-3xl"
       />
 
-      <div className="mx-auto max-w-wrap px-5 pb-16 pt-12 sm:px-8 lg:pb-24 lg:pt-20">
+      <div id="minisite-hero" className={`mx-auto max-w-wrap px-5 pb-16 sm:px-8 lg:pb-24 ${cover ? 'pt-48 sm:pt-64 lg:pt-40' : 'pt-12 lg:pt-20'}`}>
         <div className="flex items-center gap-4">
           {d.logo_url || c.image ? (
             // eslint-disable-next-line @next/next/no-img-element

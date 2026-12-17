@@ -96,8 +96,8 @@ export default async function ChapterPage({ params }: { params: { slug: string }
       <>
         <ChapterEditBar slug={c.slug} mainOrigin={mainOrigin} />
         <JsonLd data={[chapterSchema(c), ...(faq ? [faqSchema(faq.plain)] : [])]} />
-        <ChapterMinisite chapter={c} events={chapterEvents} photos={photos} wrapped={wrapped} faq={faq} />
-        <ChapterFooter chapter={c} nearby={nearby} />
+        <ChapterMinisite chapter={c} events={chapterEvents} photos={photos} wrapped={wrapped} faq={faq} nearby={nearby} />
+        <ChapterFooter chapter={c} nearby={[]} />
       </>
     );
   }

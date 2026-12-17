@@ -23,6 +23,14 @@ export const USM_COLORS: SchoolColors = {
 };
 
 export const schoolColors: Record<string, SchoolColors> = {
+  // Berkeley Blue and California Gold.
+  berkeley: {
+    primary: '#002676',
+    secondary: '#FDB515',
+    onPrimary: '#FFFFFF',
+    onSecondary: '#002676',
+    source: 'https://brand.berkeley.edu/visual-identity/colors',
+  },
   // GW Blue (Pantone 302) and GW Buff (Pantone 7502).
   gwu: {
     primary: '#033C5A',
