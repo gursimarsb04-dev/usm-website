@@ -157,11 +157,9 @@ commit;
 -- ============================================================
 -- Decisions left for Gursimar (not applied by this file)
 -- ============================================================
--- 1. Hide chapters? Notion only lists 40 of the 82 production chapters.
---    The other 42 keep is_current = true and stay in the public directory.
---    To show only Notion-tracked chapters, set is_current = false for slugs
---    not updated above. Not done: it would remove Brown, Yale, Stanford,
---    NYU, Michigan, etc. from the public site.
+-- 1. DECIDED (Dec 17, 2026): keep all 82 chapters public. Notion lists only
+--    40 of them; the other 42 keep is_current = true. Do not hide chapters
+--    just because they are missing from Notion.
 -- 2. UCLA: Notion marks it inactive/outdated (2024-25). Left visible with
 --    network_status 'unknown'. Confirm before hiding.
 -- 3. Carnegie Mellon: Notion has a separate "CMU SSA" (@ssa.cmu, city wrongly
