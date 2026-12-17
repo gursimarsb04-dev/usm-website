@@ -25,6 +25,7 @@ import {
   type Leader,
   type Socials,
 } from '@/lib/ssa-page-content';
+import { CHAPTER_SHORT_HANDLES, canonicalChapterSlug } from '@/lib/subdomain';
 import type { SSA } from '@/lib/types';
 
 /**
@@ -75,6 +76,8 @@ export type Chapter = {
     logo_url: string | null;
     programs_content: string | null;
     last_confirmed_at: string | null;
+    /** Custom or short-handle host segment when available. */
+    subdomain: string | null;
   };
   image: string | null;
   initials: string;
@@ -220,6 +223,10 @@ function build(row: SSA | null, fb: SSA | undefined, slug: string, page: Chapter
       logo_url,
       programs_content: claimed ? row?.programs_content ?? null : null,
       last_confirmed_at: page.last_confirmed_at,
+      subdomain:
+        page.subdomain ||
+        Object.entries(CHAPTER_SHORT_HANDLES).find(([, s]) => s === slug)?.[0] ||
+        null,
     },
     image: logoOrResearch,
     initials: schoolInitials(school),
@@ -230,15 +237,69 @@ function build(row: SSA | null, fb: SSA | undefined, slug: string, page: Chapter
   };
 }
 
-/** One chapter by slug, or null if it isn't on the roster or in the database. */
-export async function getChapter(slug: string): Promise<Chapter | null> {
-  let row: SSA | null = null;
+async function fetchSsaBySlug(slug: string): Promise<SSA | null> {
   try {
     const { data } = await supabasePublic().from('ssas').select(SSA_PUBLIC_COLUMNS).eq('slug', slug).maybeSingle();
-    if (data && (data as unknown as SSA).status !== 'inactive') row = data as unknown as SSA;
+    if (data && (data as unknown as SSA).status !== 'inactive') return data as unknown as SSA;
   } catch {}
+  return null;
+}
+
+/**
+ * Resolve a chapter by:
+ *  (a) exact SSA slug,
+ *  (b) short-handle map (e.g. rusikh → rutgers-nb),
+ *  (c) chapter_page_content.subdomain when configured in Supabase.
+ * Middleware rewrites subdomain hosts to /ssas/<handle> with no DB call;
+ * this loader does the handle → chapter resolution.
+ */
+export async function getChapter(param: string): Promise<Chapter | null> {
+  const handle = param.trim().toLowerCase();
+  if (!handle) return null;
+
+  const mappedSlug = canonicalChapterSlug(handle);
+
+  // (a)+(b) exact slug or short-handle → canonical slug
+  let row = await fetchSsaBySlug(mappedSlug);
+  let slug = mappedSlug;
+
+  // (c) DB subdomain column (when the param is a custom handle, not a slug)
+  if (!row && handle !== mappedSlug) {
+    // already tried mapped slug; fall through to subdomain lookup
+  }
+  if (!row) {
+    try {
+      const { data: pageRow } = await supabasePublic()
+        .from('chapter_page_content')
+        .select('ssa_id, subdomain')
+        .eq('subdomain', handle)
+        .maybeSingle();
+      if (pageRow?.ssa_id) {
+        const { data } = await supabasePublic()
+          .from('ssas')
+          .select(SSA_PUBLIC_COLUMNS)
+          .eq('id', pageRow.ssa_id)
+          .maybeSingle();
+        if (data && (data as unknown as SSA).status !== 'inactive') {
+          row = data as unknown as SSA;
+          slug = row.slug;
+        }
+      }
+    } catch {}
+  }
+
+  // Also try the raw handle as a slug when the short-handle map remapped it
+  // but the mapped chapter wasn't found (unlikely) — already covered by mappedSlug.
+  if (!row && mappedSlug !== handle) {
+    row = await fetchSsaBySlug(handle);
+    if (row) slug = handle;
+  }
+
+  const fb = ssaFallbacks.find((f) => f.slug === slug) ?? ssaFallbacks.find((f) => f.slug === handle);
+  if (!row && !fb) return null;
+
   const page = row?.id ? await getChapterPageContent(row.id) : EMPTY_PAGE_CONTENT;
-  return build(row, ssaFallbacks.find((f) => f.slug === slug), slug, page);
+  return build(row, fb, row?.slug ?? fb!.slug, page);
 }
 
 /** Every chapter on the roster (for the sitemap and nearby-chapter lookups). */

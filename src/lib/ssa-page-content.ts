@@ -6,6 +6,8 @@
 // Privacy rule: leaders are NAMES ONLY (plus an optional role). Nothing here
 // ever stores or renders a phone number, email, or address for a person.
 
+import { sanitizeSubdomain } from '@/lib/subdomain';
+
 export type Leader = { name: string; role?: string };
 
 export const SOCIAL_KEYS = ['instagram', 'facebook', 'linkedin', 'youtube', 'tiktok', 'x', 'discord', 'website', 'linktree'] as const;
@@ -24,6 +26,8 @@ export type ChapterPageContent = {
   logo_url: string | null;
   cover_photo_url: string | null;
   last_confirmed_at: string | null;
+  /** Custom host handle: `<subdomain>.unitedsikhmovement.org`. */
+  subdomain: string | null;
 };
 
 export const EMPTY_PAGE_CONTENT: ChapterPageContent = {
@@ -38,6 +42,7 @@ export const EMPTY_PAGE_CONTENT: ChapterPageContent = {
   logo_url: null,
   cover_photo_url: null,
   last_confirmed_at: null,
+  subdomain: null,
 };
 
 const LOOKS_LIKE_CONTACT = /@|\d{6,}|https?:\/\//;
@@ -107,5 +112,6 @@ export function normalizePageContent(row: Record<string, unknown> | null | undef
     logo_url: sanitizeUrl(row.logo_url),
     cover_photo_url: sanitizeUrl(row.cover_photo_url),
     last_confirmed_at: typeof row.last_confirmed_at === 'string' ? row.last_confirmed_at : null,
+    subdomain: sanitizeSubdomain(row.subdomain),
   };
 }

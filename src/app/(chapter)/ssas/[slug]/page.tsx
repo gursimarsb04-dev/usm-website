@@ -20,6 +20,7 @@ import ChapterPhotos from '@/components/ssa/ChapterPhotos';
 import ChapterBoard from '@/components/ssa/ChapterBoard';
 import ChapterFaq, { chapterFaq } from '@/components/ssa/ChapterFaq';
 import ChapterFooter from '@/components/ssa/ChapterFooter';
+import { mainOriginForChapterRequest } from '@/lib/chapter-request';
 
 export const revalidate = 300;
 
@@ -86,10 +87,11 @@ export default async function ChapterPage({ params }: { params: { slug: string }
   const nearby = nearbyChapters(c, await getAllChapters());
   const faq = chapterFaq(c);
   const nextEvent = chapterEvents[0] ?? null;
+  const mainOrigin = mainOriginForChapterRequest();
 
   return (
     <>
-      <ChapterEditBar slug={c.slug} />
+      <ChapterEditBar slug={c.slug} mainOrigin={mainOrigin} />
       <JsonLd data={[chapterSchema(c), ...(faq ? [faqSchema(faq.plain)] : [])]} />
 
       <ChapterHero chapter={c} />

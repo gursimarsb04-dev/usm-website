@@ -9,7 +9,29 @@ alter table public.chapter_page_content
   add column if not exists meets_where text,
   add column if not exists logo_url text,
   add column if not exists cover_photo_url text,
-  add column if not exists last_confirmed_at timestamptz;
+  add column if not exists last_confirmed_at timestamptz,
+  -- Custom chapter host: <subdomain>.unitedsikhmovement.org (nullable).
+  add column if not exists subdomain text;
+
+-- Lowercase alphanumeric + hyphens, 2–63 chars; unique when set.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'chapter_page_content_subdomain_format'
+  ) then
+    alter table public.chapter_page_content
+      add constraint chapter_page_content_subdomain_format
+      check (
+        subdomain is null
+        or subdomain ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
+      );
+  end if;
+end $$;
+
+create unique index if not exists chapter_page_content_subdomain_uidx
+  on public.chapter_page_content (subdomain)
+  where subdomain is not null;
 
 -- ── apply_content_change: support new chapter_page_content fields ──────────
 create or replace function public.apply_content_change(p_change_id uuid)
@@ -60,6 +82,8 @@ begin
       update public.chapter_page_content set logo_url = nullif(v #>> '{}', '') where id = ch.row_id;
     elsif ch.field_name = 'cover_photo_url' then
       update public.chapter_page_content set cover_photo_url = nullif(v #>> '{}', '') where id = ch.row_id;
+    elsif ch.field_name = 'subdomain' then
+      update public.chapter_page_content set subdomain = nullif(v #>> '{}', '') where id = ch.row_id;
     else
       raise exception 'unsupported chapter_page_content field: %', ch.field_name;
     end if;
@@ -163,6 +187,8 @@ begin
       update public.chapter_page_content set logo_url = nullif(coalesce(v #>> '{}', ''), '') where id = ch.row_id;
     elsif ch.field_name = 'cover_photo_url' then
       update public.chapter_page_content set cover_photo_url = nullif(coalesce(v #>> '{}', ''), '') where id = ch.row_id;
+    elsif ch.field_name = 'subdomain' then
+      update public.chapter_page_content set subdomain = nullif(coalesce(v #>> '{}', ''), '') where id = ch.row_id;
     else
       raise exception 'unsupported chapter_page_content field: %', ch.field_name;
     end if;

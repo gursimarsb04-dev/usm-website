@@ -3,8 +3,15 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { SOCIAL_KEYS, type ChapterPageContent, type Leader } from '@/lib/ssa-page-content';
 import { api, cardCls, ghostBtn, inputCls, labelCls, primaryBtn } from '@/components/ssa/ui';
+import {
+  CHAPTER_SHORT_HANDLES,
+  ROOT_DOMAIN,
+  RESERVED_SUBDOMAINS,
+  chapterShareUrl,
+  isValidSubdomain,
+} from '@/lib/subdomain';
 
-type EditorState = ChapterPageContent & { leaders_confirmed: boolean };
+type EditorState = ChapterPageContent & { leaders_confirmed: boolean; slug?: string };
 
 function needsHandover(last: string | null): boolean {
   if (!last) return true;
@@ -26,11 +33,13 @@ export default function ContentPage() {
   const [leaders, setLeaders] = useState<Leader[]>([]);
   const [socials, setSocials] = useState<Record<string, string>>({});
   const [join, setJoin] = useState('');
+  const [subdomain, setSubdomain] = useState('');
   const [showBoard, setShowBoard] = useState(false);
   const [lastConfirmed, setLastConfirmed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -48,8 +57,10 @@ export default function ContentPage() {
         setLeaders(r.data.leaders);
         setSocials(r.data.socials as Record<string, string>);
         setJoin(r.data.join_url ?? '');
+        setSubdomain(r.data.subdomain ?? '');
         setShowBoard(Boolean(r.data.leaders_confirmed));
         setLastConfirmed(r.data.last_confirmed_at);
+        if (r.data.slug) setSlug(r.data.slug);
       } else setMsg({ kind: 'err', text: r.error });
       if (meta?.leaderOf) setSlug(meta.leaderOf);
       setLoaded(true);
@@ -58,8 +69,37 @@ export default function ContentPage() {
 
   const handover = useMemo(() => needsHandover(lastConfirmed), [lastConfirmed]);
 
+  const shareUrl = useMemo(() => {
+    if (!slug) return '';
+    const short = Object.entries(CHAPTER_SHORT_HANDLES).find(([, s]) => s === slug)?.[0];
+    return chapterShareUrl({ slug, subdomain: subdomain || short || null });
+  }, [slug, subdomain]);
+
+  const subdomainError = useMemo(() => {
+    const t = subdomain.trim().toLowerCase();
+    if (!t) return null;
+    if (RESERVED_SUBDOMAINS.has(t)) return 'That name is reserved';
+    if (!isValidSubdomain(t)) return 'Use 2–63 lowercase letters, numbers, or hyphens';
+    return null;
+  }, [subdomain]);
+
+  async function copyShareLink() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setMsg({ kind: 'err', text: 'Could not copy link' });
+    }
+  }
+
   async function save(e: React.FormEvent, opts: { confirmNow?: boolean } = {}) {
     e.preventDefault();
+    if (subdomainError) {
+      setMsg({ kind: 'err', text: subdomainError });
+      return;
+    }
     setBusy(true);
     setMsg(null);
     const r = await api<EditorState>('/api/ssa/content', {
@@ -72,6 +112,7 @@ export default function ContentPage() {
         meets_where: meetsWhere,
         logo_url: logoUrl,
         cover_photo_url: coverUrl,
+        subdomain,
         leaders: leaders.filter((l) => l.name.trim()),
         socials,
         join_url: join,
@@ -84,8 +125,10 @@ export default function ContentPage() {
     setLeaders(r.data.leaders);
     setSocials(r.data.socials as Record<string, string>);
     setJoin(r.data.join_url ?? '');
+    setSubdomain(r.data.subdomain ?? '');
     setShowBoard(Boolean(r.data.leaders_confirmed));
     setLastConfirmed(r.data.last_confirmed_at);
+    if (r.data.slug) setSlug(r.data.slug);
     setMsg({ kind: 'ok', text: opts.confirmNow ? 'Confirmed for this year. Public page updated.' : 'Saved. Your public page is updated.' });
   }
 
@@ -96,11 +139,19 @@ export default function ContentPage() {
       <div>
         <h1 className="font-display text-3xl font-bold text-teal">My page</h1>
         <p className="mt-1 text-teal-ink/70">What appears on your public chapter page. Names and roles only — no phones, emails, or addresses.</p>
-        {slug ? (
-          <Link href={`/ssas/${slug}`} className="mt-2 inline-block text-sm font-semibold text-teal underline" target="_blank">
-            View public page ↗
-          </Link>
-        ) : null}
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          {slug ? (
+            <Link href={`/ssas/${slug}`} className="text-sm font-semibold text-teal underline" target="_blank">
+              View public page ↗
+            </Link>
+          ) : null}
+          {shareUrl ? (
+            <button type="button" onClick={copyShareLink} className={ghostBtn}>
+              {copied ? 'Copied!' : 'Share / Copy link'}
+            </button>
+          ) : null}
+        </div>
+        {shareUrl ? <p className="mt-2 break-all text-xs text-teal-soft">{shareUrl}</p> : null}
       </div>
 
       {handover ? (
@@ -139,6 +190,30 @@ export default function ContentPage() {
             <input id="meets-where" value={meetsWhere} onChange={(e) => setMeetsWhere(e.target.value)} className={inputCls} placeholder="Student Union 201" />
           </div>
         </div>
+      </section>
+
+      <section className={cardCls}>
+        <h2 className="font-display text-lg font-bold text-teal">Custom subdomain</h2>
+        <p className="mt-1 text-sm text-teal-ink/70">
+          Visitors can open your page at <span className="font-semibold">yourname.{ROOT_DOMAIN}</span>. Leave blank to use the short path on the main site.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <input
+            id="subdomain"
+            value={subdomain}
+            onChange={(e) => setSubdomain(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+            className={`${inputCls} max-w-[14rem]`}
+            placeholder="rusikh"
+            aria-invalid={Boolean(subdomainError)}
+            aria-describedby={subdomainError ? 'subdomain-error' : undefined}
+          />
+          <span className="text-sm font-semibold text-teal-soft">.{ROOT_DOMAIN}</span>
+        </div>
+        {subdomainError ? (
+          <p id="subdomain-error" className="mt-2 text-sm text-red-700">{subdomainError}</p>
+        ) : subdomain ? (
+          <p className="mt-2 text-xs text-teal-soft">Preview: https://{subdomain}.{ROOT_DOMAIN}</p>
+        ) : null}
       </section>
 
       <section className={cardCls}>
