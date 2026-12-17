@@ -12,6 +12,7 @@ const DIRECTOR_NAV: NavItem[] = [
   { href: '/portal/chapters', label: 'Chapters' },
   { href: '/portal/help', label: 'Help' },
   { href: '/portal/review', label: 'Review' },
+  { href: '/portal/forms', label: 'Forms' },
   { href: '/portal/resources', label: 'Resources' },
   { href: '/portal/settings', label: 'Settings' },
 ];

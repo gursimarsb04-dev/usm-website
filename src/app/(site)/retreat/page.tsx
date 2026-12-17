@@ -1,13 +1,12 @@
 import Link from 'next/link';
 import FadeUp from '@/components/FadeUp';
 import { getCatalogEvent, formatPrice, isPastEvent } from '@/lib/events-catalog';
-import TypeformEmbed from '@/components/TypeformEmbed';
+import FormEmbed from '@/components/forms/FormEmbed';
 import JsonLd from '@/components/JsonLd';
 import { catalogEventSchema } from '@/lib/schema';
 import { pageMetadata } from '@/lib/seo';
 
 const SLUG = 'west-coast-retreat-2026';
-const TYPEFORM_ID = 'T2071EHL';
 
 export const metadata = pageMetadata({
   path: '/retreat',
@@ -95,7 +94,7 @@ export default function RetreatPage() {
           Fill out the form below ({price} per person) to lock in your spot.
         </p>
         <div className="mt-5">
-          <TypeformEmbed formId={TYPEFORM_ID} title="West Coast SSA Leadership Retreat registration" />
+          <FormEmbed slug={SLUG} />
         </div>
       </FadeUp>
       )}
