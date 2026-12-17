@@ -80,12 +80,18 @@ export async function GET(req: Request) {
       ssaId = data?.id ?? null;
     }
 
-    let q = sb.from('events').select('*').order('starts_at');
+    // Public feed: approved (+ current) only — never pending submissions.
+    let q = sb
+      .from('events')
+      .select('*')
+      .eq('status', 'approved')
+      .order('starts_at');
     if (ssaId) q = q.eq('ssa_id', ssaId);
     const { data } = await q;
 
     for (const e of data ?? []) {
       if (!e.starts_at) continue;
+      if (e.is_current === false) continue;
       items.push({
         uid: `event-${e.id}@unitedsikhmovement.org`,
         title: e.title,

@@ -18,6 +18,7 @@ import { chapterSchema, breadcrumbSchema, faqSchema } from '@/lib/schema';
 import { pageMetadata } from '@/lib/seo';
 import { RESEARCH_PULLED_ON } from '@/lib/ssa-research';
 import type { USMEvent, Wrapped } from '@/lib/types';
+import ChapterEditBar from '@/components/ssa/ChapterEditBar';
 
 export const revalidate = 300;
 
@@ -153,7 +154,7 @@ export default async function ChapterPage({ params }: { params: { slug: string }
     try {
       const sb = supabasePublic();
       const [{ data: ev }, { data: wr }, { data: ph }] = await Promise.all([
-        sb.from('events').select('*').eq('ssa_id', c.id).gte('starts_at', new Date().toISOString()).order('starts_at').limit(6),
+        sb.from('events').select('*').eq('ssa_id', c.id).eq('status', 'approved').gte('starts_at', new Date().toISOString()).order('starts_at').limit(6),
         sb.from('wrapped_submissions').select('*').eq('ssa_id', c.id).eq('published', true).order('school_year', { ascending: false }).limit(1),
         c.claimed
           ? sb.from('ssa_photos').select('*').eq('ssa_id', c.id).order('created_at', { ascending: false }).limit(8)
@@ -191,6 +192,7 @@ export default async function ChapterPage({ params }: { params: { slug: string }
 
   return (
     <>
+      <ChapterEditBar slug={c.slug} />
       <JsonLd data={[chapterSchema(c), breadcrumbSchema(crumbs), ...(faq ? [faqSchema(faq.plain)] : [])]} />
 
       {/* ── 1. Hero ── */}
@@ -439,8 +441,8 @@ export default async function ChapterPage({ params }: { params: { slug: string }
           </div>
 
           <aside className="space-y-6">
-            {/* Claimed chapters: board and Wrapped */}
-            {d?.board_members && d.board_members.length > 0 && (
+            {/* Leaders only after the chapter confirms them in the portal. */}
+            {d?.leaders_confirmed && d?.board_members && d.board_members.length > 0 && (
               <Card>
                 <h2 className="font-display text-lg font-bold text-teal">Chapter board</h2>
                 <ul className="mt-3 space-y-2.5">

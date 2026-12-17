@@ -52,7 +52,7 @@ export default function About() {
             So a handful of students decided the islands should be a network.
             What began as Southern California SSAs gathering for divaans and
             conferences became United Sikh Movement — today{' '}
-            <strong className="text-teal">40 active chapters in the
+            <strong className="text-teal">43 SSAs in the
             network</strong>, the largest Sikh student network in America and
             the second largest in the world.
           </p>

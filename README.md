@@ -1,85 +1,121 @@
-# USM Website — unitedsikhmovement.org rebuild
+# USM Website — unitedsikhmovement.org
 
-The new platform for United Sikh Movement: public site + SSA Portal.
-Built with Next.js 14 (App Router) · Tailwind · Supabase · Sanity · Vercel.
+Public site + role-aware portal for United Sikh Movement.
 
-## Architecture in one paragraph
+**Stack:** Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · Supabase (Auth + Postgres + RLS) · Sanity (legacy editorial) · Vercel (`usm-website-three.vercel.app`).
 
-The **public site** (everything under `/`) is what students, donors, and parents see.
-USM-managed content (programs, news, resources, opportunities, impact stats) lives in
-**Sanity** so non-technical team members edit it in a friendly studio. Chapter data
-(SSAs, events, photos, Wrapped, support requests) lives in **Supabase**, because 40+
-SSA leaders each need their own login that can only touch their own chapter —
-that's enforced by Postgres row-level security, not by trust. The **SSA Portal**
-(`/portal`) is where leaders log in with a magic link and manage their page.
-Donations link out to the **Dasvandh Network** (they handle 501(c)(3) receipts).
-Event payments link out to each SSA's own forms — USM never touches chapter money.
+> This is **not** a Vite app. The production app is Next.js on Vercel.
 
-## Setup (do these in order)
+## What you get
+
+| Area | Path | Notes |
+|------|------|--------|
+| Public site | `/`, `/about`, `/programs`, `/events`, `/ssas`, … | Existing pages kept working |
+| Chapter directory | `/ssas` | Headline **43 SSAs**; lists current chapters; more being added |
+| Chapter page (canonical) | `/ssas/[slug]` | `/ssa/[slug]` redirects here |
+| Magic-link / email-code login | `/login` | Supabase OTP; invite-only |
+| **Portal (Phase 1)** | `/portal` | Role-aware: director inbox, sevadaar My work, SSA leader mobile tabs |
+| Director | `/portal/inbox`, `/grants`, `/projects`, `/chapters`, `/help`, `/review`, `/resources`, `/settings` | Full CRUD; approve applies patches |
+| Sevadaar | `/portal/my-work`, `/grants`, `/resources` | Assigned grants/tasks only |
+| SSA leader | `/portal/chapter/*` | Events, My page (publish + log), Help, Resources, Ask USM stub |
+| Legacy PIN `/portal/dashboard`, `/admin` | Redirect to `/login` or `/portal` | Frozen |
+
+Without Supabase env vars the public site still renders; `/portal` explains that sign-in is not configured.
+
+## Setup
 
 ### 1. Install and run
+
 ```bash
 npm install
-cp .env.example .env.local   # fill in as you complete steps 2-3
-npm run dev                   # http://localhost:3000
+cp .env.example .env.local
+npm run dev   # http://localhost:3000
 ```
-The site renders with empty states before Supabase/Sanity are configured — that's intentional.
 
-### 2. Supabase (chapter data + auth)
-1. Create a free project at supabase.com
-2. SQL Editor → paste and run `supabase/migrations/001_initial.sql`
-3. Then run `supabase/seed_example.sql` (replace with the real SSA spreadsheet when ready)
-4. Settings → API → copy URL + anon key into `.env.local`
-5. Authentication → Providers → make sure **Email** is on (magic links work out of the box)
-6. **Creating an SSA leader account:** Authentication → Users → "Invite user" with their email,
-   then in SQL: `insert into profiles (id, full_name, ssa_id) values ('<their-user-uuid>', 'Name', '<ssa-uuid>');`
-7. **Make Simar admin:** sign in once via `/portal/login`, then
-   `update profiles set role = 'usm_admin' where id = '<his-uuid>';`
+### 2. Create a free Supabase project
 
-### 3. Sanity (USM content)
-1. `npm create sanity@latest` in a separate folder → new free project
-2. Copy `sanity/schemaTypes/` into the studio's `schemaTypes/` and export them from its index
-3. `npx sanity deploy` → gives the team a hosted studio URL (e.g. usm.sanity.studio)
-4. Copy the project ID into `.env.local`
-5. Add content: 6 Program docs, a Site Settings doc (incl. the Dasvandh URL), first News posts
+1. [supabase.com](https://supabase.com) → new project
+2. SQL Editor → run migrations in order (see `supabase/README.md`):
+   `001` → `007` → `002` → `003` → `004` → `005` → `006` → `008` → `009` → `010` → `011` → `012` → **`013`**
+3. Then run `supabase/seed.sql` (year-tagged `*_current` content; Outdated rows with `is_current=false`; no public leader names until confirmed; EXAMPLE grants/tasks only).
+4. Settings → API → copy URL + **anon** key into `.env.local`
+5. Copy **service_role** key into `.env.local` (server-only; never `NEXT_PUBLIC_`)
+6. Authentication → Providers → enable **Email** (magic links + OTP codes)
 
-### 4. Vercel
-1. Push to the USM GitHub repo → import in Vercel
-2. Add all `.env.local` vars in Vercel project settings
-3. Domain cutover happens LAST, after Simar's review (he controls DNS)
+### 2b. Custom SMTP (required before inviting many leaders)
 
-### 5. The SSA spreadsheet (priority intern task)
-Build a Google Sheet: `slug, name, school, city, state, latitude, longitude, instagram, email, status`
-for all 75 SSAs. Export as CSV → convert to insert statements like `seed_example.sql`.
-Coordinates: search the school on Google Maps, right-click → copy coordinates.
+Supabase’s default email SMTP is **rate-limited** (about 2 messages/hour) and meant for non-production. Before inviting chapter leaders:
 
-## Design system (read before touching styles)
+1. Create a free [Brevo](https://www.brevo.com/) account (300 sends/day on free).
+2. Supabase → Project Settings → Authentication → SMTP Settings → enable custom SMTP with Brevo credentials.
+3. Confirm Auth email templates still include the magic link **and** the 6-digit code.
 
-- **Teal `#235470` is structure.** Headers, footer, text. **Gold `#F5D78C` is only for
-  what should be clicked** + rare moments of warmth. If gold is everywhere, nothing stands out.
-- **Fonts:** Bricolage Grotesque (display) / Albert Sans (body) — loaded in `layout.tsx`.
-- **One animation:** `<FadeUp>` wraps sections. Don't add new animation patterns.
-- **One signature:** the `<Phulkari>` divider. Use it sparingly — it loses meaning if it's on every section.
-- **One idea per screen.** If a section says two things, split it.
-- **Nav stays at five items.** New pages go in the footer or inside existing sections.
+### 2c. Free-tier pause
 
-## TODO board (marked `TODO(interns)` in code)
+Free Supabase projects **pause after about a week of inactivity**. A weekly digest job (Phase 2) or any scheduled ping keeps the project awake; otherwise resume from the dashboard after pause.
 
-- [ ] Swap hero + pillar placeholder photos (sorted Dropbox → `/public/`, then `next/image`)
-- [ ] About page: real founding story + leadership grid (the old site shipped placeholders — we don't)
-- [ ] Page editor: board-members editor + photo gallery uploads (copy the Wrapped upload pattern)
-- [ ] n8n webhook on support requests → email SSA Coordinator + confirmation to submitter
-- [ ] Board-only pages: simple middleware password gate using `BOARD_PASSWORD`
-- [ ] News detail page (`/news/[slug]`) with Portable Text rendering (`@portabletext/react`)
-- [ ] Admin view: approve Wrapped submissions + new SSA applications (Supabase Studio works day one)
-- [ ] SEO: per-page metadata + sitemap (matters for the Google Ad Grant)
-- [ ] Mailchimp → news sync via n8n (phase 2)
-- [ ] SSA subdomains via Vercel wildcard + middleware rewrite (phase 2, nice-to-have)
+### 3. Invite the first director
 
-## Launch sequence
+1. Auth → Users → Invite user (their email)
+2. They open `/login`, complete the magic link or code once (creates `profiles` row)
+3. In SQL:
 
-1. Wrapped intake form goes to all 40 active SSAs (Google Form now, portal later)
-2. Build out content in Sanity + the SSA spreadsheet
-3. Populate Wrapped pages from submissions
-4. Simar reviews on the Vercel preview URL
-5. Domain cutover + 301 redirects from old WordPress URLs (keep Ad Grant juice)
+```sql
+update public.profiles
+set role = 'director'
+where id = '<their-auth-user-uuid>';
+```
+
+Users **cannot** change their own `role` or `ssa_id` (trigger in migrations `011`/`013`).
+
+### 4. Make someone an SSA leader
+
+```sql
+update public.profiles
+set role = 'ssa_leader',
+    ssa_id = (select id from public.ssas where slug = 'uc-davis'),
+    full_name = 'Name'
+where id = '<their-auth-user-uuid>';
+```
+
+They sign in at `/login` and land on `/portal/chapter`.
+
+### 5. Sevadaar
+
+```sql
+update public.profiles set role = 'sevadaar' where id = '<uuid>';
+-- Assign grants/tasks by setting owner_id on those rows
+```
+
+### 6. Vercel
+
+1. Import the GitHub repo in Vercel
+2. Set env vars from `.env.example`
+3. Deploy; domain cutover last after owner review
+
+### 7. Internal grants / projects (optional, local only)
+
+Real grants/tasks stay **out of the repo**. Import locally via `scripts/import-internal.ts` and gitignored `data/internal/`.
+
+## Content model (Phase 1)
+
+- **Chapter-owned fields** (about, join link, socials, leaders): publish immediately from My page, logged in `content_changes`, directors can **Revert** from Review.
+- **AI edits and USM-wide pages**: pending until a director **Approve**s (calls `apply_content_change`).
+- Public chapter count label: **43 SSAs** (`site_settings`). Directory lists `is_current` chapters with a “more being added” note.
+- Student leader names are **not** public until `leaders_confirmed` (leaders add them in the portal).
+- Pending public event submissions are **not** readable via anon API (`status = approved` only).
+
+See [`docs/CONTENT_EDITING.md`](docs/CONTENT_EDITING.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/PHASE2.md`](docs/PHASE2.md).
+
+## Scripts
+
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Local Next server |
+| `npm run build` | Production build |
+| `npm run lint` | Next lint |
+| `npx tsx scripts/import-internal.ts` | Import internal grants/tasks |
+
+## Privacy
+
+Seed and public pages omit phones, personal emails, street addresses, and donor data. Event descriptions from Notion were internal planning notes — public UI shows name / date / location only. Public chapter count uses **43 SSAs**. Grants and tasks stay out of the repo.

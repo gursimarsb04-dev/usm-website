@@ -43,8 +43,8 @@ const pillars = [
   },
   {
     title: 'SSA Network',
-    line: '40 chapters. One sangat.',
-    body: 'We are the backbone behind 40 Sikh Student Associations coast to coast — leadership retreats, regional conferences, funding, and resources, so your chapter can thrive instead of just scraping by.',
+    line: '43 SSAs. One sangat.',
+    body: 'We are the backbone behind 43 Sikh Student Associations coast to coast — leadership retreats, regional conferences, funding, and resources, so your chapter can thrive instead of just scraping by.',
     href: '/ssas',
     img: '/photos/pillar-network.jpg',
   },
@@ -116,7 +116,7 @@ export default async function Home() {
               You should never have to choose between your career and your
               Sikhi. Find your sangat, meet mentors who actually get it, and
               join a community that sticks with you long after you graduate.
-              40 chapters. Mentors in every field. A movement behind you.
+              43 SSAs. Mentors in every field. A movement behind you.
             </p>
           </FadeUp>
           <FadeUp variant="up" delay={400}>

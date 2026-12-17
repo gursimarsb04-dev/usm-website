@@ -25,8 +25,14 @@ export default async function SSADirectory() {
   let ssas: SSA[] = [];
   try {
     const sb = supabasePublic();
-    const { data } = await sb.from('ssas').select(SSA_PUBLIC_COLUMNS).neq('status', 'inactive').order('name');
+    const { data } = await sb
+      .from('ssas')
+      .select(SSA_PUBLIC_COLUMNS)
+      .eq('is_current', true)
+      .neq('status', 'inactive')
+      .order('name');
     ssas = (data as unknown as SSA[]) ?? [];
+    // Pre-012 DBs without is_current: fall through to empty → static fallbacks below.
   } catch {}
   // No DB configured yet, or table is empty — fall back to the known roster
   // so the map and directory show every chapter regardless.
@@ -43,8 +49,9 @@ export default async function SSADirectory() {
       <FadeUp>
         <PageHeader
           title="Find your SSA"
-          intro={`40 active chapters, with ${ssas.length} chapters listed on the map. Tap a pin to find yours.`}
+          intro={`43 SSAs across the network${ssas.length ? ` (${ssas.length} listed here)` : ''}. Tap a pin to find yours.`}
         />
+        <p className="mt-3 text-sm text-teal-soft">More chapters are being added to the directory.</p>
       </FadeUp>
 
       <FadeUp className="mt-10">
@@ -60,7 +67,7 @@ export default async function SSADirectory() {
             <Card key={s.id} href={`/ssas/${s.slug}`} className="p-4" padded={false}>
               <div className="font-display font-semibold text-teal-ink">{s.name}</div>
               <div className="text-sm text-teal-soft">{s.school}</div>
-              <div className="mt-1 text-xs font-semibold text-teal">View chapter →</div>
+              <div className="mt-1 text-xs font-semibold text-teal">Chapter page →</div>
             </Card>
           ))}
         </div>

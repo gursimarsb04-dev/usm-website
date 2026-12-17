@@ -62,12 +62,24 @@ export async function getUpcomingCalendarEvents(): Promise<CalendarEvent[]> {
     const { data } = await supabasePublic()
       .from('events')
       .select(`*, ssas(${SSA_PUBLIC_COLUMNS})`)
+      .eq('is_current', true)
       .gte('starts_at', nowIso)
       .order('starts_at')
       .limit(500);
     rows = (data as EventRow[] | null) ?? [];
   } catch {
-    rows = [];
+    // Missing is_current (pre-012) or no Supabase — try without the filter, then empty.
+    try {
+      const { data } = await supabasePublic()
+        .from('events')
+        .select(`*, ssas(${SSA_PUBLIC_COLUMNS})`)
+        .gte('starts_at', nowIso)
+        .order('starts_at')
+        .limit(500);
+      rows = (data as EventRow[] | null) ?? [];
+    } catch {
+      rows = [];
+    }
   }
 
   const fromDb: CalendarEvent[] = rows
