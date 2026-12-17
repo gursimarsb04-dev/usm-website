@@ -21,6 +21,8 @@ import ChapterBoard from '@/components/ssa/ChapterBoard';
 import ChapterFaq, { chapterFaq } from '@/components/ssa/ChapterFaq';
 import ChapterFooter from '@/components/ssa/ChapterFooter';
 import { mainOriginForChapterRequest } from '@/lib/chapter-request';
+import { isMinisite } from '@/lib/chapter-minisite';
+import ChapterMinisite from '@/components/ssa/minisite/ChapterMinisite';
 
 export const revalidate = 300;
 
@@ -66,7 +68,7 @@ export default async function ChapterPage({ params }: { params: { slug: string }
           .eq('status', 'approved')
           .gte('starts_at', new Date().toISOString())
           .order('starts_at')
-          .limit(3),
+          .limit(isMinisite(c.slug) ? 4 : 3),
         sb
           .from('wrapped_submissions')
           .select('*')
@@ -88,6 +90,17 @@ export default async function ChapterPage({ params }: { params: { slug: string }
   const faq = chapterFaq(c);
   const nextEvent = chapterEvents[0] ?? null;
   const mainOrigin = mainOriginForChapterRequest();
+
+  if (isMinisite(c.slug)) {
+    return (
+      <>
+        <ChapterEditBar slug={c.slug} mainOrigin={mainOrigin} />
+        <JsonLd data={[chapterSchema(c), ...(faq ? [faqSchema(faq.plain)] : [])]} />
+        <ChapterMinisite chapter={c} events={chapterEvents} photos={photos} wrapped={wrapped} faq={faq} />
+        <ChapterFooter chapter={c} nearby={nearby} />
+      </>
+    );
+  }
 
   return (
     <>

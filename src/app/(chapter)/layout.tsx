@@ -6,9 +6,9 @@ export default function ChapterLayout({ children }: { children: React.ReactNode 
   const mainOrigin = mainOriginForChapterRequest();
 
   return (
-    <div className="flex min-h-screen flex-col bg-sand">
+    <div className="group/chapter flex min-h-screen flex-col bg-sand">
       <header className="border-b border-teal/10 bg-white/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-lg items-center justify-between px-5 py-2.5">
+        <div className="mx-auto flex max-w-lg items-center justify-between px-5 py-2.5 group-has-[[data-minisite]]/chapter:max-w-wrap sm:group-has-[[data-minisite]]/chapter:px-8">
           <Link
             href={usmHref('/', mainOrigin)}
             className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-teal/70 transition-colors hover:text-teal"
