@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   if (!requestText) return badRequest('Describe what you would like changed');
 
   const [current, { data: row }] = await Promise.all([
-    getChapterPageContent(leader.ssa.id),
+    getChapterPageContent(leader.ssa.id, leader.sb),
     leader.sb.from('chapter_page_content').select('id').eq('ssa_id', leader.ssa.id).maybeSingle(),
   ]);
   const parsed = parseChangeRequest(requestText, current);

@@ -6,4 +6,4 @@
 -- which code, if any, was applied to a given registration's price_cents.
 
 alter table public.registrations
-  add column discount_code text;
+  add column if not exists discount_code text;

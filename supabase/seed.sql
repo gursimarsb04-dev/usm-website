@@ -1,6 +1,9 @@
 -- ============================================================
 -- USM Platform — seed data (public / safe for a potentially public repo)
 -- ============================================================
+-- FOR AN EMPTY DATABASE ONLY. Do not run against production: its slugs do
+-- not match the existing chapters. Use supabase/seed_reconciled.sql there.
+-- ============================================================
 -- Sources (Dec 16, 2026 year-tagged Notion export):
 --   chapters.json / chapters_current.json (24 Current, 26 Outdated)
 --   events.json / events_current.json (7 Current planned)
