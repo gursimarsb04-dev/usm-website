@@ -2,14 +2,21 @@ import { NextResponse } from 'next/server';
 import { requireLeader, str, badRequest } from '@/lib/ssa-api';
 import { getChapterPageContent } from '@/lib/ssa-page-content-server';
 import { parseChangeRequest } from '@/lib/ssa-ai';
+import { getProfile } from '@/lib/auth';
+import { isDirector } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
 
 const TABLE = 'chapter_page_content';
 
 export async function GET() {
+  const profile = await getProfile();
+  const director = isDirector(profile?.role);
+
   const { leader, error } = await requireLeader();
-  if (error) return NextResponse.json({ leaderOf: null, changes: [] });
+  if (error || !leader) {
+    return NextResponse.json({ leaderOf: null, changes: [], isDirector: director });
+  }
   const { data } = await leader.sb
     .from('content_changes')
     .select('id, notes, approved, status, created_at')
@@ -17,7 +24,7 @@ export async function GET() {
     .eq('table_name', TABLE)
     .order('created_at', { ascending: false })
     .limit(5);
-  return NextResponse.json({ leaderOf: leader.ssa.slug, changes: data ?? [] });
+  return NextResponse.json({ leaderOf: leader.ssa.slug, changes: data ?? [], isDirector: director });
 }
 
 // Optional helper: plain-language request becomes a pending change for Review

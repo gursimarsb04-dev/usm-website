@@ -2,11 +2,24 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { getSupabaseAnonKey, getSupabaseUrl } from '@/lib/supabase-config';
 import { canAccessPortal, homePathForRole, normalizeRole } from '@/lib/roles';
+import {
+  getChapterSubdomain,
+  requestHost,
+  shouldSkipSubdomainRewrite,
+} from '@/lib/subdomain';
 
-// Protect the unified /portal. Legacy /dashboard and /ssa leader routes redirect
-// via next.config; public /ssas/[slug] is not matched here.
+// Portal auth + chapter subdomain rewrites.
+// Subdomain: `<handle>.unitedsikhmovement.org/` → internal `/ssas/<handle>`
+// (browser URL unchanged). Portal/dashboard/ssa auth behavior is preserved.
 export const config = {
-  matcher: ['/portal', '/portal/:path*', '/dashboard/:path*', '/ssa', '/ssa/:path*'],
+  matcher: [
+    '/',
+    '/portal',
+    '/portal/:path*',
+    '/dashboard/:path*',
+    '/ssa',
+    '/ssa/:path*',
+  ],
 };
 
 const LEGACY_SSA_PORTAL = new Set(['help', 'events', 'content', 'ai']);
@@ -25,8 +38,30 @@ function redirectTo(req: NextRequest, path: string, params?: Record<string, stri
   return NextResponse.redirect(url);
 }
 
-export async function middleware(req: NextRequest) {
+/** Chapter subdomain → rewrite `/` to `/ssas/<handle>`. Returns null when N/A. */
+function maybeChapterSubdomainRewrite(req: NextRequest): NextResponse | null {
   const path = req.nextUrl.pathname;
+  if (path !== '/') return null;
+  if (shouldSkipSubdomainRewrite(path)) return null;
+
+  const host = requestHost(req.headers);
+  const sub = getChapterSubdomain(host);
+  if (!sub) return null;
+
+  const url = req.nextUrl.clone();
+  url.pathname = `/ssas/${sub}`;
+  return NextResponse.rewrite(url);
+}
+
+export async function middleware(req: NextRequest) {
+  // ── 1. Chapter subdomain rewrite (no DB) ──
+  const rewritten = maybeChapterSubdomainRewrite(req);
+  if (rewritten) return rewritten;
+
+  const path = req.nextUrl.pathname;
+
+  // Non-portal paths that only exist in the matcher for subdomain handling.
+  if (path === '/') return NextResponse.next();
 
   // Public chapter landings formerly at /ssa/<slug> — pass through so the page
   // can issue a permanent redirect to /ssas/<slug>.

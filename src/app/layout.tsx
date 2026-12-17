@@ -1,8 +1,5 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Albert_Sans } from 'next/font/google';
-import Nav from '@/components/Nav';
-import Footer from '@/components/Footer';
-import ScrollProgress from '@/components/ScrollProgress';
 import Analytics from '@/components/Analytics';
 import ClickTracker from '@/components/ClickTracker';
 import { SITE_URL } from '@/lib/site';
@@ -28,10 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <noscript>
           <style>{'.reveal,.fade-up{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}'}</style>
         </noscript>
-        <ScrollProgress />
-        <Nav />
-        <main>{children}</main>
-        <Footer />
+        {children}
         <Analytics />
         <ClickTracker />
       </body>
