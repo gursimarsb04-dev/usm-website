@@ -32,7 +32,10 @@ export const schoolColors: Record<string, SchoolColors> = {
     source: 'https://brand.berkeley.edu/visual-identity/colors',
   },
   // Official school palettes. Schools whose official hex values could not be
-  // confirmed (CSU Fullerton, CSU Stanislaus, NJIT, Columbia) use USM colors.
+  // confirmed (CSU Fullerton, CSU Stanislaus, NJIT, Columbia, Princeton, De Anza) use USM colors.
+  cmu: { primary: '#C41230', secondary: '#E0E0E0', onPrimary: '#FFFFFF', onSecondary: '#C41230', source: 'https://www.cmu.edu/brand/brand-guidelines/visual-identity/colors.html' },
+  usf: { primary: '#00543C', secondary: '#FDBB30', onPrimary: '#FFFFFF', onSecondary: '#00543C', source: 'https://myusf.usfca.edu/node/137041' },
+  csusm: { primary: '#002E5A', secondary: '#00AEEF', onPrimary: '#FFFFFF', onSecondary: '#002E5A', source: 'https://www.csusm.edu/communications/brand-hub/colors.html' },
   ucdavis: { primary: '#022851', secondary: '#FFBF00', onPrimary: '#FFFFFF', onSecondary: '#022851', source: 'https://communicationsguide.ucdavis.edu/brand-guide/colors' },
   ucsc: { primary: '#003C6C', secondary: '#FDC700', onPrimary: '#FFFFFF', onSecondary: '#003C6C', source: 'https://communications.ucsc.edu/brand-overview/inspiring-change/campaign-toolkit' },
   ucr: { primary: '#003DA5', secondary: '#FFB81C', onPrimary: '#FFFFFF', onSecondary: '#003DA5', source: 'https://brand.ucr.edu/visual-identity' },

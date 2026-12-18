@@ -3,11 +3,6 @@
 // Public-safe fields only: member size as reported on the SSA Network form,
 // the first year on the form, and events with public outcomes. No names,
 // contacts, budgets or internal notes.
-//
-// Not included, needs a decision first:
-//  - Carnegie Mellon: the roster page "pittsburgh" is a joint CMU + Pitt chapter.
-//  - University of San Francisco: the Notion row's Instagram is SFSU's.
-//  - CSU San Marcos, De Anza College, Princeton: no chapter page on the roster yet.
 import type { ChapterMinisiteContent } from '@/lib/chapter-minisite';
 
 type NetworkRow = {
@@ -22,6 +17,11 @@ type NetworkRow = {
 };
 
 export const NETWORK: Record<string, NetworkRow> = {
+  cmu: { size: '30', firstYear: 2025 },
+  usf: { size: '15', firstYear: 2022 },
+  csusm: { firstYear: 2024 },
+  deanza: { size: '15-50', firstYear: 2025 },
+  princeton: { firstYear: 2025 },
   columbia: { size: '15-50', firstYear: 2024 },
   cornell: { size: '25', firstYear: 2025 },
   csufullerton: { size: '15', firstYear: 2022 },

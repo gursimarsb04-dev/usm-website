@@ -836,5 +836,45 @@ export const chapterInstagram: Record<string, ChapterInstagram> = {
     "bio": null,
     "pulledOn": null,
     "image": null
+  },
+  "cmu": {
+    "slug": "cmu",
+    "handle": "ssa.cmu",
+    "igUrl": "https://www.instagram.com/ssa.cmu/",
+    "confidence": "low",
+    "displayName": null,
+    "bio": null,
+    "pulledOn": null,
+    "image": null
+  },
+  "csusm": {
+    "slug": "csusm",
+    "handle": "csusm_ssa",
+    "igUrl": "https://www.instagram.com/csusm_ssa/",
+    "confidence": "low",
+    "displayName": null,
+    "bio": null,
+    "pulledOn": null,
+    "image": null
+  },
+  "deanza": {
+    "slug": "deanza",
+    "handle": "ssa_deanza",
+    "igUrl": "https://www.instagram.com/ssa_deanza/",
+    "confidence": "low",
+    "displayName": null,
+    "bio": null,
+    "pulledOn": null,
+    "image": null
+  },
+  "princeton": {
+    "slug": "princeton",
+    "handle": "sikhsofprinceton",
+    "igUrl": "https://www.instagram.com/sikhsofprinceton/",
+    "confidence": "low",
+    "displayName": null,
+    "bio": null,
+    "pulledOn": null,
+    "image": null
   }
 };
