@@ -10,10 +10,12 @@ export const metadata = pageMetadata({
     'Give your dasvandh to Sikh students. Gifts to United Sikh Movement, a 501(c)(3), fund chapter grants, leadership retreats, free LSAT prep, and seva.',
 });
 
-const impactMath = [
-  { amount: '$25', does: 'puts a student in the room at a leadership retreat' },
-  { amount: '$100', does: 'funds Sikhi resources for a whole chapter' },
-  { amount: '$1,000', does: "fuels a full year of one SSA's mentorship and community-building" },
+// What gifts fund. No dollar amounts: none are verified yet.
+const funds = [
+  'Chapter grants for SSAs',
+  'Leadership retreats and conferences',
+  'Free LSAT prep and mentorship',
+  'Seva from campus to Punjab',
 ];
 
 export default async function Donate() {
@@ -32,17 +34,15 @@ export default async function Donate() {
         </h1>
         <p className="mt-5 text-lg text-teal-ink/75 leading-relaxed">
           No Sikh student should have to build community alone — and with your
-          support, they won't have to. This year your dasvandh put $13,000+
-          directly into students: chapter grants, retreats, free LSAT prep, and
-          seva from campus to Punjab.
+          support, they won't have to. Your dasvandh goes to students: chapter
+          grants, retreats, free LSAT prep, and seva from campus to Punjab.
         </p>
       </FadeUp>
 
       <FadeUp className="mt-10 space-y-3">
-        {impactMath.map((m) => (
-          <div key={m.amount} className="rounded-2xl bg-white border border-teal/10 p-5 flex items-center gap-5">
-            <div className="font-display text-2xl font-bold text-teal w-24 shrink-0">{m.amount}</div>
-            <p className="text-teal-ink/80">{m.does}</p>
+        {funds.map((f) => (
+          <div key={f} className="rounded-2xl bg-white border border-teal/10 p-5">
+            <p className="font-display font-semibold text-teal">{f}</p>
           </div>
         ))}
       </FadeUp>
@@ -58,8 +58,7 @@ export default async function Donate() {
         </a>
         <p className="mt-5 text-sm text-teal-soft">
           USM is a registered 501(c)(3). Contributions are tax-deductible and
-          processed securely by the Dasvandh Network — every dollar goes into
-          programming, retreats, resources, and grants for SSAs nationwide.
+          processed securely by the Dasvandh Network.
         </p>
       </FadeUp>
     </div>

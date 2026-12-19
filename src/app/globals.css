@@ -111,6 +111,6 @@ a { text-underline-offset: 3px; }
 
 /* Chapter marquee */
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.marquee { animation: marquee 40s linear infinite; }
+.marquee { animation: marquee 70s linear infinite; }
 .marquee:hover { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }

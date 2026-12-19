@@ -29,6 +29,8 @@ export default function RegisterPage({
   // form — that path doesn't take payment, so a paid event would silently
   // register people for free. Send them to the real one.
   if (event.registerPath) redirect(event.registerPath);
+  // Registration not open yet (price unconfirmed): back to the events list.
+  if (event.notOpenYet) redirect('/events');
 
   const price = formatPrice(event.priceCents, event.currency);
 

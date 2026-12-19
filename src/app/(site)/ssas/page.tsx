@@ -4,10 +4,8 @@ import FadeUp from '@/components/FadeUp';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import { PageHeader, SectionHeading } from '@/components/Section';
-import { supabasePublic } from '@/lib/supabase-public';
-import { SSA_PUBLIC_COLUMNS } from '@/lib/ssa-columns';
 import { SSA_COLLECTIVE_FORM_URL } from '@/lib/site';
-import { ssaFallbacks } from '@/lib/ssa-fallback';
+import { getConfirmedChapters } from '@/lib/confirmed-chapters';
 import { chapterInstagram } from '@/lib/ssa-instagram';
 import { correctedSSA } from '@/lib/chapters';
 import type { SSA } from '@/lib/types';
@@ -22,21 +20,9 @@ export const metadata = pageMetadata({
 });
 
 export default async function SSADirectory() {
-  let ssas: SSA[] = [];
-  try {
-    const sb = supabasePublic();
-    const { data } = await sb
-      .from('ssas')
-      .select(SSA_PUBLIC_COLUMNS)
-      .eq('is_current', true)
-      .neq('status', 'inactive')
-      .order('name');
-    ssas = (data as unknown as SSA[]) ?? [];
-    // Pre-012 DBs without is_current: fall through to empty → static fallbacks below.
-  } catch {}
-  // No DB configured yet, or table is empty — fall back to the known roster
-  // so the map and directory show every chapter regardless.
-  if (ssas.length === 0) ssas = ssaFallbacks;
+  // Only chapters confirmed for 2025-26 (Notion Current) get pins and list
+  // entries. Other chapters keep their own pages at /ssas/<slug>.
+  let ssas: SSA[] = await getConfirmedChapters();
   // Never link an Instagram account flagged as not the chapter's (e.g. harvard).
   // Roster fix-ups confirmed by the school's own site (e.g. notre-dame).
   ssas = ssas.map((s) => {
@@ -49,9 +35,9 @@ export default async function SSADirectory() {
       <FadeUp>
         <PageHeader
           title="Find your SSA"
-          intro={`43 SSAs across the network${ssas.length ? ` (${ssas.length} listed here)` : ''}. Tap a pin to find yours.`}
+          intro={`40+ SSAs across the network. The map shows the ${ssas.length} chapters confirmed for 2025–26. Tap a pin to find yours.`}
         />
-        <p className="mt-3 text-sm text-teal-soft">More chapters are being added to the directory.</p>
+        <p className="mt-3 text-sm text-muted">More chapters are being added to the directory.</p>
       </FadeUp>
 
       <FadeUp className="mt-10">

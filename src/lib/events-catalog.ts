@@ -56,9 +56,27 @@ export type CatalogEvent = {
   // CTA there instead of the generic /events/<slug>/register flow, so there's
   // only ever one registration path per event.
   registerPath?: string;
+  // Announced, but registration hasn't opened (price and tiers not confirmed).
+  // Kept off the registration list and the archive, and the register page and
+  // API both refuse it, so no one can be charged an unconfirmed price.
+  notOpenYet?: boolean;
 };
 
 export const eventsCatalog: CatalogEvent[] = [
+  {
+    slug: '13hacks-2027',
+    title: '13Hacks 2027',
+    date: 'January 22–24, 2027',
+    location: 'Krutch Theater, Clark Kerr Campus, UC Berkeley',
+    blurb: 'The Sikh hackathon returns to UC Berkeley for a second year. Registration opens soon.',
+    // Price and tiers not confirmed yet. priceCents is a placeholder and is
+    // never charged or shown while notOpenYet is set.
+    priceCents: 0,
+    currency: 'usd',
+    notOpenYet: true,
+    // No startsAt/endsAt on purpose: the Supabase `events` row for 13Hacks 2027
+    // already puts it on the calendar, and setting them here would list it twice.
+  },
   {
     slug: '13hacks-2026',
     title: '13Hacks 2026',
@@ -144,12 +162,12 @@ export function isPastEvent(e: CatalogEvent, now = Date.now()): boolean {
 
 /** Events open for registration now, for the main Events page. */
 export function getActiveEvents(now = Date.now()): CatalogEvent[] {
-  return eventsCatalog.filter((e) => !e.archived && !isPastEvent(e, now));
+  return eventsCatalog.filter((e) => !e.archived && !e.notOpenYet && !isPastEvent(e, now));
 }
 
 /** Past events and ones without a date yet, for /events/archive. */
 export function getArchivedEvents(now = Date.now()): CatalogEvent[] {
-  return eventsCatalog.filter((e) => e.archived || isPastEvent(e, now));
+  return eventsCatalog.filter((e) => !e.notOpenYet && (e.archived || isPastEvent(e, now)));
 }
 
 /** Where a given event's CTA should point. */

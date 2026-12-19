@@ -66,7 +66,7 @@ export const programFallbacks: Program[] = [
     title: '13Hacks',
     pillar: 'Professional Development',
     tagline: 'The first and largest Sikh-focused hackathon in America.',
-    body: 'In January, 13Hacks became the first ever Sikh hosted hackathon. Bringing in 100+ attendees, across 9 states, and 30 mentors, it became a place for students and young professionals to grow their skills, innovate, and connect with mentors across tech industries. Keep an eye out for 13Hacks 2027.',
+    body: 'In January, 13Hacks became the first ever Sikh hosted hackathon. Bringing in 91 attendees and 26 mentors, it became a place for students and young professionals to grow their skills, innovate, and connect with mentors across tech industries. Keep an eye out for 13Hacks 2027.',
     image: '/photos/prog-hackathon.jpg',
     stats: [
       { value: '100+', label: 'Attendees' },

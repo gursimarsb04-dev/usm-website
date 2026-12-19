@@ -7,7 +7,7 @@ export const metadata = pageMetadata({
   path: '/about',
   title: 'About',
   description:
-    'How four students turned isolated Sikh Student Associations into United Sikh Movement, a 40-chapter network built on Simran, Seva, Sangat, and Academics.',
+    'How four students turned isolated Sikh Student Associations into United Sikh Movement, a network of 40+ SSAs built on Simran, Seva, Sangat, and Academics.',
 });
 export const revalidate = 300;
 
@@ -44,7 +44,7 @@ export default function About() {
             So a handful of students decided the islands should be a network.
             What began as Southern California SSAs gathering for divaans and
             conferences became United Sikh Movement — today{' '}
-            <strong className="text-teal">43 SSAs in the
+            <strong className="text-teal">40+ SSAs in the
             network</strong>, the largest Sikh student network in America and
             the second largest in the world.
           </p>
@@ -103,9 +103,8 @@ export default function About() {
           {/* TODO(interns): full team grid — names, roles, photos, pending roster from Simar */}
           <p className="mt-4 text-base text-teal-soft">
             Behind her: regional teams across the West Coast, Midwest, and East
-            Coast, plus student sevadaars on 40 campuses — people who were in
-            your seat not long ago. USM is 100% volunteer-led, so every dollar
-            goes straight to students.
+            Coast, plus student sevadaars across the network — people who were in
+            your seat not long ago. USM is 100% volunteer-led.
           </p>
         </FadeUp>
 

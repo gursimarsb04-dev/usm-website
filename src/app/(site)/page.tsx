@@ -23,7 +23,7 @@ export const metadata = pageMetadata({
   title: 'United Sikh Movement | Sikh Student Association Network',
   absoluteTitle: true,
   description:
-    'United Sikh Movement connects 40 Sikh Student Associations across the US with mentorship, leadership retreats, conferences, and programs rooted in Sikhi.',
+    'United Sikh Movement connects 40+ Sikh Student Associations across the US with mentorship, leadership retreats, conferences, and programs rooted in Sikhi.',
 });
 
 const pillars = [
@@ -43,20 +43,16 @@ const pillars = [
   },
   {
     title: 'SSA Network',
-    line: '43 SSAs. One sangat.',
-    body: 'We are the backbone behind 43 Sikh Student Associations coast to coast — leadership retreats, regional conferences, funding, and resources, so your chapter can thrive instead of just scraping by.',
+    line: '40+ SSAs. One sangat.',
+    body: 'We are the backbone behind 40+ Sikh Student Associations coast to coast — leadership retreats, regional conferences, funding, and resources, so your chapter can thrive instead of just scraping by.',
     href: '/ssas',
     img: '/photos/pillar-network.jpg',
   },
 ];
 
 const receipts = [
-  { what: 'Interfaith reflection room opened at UCSB', who: 'UCSB SSA × MSA' },
-  { what: 'Student government resolution recognizing 1984 passed', who: 'UCI SSA' },
   { what: '20+ students in free LSAT prep with top-10% mentors', who: 'USM × Sikh Legal Society' },
-  { what: 'Sikh awareness trainings scheduled for UC & CSU admins', who: 'USM Advocacy' },
   { what: '4 teams from 13Hacks are now building startups', who: '13Hacks · Sikh Innovation Sprint' },
-  { what: '9 USM staff members have taken Amrit, crediting USM sangat as part of their journey', who: 'Sikhi Development' },
 ];
 
 export default async function Home() {
@@ -108,7 +104,7 @@ export default async function Home() {
               You should never have to choose between your career and your
               Sikhi. Find your sangat, meet mentors who actually get it, and
               join a community that sticks with you long after you graduate.
-              43 SSAs. Mentors in every field. A movement behind you.
+              40+ SSAs. Mentors in every field. A movement behind you.
             </p>
           </FadeUp>
           <FadeUp variant="up" delay={400}>
@@ -143,12 +139,12 @@ export default async function Home() {
           than a small data table. Mobbin ref: Employment Hero
           https://mobbin.com/sites/sections/3ca84297-a513-46e4-a14a-d7170df4a1ff */}
       <Section tone="gold">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-12">
+        {/* Every number here is in DESIGN.md's verified source list. */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-12">
           {[
-            { value: 40, label: 'SSAs in the network' },
-            { value: 100, suffix: '+', label: 'Leaders trained annually' },
-            { value: 95, suffix: '%', label: 'SSA leaders more confident after USM' },
-            { value: 2500, suffix: '+', label: 'Students reached annually' },
+            { value: 40, suffix: '+', label: 'SSAs in the network' },
+            { value: 120, suffix: '+', label: 'Leaders trained' },
+            { value: 1778, label: 'Attendees, Fall 2025 + Spring 2026' },
           ].map((s, i) => (
             <FadeUp key={s.label} variant="scale" delay={i * 120}>
               <StatCounter value={s.value} suffix={s.suffix} label={s.label} size="band" />
@@ -210,7 +206,7 @@ export default async function Home() {
             ))}
           </div>
           <p className="mt-8 text-white/70 max-w-xl">
-            From reflection rooms to resolutions, none of this came from the top
+            None of this came from the top
             down. It came from students like you who showed up — with the
             movement behind them. <Link href="/impact" className="text-gold underline underline-offset-4">See the full impact →</Link>
           </p>
