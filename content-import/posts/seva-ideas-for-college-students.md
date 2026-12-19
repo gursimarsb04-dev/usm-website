@@ -4,6 +4,8 @@ seo_title: "15 Seva and Volunteer Ideas for College Students"
 meta_description: "Practical seva and volunteer ideas for college students and SSAs, from one-hour projects to semester-long service, with tips to organize them."
 target_keywords: ["seva ideas", "volunteer ideas for college students", "sikh seva projects", "service projects for student organizations", "volunteering ideas for student clubs"]
 cluster: Seva and service (hub)
+cta_heading: "Ready to plan your next seva project?"
+cta_body: "Get seva ideas, volunteer opportunities, and SSA events from United Sikh Movement. About once a month, no spam."
 ---
 
 # 15 Seva and Volunteer Ideas for College Students
@@ -31,6 +33,8 @@ Good seva ideas for college students include campus food drives, community meals
 8. **Blood drive.** Work with your campus health center or a blood bank to host one.
 9. **Gurdwara seva day.** Help with langar prep, cleaning, or kids' programs at a local gurdwara, coordinated with the gurdwara's sevadars. [NEEDS GURSIMAR REVIEW]
 10. **Senior center visits.** Play cards, help with tech questions, or just talk.
+
+{{signup}}
 
 ## Big seva (semester projects)
 

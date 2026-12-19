@@ -23,46 +23,50 @@ export default function NewsList({ posts }: { posts: any[] }) {
   return (
     <>
       {present.length > 1 && (
-        <div className="mt-8">
+        <div className="mt-8 md:mt-10">
           <FilterPills options={[...present]} counts={counts} onChange={setCat} />
         </div>
       )}
 
-      <div className="mt-8 grid gap-6 md:grid-cols-3">
+      <div className="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((p) => (
-          <Card key={p.slug} interactive padded={false} className="flex flex-col">
+          <Card key={p.slug} interactive padded={false} className="flex flex-col overflow-hidden">
             {p.coverImageUrl && (
               // `fill` + `sizes` so Next serves a correctly-sized, lazy-loaded
               // image per breakpoint. alt="" is deliberate: the post title sits
               // directly below, so describing the image repeats it.
-              <div className="relative w-full aspect-[16/9]">
+              <div className="relative aspect-[16/9] w-full">
                 <Image
                   src={p.coverImageUrl}
                   alt=""
                   fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   className="object-cover"
                 />
               </div>
             )}
-            <div className="p-6">
-              {p.category && (
-                <span className="text-[10px] uppercase tracking-widest bg-gold/40 text-teal-ink rounded-full px-3 py-1 font-semibold">
-                  {p.category}
-                </span>
-              )}
-              {p.draft && (
-                <span className="ml-2 text-[10px] uppercase tracking-widest bg-amber-100 text-amber-900 rounded-full px-3 py-1 font-bold">
-                  Draft
-                </span>
-              )}
-              <h2 className="font-display text-lg font-semibold text-teal-ink mt-2">
+            <div className="flex flex-1 flex-col p-5 md:p-6">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {p.category && (
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-gold-deep">
+                    {p.category}
+                  </span>
+                )}
+                {p.draft && (
+                  <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-900">
+                    Draft
+                  </span>
+                )}
+              </div>
+              <h2 className="mt-2 font-display text-lg font-semibold leading-snug text-teal-ink md:text-xl">
                 <Link href={`/news/${p.slug}`} className="hover:text-teal">
                   {p.title}
                 </Link>
               </h2>
-              {p.excerpt && <p className="text-sm text-teal-ink/70 mt-2">{p.excerpt}</p>}
-              <p className="text-xs text-teal-soft mt-3">
+              {p.excerpt && (
+                <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-teal-ink/70">{p.excerpt}</p>
+              )}
+              <p className="mt-auto pt-4 text-xs text-teal-soft">
                 {p.author && <span className="text-teal-ink/70">{p.author}</span>}
                 {p.author && p.publishedAt && ' · '}
                 {p.publishedAt &&
@@ -81,7 +85,7 @@ export default function NewsList({ posts }: { posts: any[] }) {
         <EmptyState
           className="mt-8"
           title="No posts in this category yet"
-          body="Stories from across the movement — chapter wins, student research, and guest speakers — land here as they're published."
+          body="Stories from across the movement, chapter wins, student research, and guest speakers, land here as they're published."
           actionLabel="Read all stories →"
           actionHref="/news"
         />

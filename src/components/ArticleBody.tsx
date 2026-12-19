@@ -15,10 +15,10 @@ import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 
 const H2 = 'font-display text-2xl md:text-3xl font-bold text-teal mt-12 mb-4 leading-snug';
-const H3 = 'font-display text-xl font-semibold text-teal-ink mt-8 mb-3';
-const P = 'text-teal-ink/85 leading-relaxed';
-const LIST = 'space-y-2 pl-6 text-teal-ink/85 leading-relaxed';
-const QUOTE = 'border-l-4 border-gold pl-5 italic text-teal-ink/80';
+const H3 = 'font-display text-xl font-semibold text-teal-ink mt-9 mb-3 leading-snug';
+const P = 'mb-5 text-teal-ink/85 text-base leading-[1.75] md:text-[1.0625rem]';
+const LIST = 'my-5 space-y-2.5 pl-6 text-teal-ink/85 text-base leading-[1.75] md:text-[1.0625rem]';
+const QUOTE = 'my-6 border-l-4 border-gold pl-5 italic text-teal-ink/80 leading-relaxed';
 const A = 'text-teal font-semibold underline decoration-gold decoration-2 underline-offset-2 hover:text-gold-deep';
 
 function SmartLink({ href, children }: { href: string; children: ReactNode }) {

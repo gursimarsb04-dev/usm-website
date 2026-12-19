@@ -6,6 +6,8 @@ target_keywords: ["scholarships for sikh students in usa", "sikh scholarships us
 cluster: Scholarships and Admissions
 fixes_ad_group: "new campaign: Scholarships (refresh of /news/sikh-scholarships)"
 publishing_note: "This is a refresh of the existing /news/sikh-scholarships post. Publish it at the SAME URL (update in place) to avoid duplicate content. Re-check every award link and amount before publishing. [VERIFY]"
+cta_heading: "Get new Sikh scholarships in your inbox"
+cta_body: "We send new Sikh scholarships, grants, and deadlines to the USM list, along with events and opportunities for Sikh students. About once a month, no spam."
 ---
 
 # Scholarships for Sikh Students in the U.S.
@@ -23,29 +25,41 @@ Scholarships and aid for Sikh students in the U.S. include the Sikh Education Fu
 ## Scholarships and aid for Sikh students
 
 ### Sikh Education Fund (Association of Sikh Professionals)
-Since 1989, the Sikh Education Fund, a project of the Association of Sikh Professionals, has helped Sikh students at U.S. colleges and universities with scholarships and interest-free loans. Loans are repaid after graduation, and the repaid money supports the next students. [VERIFY]
+A long-running program of the Association of Sikh Professionals that has helped Sikh students at U.S. colleges and universities. It is known for offering both scholarships and interest-free loans, with repaid funds supporting the next students. Confirm current offerings, eligibility, and deadlines on the organization's official site before you apply.
+
+Current award amounts, loan terms, and eligibility rules should be confirmed on the official site. [VERIFY]
 
 **Good fit if:** you are at a U.S. college and could use a grant or an interest-free loan.
 
 ### 5Rivers Foundation Scholarship
-The 5Rivers Foundation has offered scholarship grants of up to $5,000 to Sikh students attending or planning to attend an accredited U.S. undergraduate or graduate program. Published criteria have included a minimum 2.5 GPA and a family income cap. Awards are not renewable, but past recipients can reapply. [VERIFY]
+The 5Rivers Foundation has offered scholarship grants to Sikh students attending or planning to attend an accredited U.S. undergraduate or graduate program. Confirm current amounts, GPA requirements, income caps, and renewal rules on the official site before you apply.
+
+Published criteria have included a minimum 2.5 GPA, a family income cap, and grants of up to $5,000; awards are not renewable, but past recipients can reapply. [VERIFY]
 
 **Good fit if:** you have financial need and are enrolled or about to enroll in a U.S. program.
 
 ### SALDEF scholarships
-SALDEF, the Sikh American Legal Defense and Education Fund, has offered scholarships to Sikh American students with academic merit and financial need. [VERIFY]
+SALDEF, the Sikh American Legal Defense and Education Fund, has offered scholarships to Sikh American students. Look for awards that emphasize academic merit and financial need, and confirm current criteria on SALDEF's site.
+
+Confirm current award amounts, eligibility, and deadlines on the official site. [VERIFY]
 
 **Good fit if:** you have a strong academic record and a clear story about your field.
 
 ### Sikh Human Development Foundation (USA)
-Best known for scholarships in Punjab, the foundation also lists a USA scholarship program. Check its page for current eligibility. [VERIFY]
+Best known for scholarships in Punjab, the foundation also lists a USA scholarship program. Treat the USA listing as a lead to confirm, not as a guarantee that a cycle is open right now.
+
+Confirm current eligibility, amounts, and deadlines on the foundation's official site. [VERIFY]
 
 ### Sikh Scholarship Fund
-Supports Sikh students who show academic excellence, leadership potential, and commitment to community service. [VERIFY]
+Supports Sikh students who show academic excellence, leadership potential, and commitment to community service. Use it as one more award to research alongside the others on this list.
+
+Confirm current criteria, amounts, and deadlines on the official site. [VERIFY]
+
+{{signup}}
 
 ## Money for your SSA, too
 
-If you are on a Sikh Student Association board, there is funding for your chapter as well. The Sikh Coalition has run a Sangat Seva Grant for SSAs, supporting programming like Sikh Awareness Week, leadership workshops, and seva projects. Watch for the next round. [VERIFY]
+If you are on a Sikh Student Association board, there is funding for your chapter as well. Organizations such as the Sikh Coalition have run grants that support SSA programming like Sikh Awareness Week, leadership workshops, and seva projects. Watch for the next round and confirm details on the grantmaker's site. [VERIFY]
 
 And if your school does not have an SSA yet, USM's starter kit includes a funding guide.
 
@@ -74,7 +88,7 @@ This guide is updated as we learn about new awards. If you run or know a scholar
 
 ## Stay in the loop
 
-- **Join the USM newsletter** in the site footer. We share new Sikh scholarships and deadlines with the list.
+- **Join the USM newsletter** using the signup just below. We share new Sikh scholarships and deadlines with the list.
 - **[Free LSAT mentoring](/news/free-lsat-mentoring)**
 - **[Find your SSA](/ssas)** or **[start one](/start-an-ssa)**
 - **[Support Sikh students: donate](/donate)**

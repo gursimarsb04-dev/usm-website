@@ -142,21 +142,21 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
   if (schemaFaq.length) jsonLd.push(faqSchema(schemaFaq.map((f) => ({ q: f.q, a: stripFlags(f.a) }))));
 
   return (
-    <article className="px-5 py-14">
+    <article className="px-5 py-12 md:py-14">
       <JsonLd data={jsonLd} />
 
       {/* One grid for the whole post: the contents list gets its own sticky
           column on wide screens, and the header and body share the other
           column, so the title, intro and article text all line up. */}
-      <div className={`mx-auto ${showToc ? 'max-w-5xl lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14' : 'max-w-3xl'}`}>
+      <div className={`mx-auto ${showToc ? 'max-w-5xl lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-12 xl:gap-16' : 'max-w-3xl'}`}>
         {showToc && (
           <aside className="hidden lg:block">
             <nav aria-label="On this page" className="sticky top-28 pt-10">
               <p className="text-xs font-semibold uppercase tracking-widest text-teal-soft">On this page</p>
-              <ol className="mt-3 space-y-1 border-l border-teal/15 text-sm leading-snug">
+              <ol className="mt-3 space-y-0.5 border-l border-teal/15 text-sm leading-snug">
                 {toc.map((t) => (
                   <li key={t.id}>
-                    <a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent py-1 pl-3 text-teal-ink/70 hover:border-gold hover:text-teal">
+                    <a href={`#${t.id}`} className="-ml-px block border-l-2 border-transparent py-1.5 pl-3 text-teal-ink/70 hover:border-gold hover:text-teal">
                       {t.text}
                     </a>
                   </li>
@@ -190,9 +190,11 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
           )}
 
           {post.category && (
-            <p className="mt-6 text-[10px] font-semibold uppercase tracking-widest text-gold-deep">{post.category}</p>
+            <p className="mt-7 text-[10px] font-semibold uppercase tracking-widest text-gold-deep">{post.category}</p>
           )}
-          <h1 className="mt-2 font-display text-4xl font-bold leading-tight text-teal md:text-5xl">{post.title}</h1>
+          <h1 className={`${post.category ? 'mt-2' : 'mt-7'} font-display text-[2rem] font-bold leading-[1.15] text-teal sm:text-4xl md:text-5xl`}>
+            {post.title}
+          </h1>
 
           {/* Byline: a named author is required on every post. */}
           <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-teal-soft">
@@ -209,16 +211,20 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
             // eslint-disable-next-line @next/next/no-img-element
             <img src={cover} alt="" className="mt-8 aspect-[16/9] w-full rounded-3xl object-cover" />
           )}
-          {post.excerpt && <p className="mt-8 text-lg font-medium leading-relaxed text-teal-ink/80">{post.excerpt}</p>}
+          {post.excerpt && (
+            <p className="mt-7 text-lg font-medium leading-relaxed text-teal-ink/80 md:text-xl md:leading-relaxed">
+              {post.excerpt}
+            </p>
+          )}
         </FadeUp>
       </header>
 
       {/* ── Body: readable column ── */}
-      <div className="mt-6">
+      <div className="mt-8">
         {showToc && (
-          <details className="mb-6 rounded-2xl border border-teal/10 bg-mist/50 px-5 py-3 lg:hidden">
+          <details className="mb-8 rounded-2xl border border-teal/10 bg-mist/50 px-5 py-3 lg:hidden">
             <summary className="cursor-pointer font-display font-semibold text-teal">On this page</summary>
-            <ol className="mt-3 space-y-2 pb-2 text-sm">
+            <ol className="mt-3 space-y-2 pb-2 text-sm leading-relaxed">
               {toc.map((t) => (
                 <li key={t.id}><a href={`#${t.id}`} className="text-teal-ink/75 hover:text-teal">{t.text}</a></li>
               ))}
@@ -226,7 +232,7 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
           </details>
         )}
 
-        <div className="max-w-[68ch]">
+        <div className="max-w-[65ch]">
           {post.markdown ? (
             <ArticleBody markdown={post.markdown} signup={midSignup} flags={flags} />
           ) : (
