@@ -3,7 +3,7 @@
 -- Source of truth: the Notion Chapters/SSAs database, Currency = Current
 -- (24 chapters, 2025-26 network form). Nothing is deleted.
 --
--- Deviation from the original plan (approved before writing): the plan said to set
+-- Deviation from the original plan (pending director approval): the plan said to set
 -- is_current=false on every other row. Chapter pages look rows up with
 -- is_current=true (src/lib/content.ts getChapterBySlug), so that would take
 -- those chapters' subdomain pages offline, breaking "preserve SSA subdomain
