@@ -18,6 +18,7 @@ Public site + role-aware portal for United Sikh Movement.
 | Director | `/portal/inbox`, `/grants`, `/projects`, `/chapters`, `/help`, `/review`, `/resources`, `/settings` | Full CRUD; approve applies patches |
 | Sevadaar | `/portal/my-work`, `/grants`, `/resources` | Assigned grants/tasks only |
 | SSA leader | `/portal/chapter/*` | Events, My page (publish + log), Help, Resources, Ask USM stub |
+| **Forms (replaces Typeform)** | `/portal/forms`, `/f/<link-name>` | Directors build forms, open/close them, see responses, export CSV. See below |
 | Legacy PIN `/portal/dashboard`, `/admin` | Redirect to `/login` or `/portal` | Frozen |
 
 Without Supabase env vars the public site still renders; `/portal` explains that sign-in is not configured.
@@ -36,7 +37,7 @@ npm run dev   # http://localhost:3000
 
 1. [supabase.com](https://supabase.com) → new project
 2. SQL Editor → run migrations in order (see `supabase/README.md`):
-   `001` → `007` → `002` → `003` → `004` → `005` → `006` → `008` → `009` → `010` → `011` → `012` → **`013`**
+   `001` → `007` → `002` → `003` → `004` → `005` → `006` → `008` → `009` → `010` → `011` → `012` → `013` → `014` → **`015`** (forms)
 3. Then run `supabase/seed.sql` (year-tagged `*_current` content; Outdated rows with `is_current=false`; no public leader names until confirmed; EXAMPLE grants/tasks only).
 4. Settings → API → copy URL + **anon** key into `.env.local`
 5. Copy **service_role** key into `.env.local` (server-only; never `NEXT_PUBLIC_`)
@@ -96,6 +97,24 @@ update public.profiles set role = 'sevadaar' where id = '<uuid>';
 ### 7. Internal grants / projects (optional, local only)
 
 Real grants/tasks stay **out of the repo**. Import locally via `scripts/import-internal.ts` and gitignored `data/internal/`.
+
+## Forms (replaces Typeform)
+
+Native forms that ask one question at a time, like Typeform. Answers are stored in Supabase (`forms`, `form_responses`; migration `015`).
+
+- **Build and edit:** Portal → **Forms** (directors only). You can add, reorder and branch questions ("only show if…"), set a close date and confirmation text, and choose who gets emailed about each new response. A live preview sits next to the editor. No code changes needed.
+- **Share:** every open form lives at `/f/<link-name>`. To put one on a page, use `<FormEmbed slug="…" />` (see `/retreat`, `/west-coast-conference`).
+- **Event registration and payment:** link a form to an event in `src/lib/events-catalog.ts`. Each response then also creates a `registrations` row, and paid events go to Stripe Checkout. Tiers and discount codes are always priced on the server. Use **Save answer as** on questions (at least Full name and Email).
+- **Responses:** Portal → Forms → *N responses*. Search, filter by payment status, expand any response, or **Download CSV**.
+- **Respondent experience:** keyboard shortcuts (Enter, A–Z, Y/N), a progress bar, answers saved if the page is refreshed, a review step before submitting, and the server re-checks every answer. A honeypot field and rate limits handle spam.
+
+### Go-live checklist
+
+1. Run migration `015_forms.sql`. It also creates the two event forms, rebuilt from the old site forms, as **closed**.
+2. Before switching off Typeform, export your Typeform responses to CSV. They aren't imported.
+3. In Vercel, set `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `MAILCHIMP_API_KEY`. Portal → Forms shows a setup check listing which ones are missing.
+   Without Stripe, paid forms still save the registration and tell the person the team will follow up about payment.
+4. Open a form in Portal → Forms, then submit a test response.
 
 ## Content model (Phase 1)
 

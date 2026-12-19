@@ -1,13 +1,12 @@
 import Link from 'next/link';
 import FadeUp from '@/components/FadeUp';
 import { getCatalogEvent, formatPrice, resolveTier } from '@/lib/events-catalog';
-import TypeformEmbed from '@/components/TypeformEmbed';
+import FormEmbed from '@/components/forms/FormEmbed';
 import JsonLd from '@/components/JsonLd';
 import { catalogEventSchema } from '@/lib/schema';
 import { pageMetadata } from '@/lib/seo';
 
 const SLUG = 'west-coast-conference-2026';
-const TYPEFORM_ID = 'mL7bujpH';
 
 // Tier boundaries are date-based and coarse (days), not minute-precision — a
 // short revalidate keeps the displayed price correct across a tier switch
@@ -70,7 +69,7 @@ export default function WestCoastConferencePage() {
           Fill out the form below to lock in your spot at today's price.
         </p>
         <div className="mt-5">
-          <TypeformEmbed formId={TYPEFORM_ID} title="West Coast Conference registration" />
+          <FormEmbed slug={SLUG} />
         </div>
       </FadeUp>
 
