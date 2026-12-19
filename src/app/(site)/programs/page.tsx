@@ -24,7 +24,7 @@ export default async function Programs() {
   if (!programs || programs.length === 0) programs = programFallbacks;
 
   return (
-    <div className="mx-auto max-w-wrap px-5 py-16">
+    <div className="mx-auto max-w-wrap px-6 py-14 md:py-20">
       <FadeUp>
         <PageHeader
           title="Programs"
@@ -37,7 +37,7 @@ export default async function Programs() {
         if (!items.length) return null;
         return (
           <FadeUp key={pillar} className="mt-14">
-            <h2 className="font-display text-xs uppercase tracking-[0.25em] text-brand mb-5">{pillar}</h2>
+            <h2 className="mb-5 border-t border-ink pt-4 font-display text-2xl font-bold text-navy">{pillar}</h2>
             <div className="grid gap-5 md:grid-cols-2">
               {items.map((p) => (
                 <Card key={p.slug} href={`/programs/${p.slug}`} padded={false}>
@@ -45,14 +45,14 @@ export default async function Programs() {
                       `sizes` tells Next to serve a ~half-width image on desktop
                       instead of the full source. alt="" is deliberate — the
                       program title renders directly beneath. */}
-                  <div className="relative aspect-[16/8] bg-mist overflow-hidden">
+                  <div className="relative aspect-[16/8] overflow-hidden bg-brand-tint">
                     {p.coverImage ? (
                       <Image
                         src={urlFor(p.coverImage).width(800).height(400).url()}
                         alt=""
                         fill
                         sizes="(max-width: 768px) 100vw, 50vw"
-                        className="object-cover group-hover:scale-[1.02] transition-transform"
+                        className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
                       />
                     ) : p.image ? (
                       <Image
@@ -60,13 +60,13 @@ export default async function Programs() {
                         alt=""
                         fill
                         sizes="(max-width: 768px) 100vw, 50vw"
-                        className="object-cover group-hover:scale-[1.02] transition-transform"
+                        className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
                       />
                     ) : null}
                   </div>
                   <div className="p-6">
-                    <h3 className="font-display text-xl font-semibold text-teal-ink">{p.title}</h3>
-                    {p.tagline && <p className="text-teal-soft text-sm mt-1">{p.tagline}</p>}
+                    <h3 className="font-display text-xl font-semibold text-ink group-hover:text-brand">{p.title}</h3>
+                    {p.tagline && <p className="mt-1 text-muted">{p.tagline}</p>}
                   </div>
                 </Card>
               ))}

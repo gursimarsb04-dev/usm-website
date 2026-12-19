@@ -14,8 +14,9 @@ export type Program = {
   stats?: ProgramStat[];
   testimonial?: string;
   hidden?: boolean;
-  formUrl?: string;
   formLabel?: string;
+  // Shows the native sign-up form (/api/program-interest) on the program page.
+  interestForm?: boolean;
 };
 
 export const programFallbacks: Program[] = [
@@ -49,7 +50,7 @@ export const programFallbacks: Program[] = [
     body: "Working with Sikh Dharmsal, we trained 6 youth facilitators to lead workshops on Guru Teg Bahadur Ji's Salok Mahala 9 — so the person teaching you is someone who gets where you are. The series is expanding to SSAs across the West Coast.",
     image: '/photos/prog-salok-mahala-9.jpg',
     stats: [{ value: '6', label: 'Youth facilitators trained' }],
-    formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdr5lWWHYE-tkRGZxwjiLFxpFGdObIwPBPKJUUNY4ScPwYQVw/viewform',
+    interestForm: true,
     formLabel: 'Apply for the summer cohort',
   },
 
@@ -69,9 +70,8 @@ export const programFallbacks: Program[] = [
     body: 'In January, 13Hacks became the first ever Sikh hosted hackathon. Bringing in 91 attendees and 26 mentors, it became a place for students and young professionals to grow their skills, innovate, and connect with mentors across tech industries. Keep an eye out for 13Hacks 2027.',
     image: '/photos/prog-hackathon.jpg',
     stats: [
-      { value: '100+', label: 'Attendees' },
-      { value: '9', label: 'States represented' },
-      { value: '30', label: 'Mentors' },
+      { value: '91', label: 'Attendees' },
+      { value: '26', label: 'Mentors' },
     ],
   },
   {
@@ -81,7 +81,7 @@ export const programFallbacks: Program[] = [
     tagline: 'Free prep with 97th-percentile Sikh mentors.',
     body: 'LSAT prep, free, taught by Sikhs who scored in the 97th percentile and above — so you are not paying thousands for a course or figuring it out alone. Launching May 2026 with the Sikh Legal Society. MCAT and DAT prep are next.',
     image: '/photos/prog-lsat-prep.jpg',
-    formUrl: 'https://forms.gle/NSWRwTXwppjZMbRi6',
+    interestForm: true,
     formLabel: 'Sign up for LSAT prep',
   },
   {

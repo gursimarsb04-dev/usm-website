@@ -3,7 +3,9 @@ import Link from 'next/link';
 import FadeUp from '@/components/FadeUp';
 import Card from '@/components/Card';
 import { PageHeader, SectionHeading } from '@/components/Section';
-import { getActiveEvents, getArchivedEvents, formatPrice, getCatalogEvent, registerHref } from '@/lib/events-catalog';
+import { getActiveEvents, getAnnouncedEvents, getArchivedEvents, formatPrice, getCatalogEvent, registerHref } from '@/lib/events-catalog';
+import { buttonClass } from '@/components/Button';
+import { ArrowRight } from '@/components/icons';
 import { getUpcomingCalendarEvents, chapterOptions, typeOptions } from '@/lib/calendar';
 import CalendarSubscribeButton from '@/components/CalendarSubscribeButton';
 import EventsExplorer from './EventsExplorer';
@@ -22,6 +24,7 @@ export const metadata = pageMetadata({
 export default async function Events() {
   const events = await getUpcomingCalendarEvents();
   const activeEvents = getActiveEvents();
+  const announced = getAnnouncedEvents();
   const archivedEvents = getArchivedEvents();
   const chapters = chapterOptions(events);
   const types = typeOptions(events);
@@ -31,7 +34,7 @@ export default async function Events() {
     .filter(Boolean) as object[];
 
   return (
-    <div className="mx-auto max-w-wrap px-5 py-16">
+    <div className="mx-auto max-w-wrap px-6 py-14 md:py-20">
       {eventLd.length > 0 && <JsonLd data={eventLd} />}
       <FadeUp>
         <PageHeader
@@ -44,7 +47,7 @@ export default async function Events() {
             <CalendarSubscribeButton />
             <Link
               href="/events/submit"
-              className="rounded-full border border-teal/20 px-5 py-2.5 text-sm font-semibold text-teal hover:border-gold transition-colors"
+              className={buttonClass('outline')}
             >
               Submit an event
             </Link>
@@ -54,6 +57,22 @@ export default async function Events() {
 
       {/* Register-now events (server catalog with ticketing) stay highlighted up
           top — these are the paid USM national events with a firm date. */}
+      {/* Announced flagships whose registration isn't open yet. */}
+      {announced.map((e) => (
+        <section key={e.slug} className="mt-10 flex flex-col gap-5 rounded-panel bg-accent p-6 text-navy md:flex-row md:items-center md:justify-between md:p-8">
+          <div>
+            <p className="font-display text-sm font-semibold">Coming up · USM flagship</p>
+            <h2 className="mt-1 font-display text-3xl font-extrabold tracking-[-0.02em]">{e.title}</h2>
+            <p className="mt-1">{e.date} · {e.location}</p>
+            <p className="mt-1 text-sm">Registration opens soon.</p>
+          </div>
+          <a href="#newsletter" data-track="flagship_notify_click" data-event-name={e.title} className={buttonClass('navy')}>
+            Get notified
+            <ArrowRight />
+          </a>
+        </section>
+      ))}
+
       {activeEvents.length > 0 && (
         <FadeUp className="mt-10">
           <SectionHeading className="mb-5">Open for registration</SectionHeading>
@@ -61,21 +80,21 @@ export default async function Events() {
             {activeEvents.map((e) => (
               <Card key={e.slug} className="flex flex-col">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs uppercase tracking-widest text-brand font-semibold">USM National</span>
-                  <span className="rounded-full bg-mist px-3 py-1 text-xs font-semibold text-teal">
+                  <span className="font-display text-sm font-semibold text-brand">USM national</span>
+                  <span className="tabular rounded-btn bg-brand-tint px-2.5 py-1 text-sm font-semibold text-navy">
                     {formatPrice(e.priceCents, e.currency)}
                   </span>
                 </div>
-                <h3 className="font-display font-semibold text-lg text-teal-ink mt-2">{e.title}</h3>
-                <p className="text-sm text-teal-soft mt-0.5">{e.date}</p>
-                <p className="text-sm text-teal-ink/75 mt-2 flex-1">{e.blurb}</p>
+                <h3 className="mt-2 font-display text-xl font-semibold text-ink">{e.title}</h3>
+                <p className="mt-0.5 text-sm text-muted">{e.date}</p>
+                <p className="mt-2 flex-1 text-ink">{e.blurb}</p>
                 <Link
                   href={registerHref(e)}
                   data-track="event_register_click"
                   data-event-name={e.title}
-                  className="mt-4 inline-block rounded-full bg-teal text-white text-center py-2.5 font-display font-semibold text-sm hover:bg-teal-ink transition-colors"
+                  className={buttonClass('navy', 'mt-4 justify-center')}
                 >
-                  {e.priceCents > 0 ? 'Register' : 'RSVP — free'}
+                  {e.priceCents > 0 ? 'Register' : 'RSVP (free)'}
                 </Link>
               </Card>
             ))}
@@ -93,9 +112,10 @@ export default async function Events() {
         <FadeUp className="mt-16 text-center">
           <Link
             href="/events/archive"
-            className="font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-brand"
+            className="inline-flex items-center gap-1.5 font-display font-semibold text-brand hover:text-brand-hover"
           >
-            Browse past USM events →
+            Browse past USM events
+            <ArrowRight />
           </Link>
         </FadeUp>
       )}

@@ -560,7 +560,7 @@ Law school is expensive before you ever set foot in a classroom. Commercial LSAT
 
 United Sikh Movement offers **free LSAT mentoring and prep**, led by Sikhs who scored in the **97th percentile and above**, in partnership with the **[Sikh Legal Society](https://www.sikhlegalsociety.org/)**.
 
-[Sign up for LSAT prep →](https://forms.gle/NSWRwTXwppjZMbRi6)
+[Sign up for LSAT prep](/programs/lsat-prep#signup)
 
 ## What you get
 

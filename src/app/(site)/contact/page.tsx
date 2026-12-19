@@ -3,7 +3,7 @@ import FadeUp from '@/components/FadeUp';
 import Phulkari from '@/components/Phulkari';
 import SocialLinks from '@/components/SocialLinks';
 import NewsletterSignup from '@/components/NewsletterSignup';
-import { CONTACT_EMAIL, EIN, SSA_COLLECTIVE_FORM_URL } from '@/lib/site';
+import { CONTACT_EMAIL, EIN } from '@/lib/site';
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata = pageMetadata({
@@ -13,9 +13,9 @@ export const metadata = pageMetadata({
     'Contact United Sikh Movement to start a chapter, join the SSA network, partner with us, or become a mentor. Email the team or join the newsletter.',
 });
 
-const routes = [
+const routes: { who: string; body: string; href: string; cta: string; external?: boolean }[] = [
   { who: 'Start a chapter', body: 'No SSA at your school? Apply and a coordinator reaches out within a week.', href: '/start-an-ssa', cta: 'Apply to start an SSA' },
-  { who: 'Join the network', body: 'Already a board member or looking to get involved with SSA Collective? Sign up here.', href: SSA_COLLECTIVE_FORM_URL, cta: 'Join the network', external: true },
+  { who: 'Join the network', body: 'Already a board member or looking to get involved with SSA Collective? Sign up here.', href: '/join-network', cta: 'Join the network' },
   { who: 'Find your SSA', body: 'Already have a chapter? Find it on the map and get connected.', href: '/ssas', cta: 'Find your SSA' },
   { who: 'Partner or sponsor', body: 'Organizations and gurdwaras supporting Sikh students — we’d love to work together.', href: `mailto:${CONTACT_EMAIL}?subject=Partnership%20with%20USM`, cta: 'Email the team' },
   { who: 'Become a mentor', body: 'Sikh professionals ready to give back to the next generation.', href: `mailto:${CONTACT_EMAIL}?subject=Becoming%20a%20USM%20Mentor`, cta: 'Email the team' },

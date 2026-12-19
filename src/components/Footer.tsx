@@ -3,7 +3,7 @@ import SocialLinks from './SocialLinks';
 import BrandMark from './BrandMark';
 import NewsletterSignup from './NewsletterSignup';
 import { ExternalArrow } from './icons';
-import { EIN, CONTACT_EMAIL, SSA_COLLECTIVE_FORM_URL } from '@/lib/site';
+import { EIN, CONTACT_EMAIL } from '@/lib/site';
 
 // Footer (DESIGN.md §5): email band, then navy-deep link columns and the legal
 // line donors look for (501(c)(3), EIN, how donations are processed).
@@ -33,7 +33,7 @@ const COLUMNS: { heading: string; links: FooterLink[] }[] = [
     links: [
       { label: 'Donate', href: '/donate' },
       // Becomes the native /join-network form in Step 4b.
-      { label: 'Join the network', href: SSA_COLLECTIVE_FORM_URL, external: true },
+      { label: 'Join the network', href: '/join-network' },
       { label: 'Partner with us', href: '/partners' },
       { label: 'Opportunities', href: '/opportunities' },
       { label: 'Chapter login', href: '/login' },

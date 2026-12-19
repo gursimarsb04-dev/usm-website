@@ -171,6 +171,11 @@ export function getActiveEvents(now = Date.now()): CatalogEvent[] {
   return eventsCatalog.filter((e) => !e.archived && !e.notOpenYet && !isPastEvent(e, now));
 }
 
+/** Announced events whose registration hasn't opened yet. */
+export function getAnnouncedEvents(now = Date.now()): CatalogEvent[] {
+  return eventsCatalog.filter((e) => e.notOpenYet && !isPastEvent(e, now));
+}
+
 /** Past events and ones without a date yet, for /events/archive. */
 export function getArchivedEvents(now = Date.now()): CatalogEvent[] {
   return eventsCatalog.filter((e) => !e.notOpenYet && (e.archived || isPastEvent(e, now)));
