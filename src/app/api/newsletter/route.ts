@@ -136,9 +136,9 @@ function welcomeHtml(segment: 'student' | 'alumni_donor'): string {
   const items = links.map(([label, path]) => `<li><a href="${SITE_URL}${path}">${label}</a></li>`).join('');
   return `<div style="font-family:Arial,sans-serif;max-width:560px;color:#12343b">
 <p>Vaheguru Ji Ka Khalsa, Vaheguru Ji Ki Fateh!</p>
-<p>Thanks for joining United Sikh Movement — America's largest Sikh student network, 43 SSAs strong and 100% volunteer-led.</p>
+<p>Thanks for joining United Sikh Movement, America's largest Sikh student network, 40+ SSAs strong and 100% volunteer-led.</p>
 <p>About once a month you'll hear from us about events, programs, and opportunities. A few places to start:</p>
 <ul>${items}</ul>
-<p>— The USM team</p>
+<p>The USM team</p>
 </div>`;
 }

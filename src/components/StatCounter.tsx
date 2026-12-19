@@ -1,7 +1,7 @@
 'use client';
 // Counts up when scrolled into view. Respects reduced motion.
 // The server renders the real number (so the HTML, search engines, link
-// previews and no-JS visitors see "40", not "0"); the browser then resets it
+// previews and no-JS visitors see the real number, not "0"); the browser then resets it
 // to 0 and counts back up once the counter scrolls into view.
 import { useEffect, useRef, useState } from 'react';
 
