@@ -6,7 +6,8 @@
 //  - `markdown`: a small Markdown subset used by the in-repo articles
 //    (## / ###, - and 1. lists, > quotes, **bold**, *italic*, [text](url),
 //    and ![alt](/photos/x.jpg "caption") on its own line for a figure).
-//    A line containing only {{signup}} drops the mid-article email capture in.
+//    A line containing only {{signup}} drops the mid-article email capture in;
+//    if the marker is missing and a signup node was passed, one is auto-inserted.
 //    Tables (| a | b |) render as scrollable tables. Review markers are handled
 //    by the `flags` prop (see REVIEW_FLAG).
 //  - `blocks`: Sanity portable text (block styles, list items, strong/em/link marks).
@@ -144,12 +145,30 @@ function survives(b: MdBlock): boolean {
 }
 
 /**
+ * If the article has no explicit `{{signup}}` marker, insert one mid-article
+ * so every post gets a newsletter capture (campaign posts already mark it;
+ * imported / older posts often omit it). Prefer just before the second H2;
+ * otherwise around the 40% mark of content blocks.
+ */
+function ensureMidSignup(blocks: MdBlock[], injectIfMissing: boolean): MdBlock[] {
+  if (!injectIfMissing || blocks.some((b) => b.t === 'signup') || blocks.length < 3) return blocks;
+  const h2Indexes = blocks
+    .map((b, i) => (b.t === 'h2' ? i : -1))
+    .filter((i) => i >= 0);
+  let at = h2Indexes.length >= 2 ? h2Indexes[1] : Math.max(1, Math.floor(blocks.length * 0.4));
+  // Don't land on the very first or last block.
+  at = Math.min(Math.max(at, 1), blocks.length - 1);
+  return [...blocks.slice(0, at), { t: 'signup' }, ...blocks.slice(at)];
+}
+
+/**
  * Blocks to render. In 'todo' mode everything stays. In 'hide' mode flagged
  * blocks go, and so does any heading whose whole section ended up empty, so a
  * published post never shows a heading with nothing under it.
  */
-function visibleBlocks(md: string, flags: FlagMode): MdBlock[] {
-  const blocks = parseMarkdown(md);
+function visibleBlocks(md: string, flags: FlagMode, injectSignup = false): MdBlock[] {
+  let blocks = parseMarkdown(md);
+  blocks = ensureMidSignup(blocks, injectSignup);
   if (flags === 'todo') return blocks;
   const kept = blocks.filter(survives);
   const level = (b: MdBlock) => (b.t === 'h2' ? 2 : b.t === 'h3' ? 3 : 0);
@@ -167,7 +186,8 @@ function visibleBlocks(md: string, flags: FlagMode): MdBlock[] {
 
 /** H2s for the table of contents (flag-aware, so hidden headings aren't listed). */
 export function extractToc(md: string, flags: FlagMode = 'hide'): { id: string; text: string }[] {
-  return visibleBlocks(md, flags)
+  // TOC ignores auto-injected signup; markers don't affect heading structure.
+  return visibleBlocks(md, flags, false)
     .filter((b): b is { t: 'h2'; text: string } => b.t === 'h2')
     .map((b) => ({ id: headingId(b.text), text: stripFlags(b.text).replace(/\*\*|\*/g, '') }));
 }
@@ -189,7 +209,7 @@ function renderMarkdown(md: string, signup: ReactNode, flags: FlagMode): ReactNo
   const gate = (text: string, render: (clean: string) => ReactNode): ReactNode =>
     !flagged(text) ? render(text) : flags === 'hide' ? null : <Todo text={text}>{render(stripFlags(text))}</Todo>;
 
-  return visibleBlocks(md, flags).map((b, i) => {
+  return visibleBlocks(md, flags, !!signup).map((b, i) => {
     const k = `b${i}`;
     switch (b.t) {
       case 'signup':
@@ -270,7 +290,7 @@ function renderSpans(block: any, k: string): ReactNode[] {
   });
 }
 
-function renderPortable(blocks: any[]): ReactNode[] {
+function renderPortable(blocks: any[], signup?: ReactNode): ReactNode[] {
   const out: ReactNode[] = [];
   let list: { type: string; items: ReactNode[] } | null = null;
   const flush = () => {
@@ -303,6 +323,11 @@ function renderPortable(blocks: any[]): ReactNode[] {
     else out.push(<p key={k} className={P}>{spans}</p>);
   });
   flush();
+  // Sanity / plain-body posts have no {{signup}} marker — inject mid-article.
+  if (signup && out.length >= 2) {
+    const at = Math.min(Math.max(Math.floor(out.length * 0.4), 1), out.length - 1);
+    out.splice(at, 0, <Fragment key="auto-signup">{signup}</Fragment>);
+  }
   return out;
 }
 
@@ -314,11 +339,13 @@ export default function ArticleBody({
 }: {
   markdown?: string;
   blocks?: any[];
-  /** Mid-article email capture, placed at the {{signup}} marker (markdown only). */
+  /** Mid-article email capture at `{{signup}}`, or auto-injected when missing. */
   signup?: ReactNode;
   /** Review markers: 'todo' shows them highlighted (drafts), 'hide' drops them. */
   flags?: FlagMode;
 }) {
-  const content = markdown ? renderMarkdown(markdown, signup ?? null, flags) : renderPortable(blocks ?? []);
+  const content = markdown
+    ? renderMarkdown(markdown, signup ?? null, flags)
+    : renderPortable(blocks ?? [], signup ?? null);
   return <div className="space-y-5">{content}</div>;
 }

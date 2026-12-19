@@ -1,12 +1,15 @@
 // Loads gtag.js for GA4 (always) and Google Ads (when its ID is configured).
 // Both are public IDs, safe to ship in client code.
+//
+// Static `process.env.NEXT_PUBLIC_*` reads so Next.js inlines values at build.
 import Script from 'next/script';
+
+const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? 'G-YNXL23V85V';
+const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
 
 export default function Analytics() {
   // USM's GA4 property; env var overrides (e.g. to point previews elsewhere).
-  const ga = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? 'G-YNXL23V85V';
-  const ads = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
-  const ids = [ga, ads].filter(Boolean) as string[];
+  const ids = [GA_MEASUREMENT_ID, GOOGLE_ADS_ID].filter(Boolean) as string[];
   if (!ids.length) return null;
   return (
     <>

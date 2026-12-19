@@ -230,7 +230,10 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
           {post.markdown ? (
             <ArticleBody markdown={post.markdown} signup={midSignup} flags={flags} />
           ) : (
-            <ArticleBody blocks={Array.isArray(post.body) ? post.body : []} />
+            <ArticleBody
+              blocks={Array.isArray(post.body) ? post.body : []}
+              signup={midSignup}
+            />
           )}
 
           {/* ── More on USM (editor-suggested internal links) ── */}
