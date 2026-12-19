@@ -58,7 +58,7 @@ export default function NewsletterSignup({
   if (state === 'done') {
     return (
       <p className={light ? 'text-teal font-semibold' : 'text-gold font-semibold'}>
-        You're on the list — welcome to the movement. 🙏
+        You're on the list. Welcome to the movement. 🙏
       </p>
     );
   }

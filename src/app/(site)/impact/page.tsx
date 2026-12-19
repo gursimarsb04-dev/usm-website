@@ -18,7 +18,7 @@ export const metadata = pageMetadata({
   path: '/impact',
   title: 'Our Impact',
   description:
-    'What United Sikh Movement built this year: 43 SSAs, 100+ leaders trained, 2,500+ students reached, free LSAT prep, and student-led change on campus.',
+    'What United Sikh Movement built this year: 40+ SSAs, 100+ leaders trained, 2,500+ students reached, free LSAT prep, and student-led change on campus.',
 });
 
 const wins = [
@@ -49,7 +49,7 @@ export default async function Impact() {
   try { stats = await getImpactStats(); } catch {}
   if (stats.length === 0) {
     stats = [
-      { label: 'SSAs in the network', value: '43' },
+      { label: 'SSAs in the network', value: '40+' },
       { label: 'Leaders trained annually', value: '100+' },
       { label: 'Students reached annually', value: '2,500+' },
       { label: 'SSA leaders more confident after USM', value: '95%' },

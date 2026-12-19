@@ -310,7 +310,7 @@ Earlier Inter-SSA Conferences brought together **300+ students across three regi
 
 Most Sikh students are one of a handful of Sikhs in their lecture hall, their internship, or their dorm. That is not a problem to fix, but it does mean that the conversations that matter most (how to carry your Sikhi into a demanding career, how to keep your kes in a field where no one else does, how to lead an SSA without burning out) often happen alone.
 
-A conference puts those conversations in one room, with students from other schools and Sikh professionals who have been through them. That is also why USM exists: [we are the largest Sikh student network in America](/news/what-is-united-sikh-movement), with 43 SSAs, and the conference is where the whole network shows up at once.
+A conference puts those conversations in one room, with students from other schools and Sikh professionals who have been through them. That is also why USM exists: [we are the largest Sikh student network in America](/news/what-is-united-sikh-movement), with 40+ SSAs, and the conference is where the whole network shows up at once.
 
 ## What's next
 
@@ -474,13 +474,13 @@ Want to hear about the next 13Hacks? Join the list below. The same energy went p
     publishedAt: PUBLISHED,
     coverImageUrl: '/photos/hero.jpg',
     excerpt:
-      'Started by four students in Southern California, USM is now a 40-chapter network helping Sikh youth grow professionally, personally, and spiritually. Here is what we do and how to get involved.',
+      'Started by four students in Southern California, USM is now a 40+ chapter network helping Sikh youth grow professionally, personally, and spiritually. Here is what we do and how to get involved.',
     cta: {
       heading: 'Stay connected to the movement',
       body: 'One email a month: events near you, new programs, and stories from Sikh students across the country.',
     },
     markdown: `
-**United Sikh Movement (USM)** is a national nonprofit that connects and supports Sikh college students across the United States. With **43 SSAs**, it is the **largest Sikh student network in America**, and the second largest in the world.
+**United Sikh Movement (USM)** is a national nonprofit that connects and supports Sikh college students across the United States. With **40+ SSAs**, it is the **largest Sikh student network in America**, and the second largest in the world.
 
 If you have been to a Sikh Student Association event, a Gurmat camp, a Sikh hackathon, or a Sikh student conference in the last few years, there is a good chance USM was part of it.
 
@@ -525,7 +525,7 @@ USM is built on four pillars: **Simran** (spirituality), **Seva** (service), **S
 
 ## Who runs USM?
 
-USM is **100% volunteer-led**, with regional teams across the West Coast, Midwest, and East Coast, plus student sevadaars on 40 campuses. Most of them were students in an SSA not long ago. Because no one is paid, every donated dollar goes straight to students. USM is a registered 501(c)(3).
+USM is **100% volunteer-led**, with regional teams across the West Coast, Midwest, and East Coast, plus student sevadaars on 40+ campuses. Most of them were students in an SSA not long ago. Because no one is paid, every donated dollar goes straight to students. USM is a registered 501(c)(3).
 
 ## How to get involved
 
@@ -852,7 +852,7 @@ That can feel isolating. It can also be the moment your Sikhi becomes truly your
 
 The single biggest thing you can do is find other Sikhs early, before the semester gets busy.
 
-- **Look for your campus SSA.** Most larger campuses have a Sikh Student Association. [Find the SSA on your campus](/ssas) on USM's map of 43 SSAs.
+- **Look for your campus SSA.** Most larger campuses have a Sikh Student Association. [Find the SSA on your campus](/ssas) on USM's map of 40+ SSAs.
 - **No SSA? Start one.** It takes fewer people than you think. [USM will help you start an SSA](/start-an-ssa), with a coordinator and playbooks from chapters that have done it.
 - **Find the nearest gurdwara.** Even going once a month for langar and sangat makes a difference.
 - **Go to one bigger event.** Conferences and retreats connect you with Sikhs from other campuses. Read the [13th annual USM conference recap from USC, November 6–8](/news/west-coast-sikh-conference-2026).
@@ -899,7 +899,7 @@ College is also where careers start. You should not have to choose between ambit
 
 ## The bottom line
 
-You do not have to figure out being Sikh in college by yourself. There are 43 SSAs and more than 120 SSA board members across the country who have been exactly where you are. Find them early.
+You do not have to figure out being Sikh in college by yourself. There are 40+ SSAs and more than 120 SSA board members across the country who have been exactly where you are. Find them early.
 `,
   },
 ];

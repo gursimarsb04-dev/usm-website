@@ -23,7 +23,7 @@ export const metadata = pageMetadata({
   title: 'United Sikh Movement | Sikh Student Association Network',
   absoluteTitle: true,
   description:
-    'United Sikh Movement connects 40 Sikh Student Associations across the US with mentorship, leadership retreats, conferences, and programs rooted in Sikhi.',
+    'United Sikh Movement connects 40+ Sikh Student Associations across the US with mentorship, leadership retreats, conferences, and programs rooted in Sikhi.',
 });
 
 const pillars = [
@@ -43,8 +43,8 @@ const pillars = [
   },
   {
     title: 'SSA Network',
-    line: '43 SSAs. One sangat.',
-    body: 'We are the backbone behind 43 Sikh Student Associations coast to coast — leadership retreats, regional conferences, funding, and resources, so your chapter can thrive instead of just scraping by.',
+    line: '40+ SSAs. One sangat.',
+    body: 'We are the backbone behind 40+ Sikh Student Associations coast to coast: leadership retreats, regional conferences, funding, and resources, so your chapter can thrive instead of just scraping by.',
     href: '/ssas',
     img: '/photos/pillar-network.jpg',
   },
@@ -116,7 +116,7 @@ export default async function Home() {
               You should never have to choose between your career and your
               Sikhi. Find your sangat, meet mentors who actually get it, and
               join a community that sticks with you long after you graduate.
-              43 SSAs. Mentors in every field. A movement behind you.
+              40+ SSAs. Mentors in every field. A movement behind you.
             </p>
           </FadeUp>
           <FadeUp variant="up" delay={400}>
@@ -153,7 +153,7 @@ export default async function Home() {
       <Section tone="gold">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-12">
           {[
-            { value: 40, label: 'SSAs in the network' },
+            { value: 40, suffix: '+', label: 'SSAs in the network' },
             { value: 100, suffix: '+', label: 'Leaders trained annually' },
             { value: 95, suffix: '%', label: 'SSA leaders more confident after USM' },
             { value: 2500, suffix: '+', label: 'Students reached annually' },

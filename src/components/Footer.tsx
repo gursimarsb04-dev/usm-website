@@ -54,7 +54,7 @@ export default function Footer() {
             </div>
             <p className="mt-3 text-white/80 max-w-sm leading-relaxed">
               Events, opportunities, and stories from Sikh students across the
-              country — straight to your inbox.
+              country, straight to your inbox.
             </p>
           </div>
           <NewsletterSignup source="footer" />
@@ -69,7 +69,7 @@ export default function Footer() {
             <span className="font-display text-xl font-bold">United Sikh Movement</span>
           </Link>
           <p className="mt-4 text-white/80 max-w-sm text-sm leading-relaxed">
-            America&apos;s largest Sikh student network — helping Sikh youth excel
+            America&apos;s largest Sikh student network, helping Sikh youth excel
             professionally, personally, and spiritually.
           </p>
           <SocialLinks className="mt-6" />

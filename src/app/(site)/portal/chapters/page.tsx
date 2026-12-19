@@ -25,7 +25,7 @@ export default async function ChaptersPage() {
         <ChaptersClient chapters={data} />
       )}
       <p className="mt-4 text-sm text-teal-soft">
-        Public directory lists chapters marked current. The site headline stays “43 SSAs” until you change site settings.
+        Public directory lists chapters marked current. The site headline stays “40+ SSAs” until you change site settings.
       </p>
     </>
   );
