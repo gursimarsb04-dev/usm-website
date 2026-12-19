@@ -21,6 +21,8 @@ export default function ApplyForm() {
         message: f.get('message'),
       }),
     });
+    // Primary Ads CONTACT conversion — fire only after a successful submit,
+    // never on button click or form start.
     if (res.ok) track('chapter_application');
     setState(res.ok ? 'done' : 'error');
   }

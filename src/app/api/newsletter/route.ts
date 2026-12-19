@@ -6,12 +6,45 @@ import { SITE_URL } from '@/lib/site';
 
 // Public newsletter signup. Stores the email via the service role so the
 // subscriber list itself stays unreadable by the anon key. Idempotent: a repeat
-// email is treated as success rather than an error.
+// email is treated as success rather than an error, but flagged so the client
+// does not re-fire conversion events.
 //
 // Also captures `segment` (student vs. alumni/donor) for targeted sends, and an
 // optional phone + explicit `sms_consent`. A phone number alone is never treated
 // as consent — the flag must be sent true by the client's opt-in checkbox, and
 // no SMS is sent anywhere today.
+//
+// Lightweight spam protection: honeypot field + in-memory IP rate limit.
+// Rate limiting is best-effort on serverless (per-instance); honeypot catches
+// naive bots without impacting real users.
+
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX = 8;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function clientIp(req: Request): string {
+  const forwarded = req.headers.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0]?.trim() || 'unknown';
+  return req.headers.get('x-real-ip')?.trim() || 'unknown';
+}
+
+function rateLimited(ip: string): boolean {
+  const now = Date.now();
+  const bucket = rateBuckets.get(ip);
+  if (!bucket || now >= bucket.resetAt) {
+    rateBuckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    // Opportunistic cleanup so the Map does not grow forever on warm instances.
+    if (rateBuckets.size > 2000) {
+      Array.from(rateBuckets.entries()).forEach(([key, val]) => {
+        if (now >= val.resetAt) rateBuckets.delete(key);
+      });
+    }
+    return false;
+  }
+  bucket.count += 1;
+  return bucket.count > RATE_MAX;
+}
+
 export async function POST(req: Request) {
   let body: {
     email?: string;
@@ -19,6 +52,8 @@ export async function POST(req: Request) {
     segment?: string;
     phone?: string | null;
     smsConsent?: boolean;
+    /** Honeypot — real users leave this empty; bots often fill it. */
+    website?: string;
   };
   try {
     body = await req.json();
@@ -26,11 +61,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
 
+  // Honeypot: pretend success so bots do not retry / learn the field is checked.
+  if (typeof body.website === 'string' && body.website.trim() !== '') {
+    return NextResponse.json({ ok: true, alreadySubscribed: true });
+  }
+
+  if (rateLimited(clientIp(req))) {
+    return NextResponse.json({ error: 'Too many requests — try again shortly.' }, { status: 429 });
+  }
+
   const email = String(body.email ?? '').trim().toLowerCase();
   const source = typeof body.source === 'string' ? body.source.slice(0, 40) : null;
 
   // Simple, permissive email shape check.
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return NextResponse.json({ error: 'Please enter a valid email.' }, { status: 400 });
   }
 
@@ -57,10 +101,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Could not subscribe — try again.' }, { status: 500 });
   }
 
+  const isNew = !!(data && data.length > 0);
+
   // Best-effort from here on: Supabase already has the signup, so a Mailchimp
   // hiccup must never fail it. Only new rows go on, so repeat signups don't
   // re-trigger the welcome journey.
-  if (data && data.length > 0) {
+  if (isNew) {
     const mc = await addToMailchimp({ email, segment, source }).catch((e) => ({ ok: false, error: String(e) }));
     if (!mc.ok) console.error('[newsletter] Mailchimp sync failed:', 'error' in mc ? mc.error : '');
     // Fallback welcome via Mailchimp Transactional, only when the audience sync
@@ -69,7 +115,8 @@ export async function POST(req: Request) {
       await sendEmail({ to: email, subject: 'Welcome to United Sikh Movement', html: welcomeHtml(segment) }).catch(() => {});
     }
   }
-  return NextResponse.json({ ok: true });
+
+  return NextResponse.json({ ok: true, alreadySubscribed: !isNew });
 }
 
 function welcomeHtml(segment: 'student' | 'alumni_donor'): string {

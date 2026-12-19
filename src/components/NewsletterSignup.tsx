@@ -34,13 +34,17 @@ export default function NewsletterSignup({
       body: JSON.stringify({
         email: form.get('email'),
         phone: form.get('phone') || null,
+        // Honeypot — must stay empty for real users (see matching CSS class).
+        website: form.get('website') || '',
         smsConsent,
         segment,
         source,
       }),
     });
     if (res.ok) {
-      trackSignup(source);
+      const data = await res.json().catch(() => ({}));
+      // Only count a genuine new signup toward Ads / GA4 conversions.
+      if (!data.alreadySubscribed) trackSignup(source);
       setState('done');
     } else {
       const data = await res.json().catch(() => ({}));
@@ -74,7 +78,7 @@ export default function NewsletterSignup({
     : 'bg-white/5 text-white/80 border-white/20 hover:border-gold';
 
   return (
-    <form onSubmit={submit} className="grid gap-3">
+    <form onSubmit={submit} className="relative grid gap-3">
       {/* Who are you? — drives which content they get. */}
       <div className="flex flex-wrap gap-2" role="group" aria-label="I am a">
         <button
@@ -93,6 +97,12 @@ export default function NewsletterSignup({
         >
           Alum or supporter
         </button>
+      </div>
+
+      {/* Honeypot — hidden from humans, left empty; bots that fill it are ignored. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0">
+        <label htmlFor={`nl-hp-${source}`}>Website</label>
+        <input id={`nl-hp-${source}`} name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
