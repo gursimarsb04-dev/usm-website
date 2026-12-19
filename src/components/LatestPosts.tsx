@@ -7,6 +7,7 @@ import FadeUp from '@/components/FadeUp';
 import { SectionHeading } from '@/components/Section';
 import { getAllPosts } from '@/lib/blog';
 import { urlFor } from '@/lib/sanity';
+import { ArrowRight } from '@/components/icons';
 
 export default async function LatestPosts({ count = 3 }: { count?: number }) {
   const posts = (await getAllPosts()).slice(0, count);
@@ -16,8 +17,9 @@ export default async function LatestPosts({ count = 3 }: { count?: number }) {
     <FadeUp>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <SectionHeading>From the blog</SectionHeading>
-        <Link href="/news" className="text-sm font-semibold text-teal underline decoration-gold decoration-2 underline-offset-4 hover:text-brand">
-          All posts →
+        <Link href="/news" className="inline-flex items-center gap-1.5 font-display text-sm font-semibold text-brand hover:text-brand-hover">
+          All posts
+          <ArrowRight />
         </Link>
       </div>
       <div className="mt-8 grid gap-6 md:grid-cols-3">
@@ -33,16 +35,16 @@ export default async function LatestPosts({ count = 3 }: { count?: number }) {
               )}
               <div className="p-6">
                 {p.category && (
-                  <span className="text-[10px] uppercase tracking-widest bg-gold/40 text-teal-ink rounded-full px-3 py-1 font-semibold">
+                  <span className="rounded-btn bg-brand-tint px-2.5 py-1 text-xs font-semibold text-navy">
                     {p.category}
                   </span>
                 )}
-                <h3 className="font-display text-lg font-semibold text-teal-ink mt-2">
-                  <Link href={`/news/${p.slug}`} className="hover:text-teal">
+                <h3 className="mt-3 font-display text-lg font-semibold text-ink">
+                  <Link href={`/news/${p.slug}`} className="hover:text-brand">
                     {p.title}
                   </Link>
                 </h3>
-                {p.excerpt && <p className="text-sm text-teal-ink/70 mt-2 line-clamp-3">{p.excerpt}</p>}
+                {p.excerpt && <p className="mt-2 line-clamp-3 text-sm text-muted">{p.excerpt}</p>}
               </div>
             </Card>
           );

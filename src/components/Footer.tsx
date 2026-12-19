@@ -44,7 +44,7 @@ const COLUMNS: { heading: string; links: FooterLink[] }[] = [
 export default function Footer() {
   return (
     <footer className="mt-24 text-white">
-      <section aria-labelledby="footer-signup" className="bg-navy">
+      <section id="newsletter" aria-labelledby="footer-signup" className="scroll-mt-24 bg-navy">
         <div className="mx-auto grid max-w-wrap items-center gap-8 px-6 py-14 lg:grid-cols-2">
           <div>
             <h2 id="footer-signup" className="font-display text-3xl font-bold leading-tight tracking-tight">
