@@ -24,7 +24,7 @@ export default async function Dashboard() {
           View your public page →
         </Link>
       ) : (
-        <p className="text-sm text-gold-deep font-medium mt-1">
+        <p className="text-sm text-brand font-medium mt-1">
           Your page isn't live yet — complete it in the editor and USM will publish it.
         </p>
       )}

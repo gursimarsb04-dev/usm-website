@@ -45,6 +45,9 @@ export async function POST(req: Request) {
   if (!event) {
     return NextResponse.json({ error: 'Unknown event.' }, { status: 404 });
   }
+  if (event.notOpenYet) {
+    return NextResponse.json({ error: "Registration for this event isn't open yet." }, { status: 409 });
+  }
   if (event.soldOut) {
     return NextResponse.json({ error: 'This event is sold out.' }, { status: 409 });
   }

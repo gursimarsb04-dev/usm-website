@@ -1,84 +1,95 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import BrandMark from './BrandMark';
+import { MenuIcon, CloseIcon } from './icons';
 
-// Wayfinding links. Donate is deliberately NOT in here — it's the conversion
-// action and gets its own pill treatment so it reads as a button, not a page.
-// The desktop bar shows the primary set; the rest live in the mobile menu and
-// the footer so the bar doesn't overcrowd. Five primary items; Blog moved down to
-// the menu and footer.
+// Header (DESIGN.md §5): navy bar, white logo chip, five wayfinding links and a
+// yellow Donate button that stays visible at every width. Everything else lives
+// in the menu and the footer.
 const primaryLinks = [
-  { href: '/about', label: 'About' },
-  { href: '/programs', label: 'Programs' },
-  { href: '/ssas', label: 'Find Your SSA' },
+  { href: '/ssas', label: 'Chapters' },
+  { href: '/resources', label: 'SSA Hub' },
   { href: '/events', label: 'Events' },
-  { href: '/resources', label: 'Resources' },
+  { href: '/programs', label: 'Programs' },
+  { href: '/about', label: 'About' },
 ];
-const links = [
+const menuLinks = [
   ...primaryLinks,
+  { href: '/start-an-ssa', label: 'Start an SSA' },
   { href: '/news', label: 'Blog' },
   { href: '/opportunities', label: 'Opportunities' },
   { href: '/contact', label: 'Contact' },
+  { href: '/login', label: 'Chapter login' },
 ];
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const isActive = (href: string) => pathname === href || pathname?.startsWith(`${href}/`);
 
   return (
-    // Floating pill nav (Maxima Therapy reference) rather than an edge-to-edge
-    // bar: the header itself stays transparent with breathing room on all
-    // sides, and the pill underneath carries the surface/shadow/border.
-    //
-    // Frosted-glass treatment, tealed rather than sand: the homepage hero
-    // photo has a teal-ink gradient overlay, and every non-hero page opens
-    // with either a solid teal band or a light page background. A teal-tinted
-    // pill blends with the dark overlay/teal bands (the sand version sat as a
-    // visible light patch against them) and still reads clearly as a distinct
-    // surface on light pages via the border + shadow. Text flips to light-on-
-    // dark accordingly — this is a dark pill now, not a light one.
-    <header className="sticky top-0 z-50 bg-teal px-3 pt-3 pb-3 sm:px-4 sm:pt-4">
-      <nav className="mx-auto max-w-wrap flex items-center justify-between gap-4 rounded-full border border-white/15 bg-white/10 backdrop-blur-xl shadow-[0_4px_24px_-4px_rgba(0,0,0,0.35)] px-5 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <BrandMark />
-          <span className="font-display text-lg sm:text-xl font-bold text-white">
-            United Sikh Movement
-          </span>
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-navy text-white">
+      <nav aria-label="Main" className="mx-auto flex max-w-wrap items-center justify-between gap-4 px-6 py-4">
+        <Link href="/" className="flex shrink-0 items-center rounded-btn bg-white px-2 py-1" aria-label="United Sikh Movement home">
+          <BrandMark className="h-9 w-auto" />
         </Link>
-        <div className="hidden lg:flex items-center gap-5">
+
+        <div className="flex items-center gap-7 font-display text-sm font-medium">
           {primaryLinks.map((l) => (
-            <Link key={l.href} href={l.href}
-              className="text-sm font-medium text-white/85 hover:text-gold transition-colors whitespace-nowrap">
+            <Link
+              key={l.href}
+              href={l.href}
+              aria-current={isActive(l.href) ? 'page' : undefined}
+              className={`hidden whitespace-nowrap transition-colors hover:text-accent lg:inline ${isActive(l.href) ? 'text-accent' : 'text-white'}`}
+            >
               {l.label}
             </Link>
           ))}
           <Link
             href="/donate"
-            className="rounded-full bg-gold px-5 py-2 text-sm font-display font-semibold text-teal-ink hover:bg-gold-deep transition-colors"
+            className="rounded-btn bg-accent px-5 py-2.5 font-semibold text-navy transition-colors hover:bg-accent-hover"
           >
             Donate
           </Link>
-          <Link href="/login" className="text-sm font-medium text-white/85 hover:text-gold whitespace-nowrap transition-colors">
-            Login
-          </Link>
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            aria-controls="site-menu"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-btn border border-white/40 text-white hover:bg-white/10 lg:hidden"
+          >
+            {open ? <CloseIcon /> : <MenuIcon />}
+          </button>
         </div>
-        <button onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}
-          className="lg:hidden text-white text-2xl leading-none shrink-0">☰</button>
       </nav>
+
       {open && (
-        <div className="lg:hidden mx-auto max-w-wrap mt-2 rounded-3xl border border-white/10 bg-teal-ink/90 backdrop-blur-xl shadow-lg px-6 pb-6 pt-5 flex flex-col gap-4">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} onClick={() => setOpen(false)}
-              className="font-medium text-white/90">{l.label}</Link>
-          ))}
-          <Link
-            href="/donate"
-            onClick={() => setOpen(false)}
-            className="rounded-full bg-gold px-5 py-2.5 text-center font-display font-semibold text-teal-ink"
-          >
-            Donate
-          </Link>
-          <Link href="/login" onClick={() => setOpen(false)} className="text-sm text-white/70">Login</Link>
+        <div id="site-menu" className="border-b border-white/10 bg-navy lg:hidden">
+          <ul className="mx-auto grid max-w-wrap gap-1 px-6 py-4 font-display">
+            {menuLinks.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  aria-current={isActive(l.href) ? 'page' : undefined}
+                  className="block rounded-btn px-2 py-3 font-medium text-white hover:bg-white/10"
+                >
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </header>

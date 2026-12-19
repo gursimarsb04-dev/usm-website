@@ -29,7 +29,7 @@ export default async function SettingsPage() {
       )}
       <Panel className="mt-6" title="Site settings">
         {!settings.length ? (
-          <p className="text-sm text-teal-soft">Run migration 013 to seed chapter_count_label (40+ SSAs).</p>
+          <p className="text-sm text-teal-soft">Run migrations 013 and 015 to seed chapter_count_label (40+ SSAs).</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {settings.map((s: any) => (

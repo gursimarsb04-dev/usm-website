@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { SSA } from '@/lib/types';
-import { JOIN_SSA_FORM_URL } from '@/lib/site';
 
 const MapContainer = dynamic(() => import('react-leaflet').then(m => m.MapContainer), { ssr: false });
 const TileLayer = dynamic(() => import('react-leaflet').then(m => m.TileLayer), { ssr: false });
@@ -35,7 +34,7 @@ export default function SSAMap({ ssas }: { ssas: SSA[] }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
-  if (!ready) return <div className="ssa-map bg-mist animate-pulse" />;
+  if (!ready) return <div className="ssa-map bg-brand-tint motion-safe:animate-pulse" />;
 
   const pinned = ssas.filter(s => s.latitude && s.longitude);
 
@@ -56,19 +55,19 @@ export default function SSAMap({ ssas }: { ssas: SSA[] }) {
           center={[s.latitude!, s.longitude!]}
           radius={7}
           pathOptions={{
-            color: '#235470',
-            fillColor: '#F5D78C',
+            color: '#0A2A47',
+            fillColor: '#FFCC24',
             fillOpacity: 0.95,
             weight: 2,
           }}
         >
           <Popup className="ssa-popup">
             <div className="min-w-[15rem] max-w-[16rem]">
-              <div className="font-display text-base font-bold text-teal">{s.name}</div>
-              <div className="text-xs text-teal-soft">{s.school}</div>
+              <div className="font-display text-base font-bold text-navy">{s.name}</div>
+              <div className="text-xs text-muted">{s.school}</div>
 
               {s.description && (
-                <p className="mt-2 text-xs leading-relaxed text-teal-ink/80 line-clamp-4">
+                <p className="mt-2 text-xs leading-relaxed text-ink line-clamp-4">
                   {s.description}
                 </p>
               )}
@@ -78,23 +77,22 @@ export default function SSAMap({ ssas }: { ssas: SSA[] }) {
                   href={`https://instagram.com/${s.instagram_handle.replace(/^@/, '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-teal underline"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand underline"
                 >
-                  @{s.instagram_handle.replace(/^@/, '')} on Instagram ↗
+                  @{s.instagram_handle.replace(/^@/, '')} on Instagram
                 </a>
               )}
 
               <div className="mt-3 flex items-center gap-2">
-                <a
-                  href={JOIN_SSA_FORM_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-full bg-gold px-4 py-2 text-xs font-display font-semibold text-teal-ink hover:bg-gold-deep transition-colors"
+                {/* "How to join" lands on the chapter page's own join section. */}
+                <Link
+                  href={`/ssas/${s.slug}#join`}
+                  className="rounded-btn bg-accent px-3.5 py-2 font-display text-xs font-semibold text-navy transition-colors hover:bg-accent-hover"
                 >
-                  Join SSA →
-                </a>
-                <Link href={`/ssas/${s.slug}`} className="text-xs font-semibold text-teal underline">
-                  View chapter →
+                  How to join
+                </Link>
+                <Link href={`/ssas/${s.slug}`} className="text-xs font-semibold text-brand underline">
+                  View chapter
                 </Link>
               </div>
             </div>

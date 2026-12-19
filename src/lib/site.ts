@@ -12,10 +12,8 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://unitedsikh
 // 501(c)(3) tax ID — from the legacy unitedsikhmovement.org footer.
 export const EIN = '81-5233460';
 
-// Per-chapter "Join SSA" CTA (SSAMap pins) — joining one specific existing chapter.
-export const JOIN_SSA_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSf-RLofmj5BBcJa7At8q_uvxLuIB2wUadHY5Zbdm1dtvaZOZA/viewform?usp=publish-editor';
-// SSA Collective's own signup form — used by the site-wide "Join the Network" CTA.
-export const SSA_COLLECTIVE_FORM_URL = 'https://forms.gle/wHkPjPA8JVDuFSXE8';
+// The Google Forms that used to live here were replaced by native forms in the
+// refresh: /join-network (network_signups) and each chapter page's #join section.
 
 export const SOCIALS = [
   { name: 'Instagram', href: 'https://www.instagram.com/unitedsikhmovement/' },

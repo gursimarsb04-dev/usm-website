@@ -21,8 +21,8 @@ def confidence(raw: str) -> str:
     raw = raw.strip().lower()
     if raw == 'high':
         return 'high'  # account pulled and checked: display name fits the chapter
-    if raw.startswith('high'):
-        return 'unverified'  # handle came from the USM page; profile was not pulled
+    if raw.startswith('high') or raw == 'unverified':
+        return 'unverified'  # handle from the USM page or the SSA Network form; profile not pulled
     return 'low'  # does not look like the chapter's account (e.g. harvard)
 
 

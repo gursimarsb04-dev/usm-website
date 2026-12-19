@@ -37,7 +37,7 @@ export default async function Resources() {
       </FadeUp>
       {categories.map((cat) => (
         <FadeUp key={cat} className="mt-12">
-          <h2 className="font-display text-xs uppercase tracking-[0.25em] text-gold-deep mb-4">{cat}</h2>
+          <h2 className="font-display text-xs uppercase tracking-[0.25em] text-brand mb-4">{cat}</h2>
           <div className="space-y-3">
             {resources.filter((r) => r.category === cat).map((r, i) => (
               <Card

@@ -9,7 +9,9 @@
 -- Requires migrations 001–013 (portal v1 + year + is_current).
 -- Public pages do not show student leader names until leaders_confirmed.
 -- Public site filters is_current = true.
--- Chapter count winner: 43 SSAs (Aug 2026).
+-- Chapter count winner: 43 SSAs (Aug 2026). Superseded by migration 015: the site
+-- now says "40+ SSAs". Story Bank rows below quote their source documents verbatim
+-- and are left as written.
 -- Sacramento Langar Seva is Outdated (is_current = false), not a current program.
 -- Event descriptions / budgets omitted (internal).
 -- No phones, personal emails, addresses, or donor data.

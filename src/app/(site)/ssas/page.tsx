@@ -1,16 +1,11 @@
-// SSA Directory: the map is the page. Every pin = proof of scale.
-import SSAMap from '@/components/SSAMap';
-import FadeUp from '@/components/FadeUp';
-import Button from '@/components/Button';
-import Card from '@/components/Card';
-import { PageHeader, SectionHeading } from '@/components/Section';
-import { supabasePublic } from '@/lib/supabase-public';
-import { SSA_PUBLIC_COLUMNS } from '@/lib/ssa-columns';
-import { SSA_COLLECTIVE_FORM_URL } from '@/lib/site';
-import { ssaFallbacks } from '@/lib/ssa-fallback';
+// SSA directory: the 24 chapters confirmed for 2025-26, on a map and in a list,
+// filterable by region and name. Other chapters keep their own pages.
+import Link from 'next/link';
+import ChapterDirectory, { type DirectoryChapter } from '@/components/ChapterDirectory';
+import { buttonClass } from '@/components/Button';
+import { CONFIRMED_CHAPTERS, getConfirmedChapters } from '@/lib/confirmed-chapters';
 import { chapterInstagram } from '@/lib/ssa-instagram';
 import { correctedSSA } from '@/lib/chapters';
-import type { SSA } from '@/lib/types';
 import { pageMetadata } from '@/lib/seo';
 
 export const revalidate = 300;
@@ -18,77 +13,42 @@ export const metadata = pageMetadata({
   path: '/ssas',
   title: 'Find Your SSA',
   description:
-    'Find the Sikh Student Association on your campus. Browse the USM map of SSA chapters at colleges across the US and Canada and connect with your sangat.',
+    'Find the Sikh Student Association on your campus. Browse the USM map of SSA chapters at colleges across the US and connect with your sangat.',
 });
 
+const REGIONS = ['West Coast', 'East Coast', 'Midwest', 'Texas'];
+
 export default async function SSADirectory() {
-  let ssas: SSA[] = [];
-  try {
-    const sb = supabasePublic();
-    const { data } = await sb
-      .from('ssas')
-      .select(SSA_PUBLIC_COLUMNS)
-      .eq('is_current', true)
-      .neq('status', 'inactive')
-      .order('name');
-    ssas = (data as unknown as SSA[]) ?? [];
-    // Pre-012 DBs without is_current: fall through to empty → static fallbacks below.
-  } catch {}
-  // No DB configured yet, or table is empty — fall back to the known roster
-  // so the map and directory show every chapter regardless.
-  if (ssas.length === 0) ssas = ssaFallbacks;
-  // Never link an Instagram account flagged as not the chapter's (e.g. harvard).
-  // Roster fix-ups confirmed by the school's own site (e.g. notre-dame).
-  ssas = ssas.map((s) => {
-    const fixed = correctedSSA(s);
-    return chapterInstagram[s.slug]?.confidence === 'low' ? { ...fixed, instagram_handle: null } : fixed;
-  });
+  const meta = new Map(CONFIRMED_CHAPTERS.map((c) => [c.slug, c]));
+  const chapters: DirectoryChapter[] = (await getConfirmedChapters())
+    .map((s) => {
+      // Never link an Instagram account flagged as not the chapter's own.
+      const fixed = correctedSSA(s);
+      const safe = chapterInstagram[s.slug]?.confidence === 'low' ? { ...fixed, instagram_handle: null } : fixed;
+      const m = meta.get(s.slug);
+      return { ...safe, region: m?.region ?? 'Other', label: m?.label ?? s.name };
+    });
 
   return (
-    <div className="mx-auto max-w-wrap px-5 py-16">
-      <FadeUp>
-        <PageHeader
-          title="Find your SSA"
-          intro={`40+ SSAs across the network${ssas.length ? ` (${ssas.length} listed here)` : ''}. Tap a pin to find yours.`}
-        />
-        <p className="mt-3 text-sm text-teal-soft">More chapters are being added to the directory.</p>
-      </FadeUp>
+    <div className="mx-auto max-w-wrap px-6 py-14 md:py-20">
+      <h1 className="font-display text-4xl font-bold tracking-[-0.02em] text-navy md:text-5xl">Find your SSA</h1>
+      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
+        40+ SSAs across the network. The map shows the {chapters.length} chapters confirmed for 2025–26. Tap a pin
+        or filter by region to find yours.
+      </p>
 
-      <FadeUp className="mt-10">
-        <SSAMap ssas={ssas} />
-      </FadeUp>
+      <ChapterDirectory chapters={chapters} regions={REGIONS.filter((r) => chapters.some((c) => c.region === r))} />
 
-      {/* List view for accessibility + SEO */}
-      <FadeUp className="mt-14">
-        <SectionHeading className="mb-5">All chapters</SectionHeading>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Every chapter links to its page. */}
-          {ssas.map((s) => (
-            <Card key={s.id} href={`/ssas/${s.slug}`} className="p-4" padded={false}>
-              <div className="font-display font-semibold text-teal-ink">{s.name}</div>
-              <div className="text-sm text-teal-soft">{s.school}</div>
-              <div className="mt-1 text-xs font-semibold text-teal">Chapter page →</div>
-            </Card>
-          ))}
+      <section className="mt-16 flex flex-col gap-6 rounded-panel bg-navy p-8 text-white md:flex-row md:items-center md:justify-between md:p-10">
+        <div>
+          <h2 className="font-display text-3xl font-bold tracking-[-0.02em]">No SSA at your school?</h2>
+          <p className="mt-2 text-muted-on-navy">We’ll help you start one, starter kit included.</p>
         </div>
-      </FadeUp>
-
-      <FadeUp className="mt-16 rounded-3xl bg-teal text-white p-10 text-center">
-        <h2 className="font-display text-3xl font-bold">No SSA at your school?</h2>
-        <p className="mt-2 text-white/75">We'll help you start one — starter kit included.</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-4">
-          <Button href="/start-an-ssa">Start an SSA</Button>
-          <Button
-            href={SSA_COLLECTIVE_FORM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="ghost"
-            className="!border-white !text-white hover:!bg-white hover:!text-teal"
-          >
-            Join the Network
-          </Button>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/start-an-ssa" className={buttonClass('accent')}>Start an SSA</Link>
+          <Link href="/join-network" className={buttonClass('outline-on-navy')}>Join the network</Link>
         </div>
-      </FadeUp>
+      </section>
     </div>
   );
 }

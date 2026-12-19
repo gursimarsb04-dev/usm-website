@@ -18,15 +18,7 @@ export default function ChapterHero({ chapter: c }: { chapter: Chapter }) {
         <div
           className="h-24 w-full bg-gradient-to-br from-teal via-teal-soft to-teal-ink sm:h-28"
           aria-hidden
-        >
-          <div
-            className="h-full w-full opacity-20"
-            style={{
-              backgroundImage:
-                "url(\"data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 2 L26 14 L14 26 L2 14 Z' fill='none' stroke='%23F5D78C' stroke-width='1'/%3E%3C/svg%3E\")",
-            }}
-          />
-        </div>
+        />
       )}
 
       <div className={`relative mx-auto max-w-lg px-5 ${d.cover_photo_url ? '-mt-12' : '-mt-10'} pb-2`}>

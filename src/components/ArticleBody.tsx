@@ -19,7 +19,7 @@ const H3 = 'font-display text-xl font-semibold text-teal-ink mt-9 mb-3 leading-s
 const P = 'mb-5 text-teal-ink/85 text-base leading-[1.75] md:text-[1.0625rem]';
 const LIST = 'my-5 space-y-2.5 pl-6 text-teal-ink/85 text-base leading-[1.75] md:text-[1.0625rem]';
 const QUOTE = 'my-6 border-l-4 border-gold pl-5 italic text-teal-ink/80 leading-relaxed';
-const A = 'text-teal font-semibold underline decoration-gold decoration-2 underline-offset-2 hover:text-gold-deep';
+const A = 'text-teal font-semibold underline decoration-gold decoration-2 underline-offset-2 hover:text-brand';
 
 function SmartLink({ href, children }: { href: string; children: ReactNode }) {
   if (href.startsWith('/')) {
@@ -237,9 +237,9 @@ function renderMarkdown(md: string, signup: ReactNode, flags: FlagMode): ReactNo
           .filter(Boolean);
         if (!items.length) return null;
         return b.t === 'ul' ? (
-          <ul key={k} className={`${LIST} list-disc marker:text-gold-deep`}>{items}</ul>
+          <ul key={k} className={`${LIST} list-disc marker:text-brand`}>{items}</ul>
         ) : (
-          <ol key={k} className={`${LIST} list-decimal marker:text-gold-deep marker:font-semibold`}>{items}</ol>
+          <ol key={k} className={`${LIST} list-decimal marker:text-brand marker:font-semibold`}>{items}</ol>
         );
       }
       case 'table': {
@@ -295,7 +295,7 @@ function renderPortable(blocks: any[], signup?: ReactNode): ReactNode[] {
   let list: { type: string; items: ReactNode[] } | null = null;
   const flush = () => {
     if (!list) return;
-    const cls = list.type === 'number' ? `${LIST} list-decimal` : `${LIST} list-disc marker:text-gold-deep`;
+    const cls = list.type === 'number' ? `${LIST} list-decimal` : `${LIST} list-disc marker:text-brand`;
     out.push(list.type === 'number' ? <ol key={`l${out.length}`} className={cls}>{list.items}</ol> : <ul key={`l${out.length}`} className={cls}>{list.items}</ul>);
     list = null;
   };

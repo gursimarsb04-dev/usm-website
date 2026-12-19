@@ -62,7 +62,7 @@ export default async function LoginPage({
 
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-14 bg-sand/40">
         <div className="w-full max-w-sm">
-          <p className="lg:hidden mb-3 text-gold-deep font-display text-xs tracking-widest uppercase font-semibold">
+          <p className="lg:hidden mb-3 text-brand font-display text-xs tracking-widest uppercase font-semibold">
             United Sikh Movement
           </p>
           <h1 className="font-display text-3xl lg:text-2xl font-bold text-teal">Sign in</h1>

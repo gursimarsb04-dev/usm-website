@@ -39,7 +39,7 @@ export default function EventArchive() {
             {archivedEvents.map((e) => (
               <Card key={e.slug} tone="muted" className="flex flex-col">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs uppercase tracking-widest text-gold-deep font-semibold">
+                  <span className="text-xs uppercase tracking-widest text-brand font-semibold">
                     USM National
                   </span>
                   <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-semibold text-teal-soft">

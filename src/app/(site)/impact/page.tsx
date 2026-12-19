@@ -18,7 +18,7 @@ export const metadata = pageMetadata({
   path: '/impact',
   title: 'Our Impact',
   description:
-    'What United Sikh Movement built this year: 40+ SSAs, 100+ leaders trained, 2,500+ students reached, free LSAT prep, and student-led change on campus.',
+    'What United Sikh Movement built this year: 40+ SSAs, 120+ leaders trained, 2,500+ students reached, free LSAT prep, and student-led change on campus.',
 });
 
 const wins = [
@@ -50,9 +50,9 @@ export default async function Impact() {
   if (stats.length === 0) {
     stats = [
       { label: 'SSAs in the network', value: '40+' },
-      { label: 'Leaders trained annually', value: '100+' },
-      { label: 'Students reached annually', value: '2,500+' },
-      { label: 'SSA leaders more confident after USM', value: '95%' },
+      { label: 'Leaders trained', value: '120+' },
+      { label: 'Attendees, Fall 2025 + Spring 2026', value: '1,778' },
+      { label: 'Students reached (Story Bank estimate)', value: '2,500+' },
     ];
   }
 
@@ -81,7 +81,7 @@ export default async function Impact() {
         <FadeUp className="mt-20 grid gap-6 md:grid-cols-2">
           {wins.map((w) => (
             <div key={w.title} className="rounded-3xl bg-white border border-teal/10 p-7">
-              <p className="text-[11px] uppercase tracking-widest text-gold-deep font-semibold">{w.tag}</p>
+              <p className="text-[11px] uppercase tracking-widest text-brand font-semibold">{w.tag}</p>
               <h2 className="font-display text-xl font-bold text-teal-ink mt-2">{w.title}</h2>
               <p className="mt-3 text-teal-ink/75 leading-relaxed">{w.body}</p>
             </div>
@@ -105,7 +105,7 @@ export default async function Impact() {
 
         <FadeUp className="mt-10 grid gap-6 md:grid-cols-2 items-start">
           <div className="rounded-3xl bg-sand border border-teal/10 p-7">
-            <p className="text-[11px] uppercase tracking-widest text-gold-deep font-semibold">
+            <p className="text-[11px] uppercase tracking-widest text-brand font-semibold">
               Professional pipeline
             </p>
             <h2 className="font-display text-xl font-bold text-teal-ink mt-2">
@@ -120,7 +120,7 @@ export default async function Impact() {
           {testimonials.map((t) => (
             <blockquote key={t.who} className="rounded-3xl bg-white border border-teal/10 p-7">
               <p className="font-display text-lg text-teal-ink leading-relaxed">“{t.quote}”</p>
-              <footer className="mt-3 text-sm text-gold-deep">— {t.who}</footer>
+              <footer className="mt-3 text-sm text-brand">— {t.who}</footer>
             </blockquote>
           ))}
         </FadeUp>

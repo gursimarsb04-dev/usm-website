@@ -1,23 +1,50 @@
-// Proof of scale you can feel: chapter names scrolling under the hero.
-// Pure CSS animation; pauses for prefers-reduced-motion.
-const chapters = [
-  'USC', 'UCSB', 'UC Irvine', 'UCLA', 'San José State', 'UC Davis', 'Berkeley',
-  'Rutgers', 'Columbia', 'Stony Brook', 'UMich', 'UIC', 'UT Austin',
-  'Fresno State', 'Sac State', 'UC Riverside', 'CSU East Bay',
-];
+// Chapter band (DESIGN.md §5): a fixed label plus a scrolling list of the
+// chapters confirmed for 2025-26, each linking to its chapter page. Pauses on
+// hover and keyboard focus, and stops for reduced motion (globals.css .marquee).
+// The second copy exists only for the seamless loop, so it is hidden from
+// assistive tech and the tab order.
+import Link from 'next/link';
+import { CONFIRMED_CHAPTERS, getConfirmedChapters } from '@/lib/confirmed-chapters';
+import { chapterShareUrl } from '@/lib/subdomain';
 
-export default function ChapterMarquee() {
-  const row = [...chapters, ...chapters]; // duplicate for seamless loop
+export default async function ChapterMarquee() {
+  const rows = await getConfirmedChapters();
+  const present = new Set(rows.map((r) => r.slug));
+  const chapters = CONFIRMED_CHAPTERS.filter((c) => present.has(c.slug)).map((c) => ({
+    ...c,
+    href: chapterShareUrl({ slug: c.slug }),
+  }));
+
+  const List = ({ hidden = false }: { hidden?: boolean }) => (
+    <ul className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
+      {chapters.map((c) => (
+        <li key={c.slug} className="flex items-center">
+          <a
+            href={c.href}
+            tabIndex={hidden ? -1 : undefined}
+            className="whitespace-nowrap py-4 font-display text-[15px] font-semibold text-white hover:text-accent hover:underline"
+          >
+            {c.label}
+          </a>
+          <span aria-hidden className="mx-5 inline-block h-1.5 w-1.5 rotate-45 bg-accent" />
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <div className="bg-teal-ink py-4 overflow-hidden border-y border-gold/20" aria-label="USM chapters across the country">
-      <div className="marquee flex gap-10 whitespace-nowrap w-max">
-        {row.map((c, i) => (
-          <span key={i} className="flex items-center gap-10 text-white/60 font-display text-sm tracking-widest uppercase">
-            {c}
-            <span className="inline-block w-1.5 h-1.5 rotate-45 bg-gold/60" aria-hidden />
-          </span>
-        ))}
-        <span className="text-gold font-display text-sm tracking-widest uppercase">+ 30 more campuses</span>
+    <div className="group flex items-center overflow-hidden bg-navy-deep text-white">
+      <div className="relative z-10 shrink-0 bg-navy-deep px-6 py-4 font-display text-sm font-semibold shadow-[16px_0_16px_#06192C]">
+        <span className="hidden sm:inline">{chapters.length} confirmed chapters </span>
+        <Link href="/ssas" className="text-accent underline underline-offset-4 sm:ml-2">
+          See the map
+        </Link>
+      </div>
+      <div className="min-w-0 flex-1 overflow-hidden">
+        <div className="marquee flex w-max group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused]">
+          <List />
+          <List hidden />
+        </div>
       </div>
     </div>
   );

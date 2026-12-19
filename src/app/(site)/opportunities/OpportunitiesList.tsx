@@ -38,7 +38,7 @@ export default function OpportunitiesList({ items }: { items: Opportunity[] }) {
             className="flex flex-col h-full"
           >
             <div className="flex items-start justify-between gap-3">
-              <span className="text-[10px] uppercase tracking-widest text-gold-deep font-semibold">
+              <span className="text-[10px] uppercase tracking-widest text-brand font-semibold">
                 {o.type}
               </span>
               {o.deadline && (

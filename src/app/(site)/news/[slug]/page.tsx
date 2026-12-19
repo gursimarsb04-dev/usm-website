@@ -68,7 +68,7 @@ function Autolink({ text }: { text: string }) {
     <>
       {parts.map((p, i) =>
         /^https?:\/\//.test(p) ? (
-          <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all text-teal underline underline-offset-2 hover:text-gold-deep">
+          <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all text-teal underline underline-offset-2 hover:text-brand">
             {p}
           </a>
         ) : (
@@ -190,7 +190,7 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
           )}
 
           {post.category && (
-            <p className="mt-7 text-[10px] font-semibold uppercase tracking-widest text-gold-deep">{post.category}</p>
+            <p className="mt-7 text-[10px] font-semibold uppercase tracking-widest text-brand">{post.category}</p>
           )}
           <h1 className={`${post.category ? 'mt-2' : 'mt-7'} font-display text-[2rem] font-bold leading-[1.15] text-teal sm:text-4xl md:text-5xl`}>
             {post.title}
@@ -323,7 +323,7 @@ export default async function NewsPostPage({ params }: { params: { slug: string 
           <div className="mt-6 grid gap-5 md:grid-cols-3">
             {related.map((r) => (
               <Link key={r.slug} href={`/news/${r.slug}`} className="group rounded-3xl border border-teal/10 bg-white p-5 transition-colors hover:border-gold">
-                {r.category && <span className="text-[10px] font-semibold uppercase tracking-widest text-gold-deep">{r.category}</span>}
+                {r.category && <span className="text-[10px] font-semibold uppercase tracking-widest text-brand">{r.category}</span>}
                 <h3 className="mt-1 font-display text-lg font-semibold text-teal-ink group-hover:text-teal">{r.title}</h3>
                 {r.excerpt && <p className="mt-2 line-clamp-3 text-sm text-teal-ink/70">{r.excerpt}</p>}
                 {r.draft && <span className="mt-3 inline-block rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-900">Draft</span>}

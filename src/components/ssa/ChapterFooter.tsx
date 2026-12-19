@@ -20,7 +20,7 @@ export default function ChapterFooter({
         <p className="mt-2">
           <Link
             href={usmHref('/', mainOrigin)}
-            className="text-sm font-semibold text-teal underline decoration-gold underline-offset-4 hover:text-gold-deep"
+            className="text-sm font-semibold text-teal underline decoration-gold underline-offset-4 hover:text-brand"
           >
             Part of United Sikh Movement
           </Link>
@@ -50,7 +50,7 @@ export default function ChapterFooter({
               ))}
             </ul>
             <div className="mt-2 text-center">
-              <Link href={usmHref('/ssas', mainOrigin)} className="text-xs font-semibold text-teal hover:text-gold-deep">
+              <Link href={usmHref('/ssas', mainOrigin)} className="text-xs font-semibold text-teal hover:text-brand">
                 See the full map →
               </Link>
             </div>
