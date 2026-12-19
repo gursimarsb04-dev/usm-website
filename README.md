@@ -37,7 +37,7 @@ npm run dev   # http://localhost:3000
 
 1. [supabase.com](https://supabase.com) → new project
 2. SQL Editor → run migrations in order (see `supabase/README.md`):
-   `001` → `007` → `002` → `003` → `004` → `005` → `006` → `008` → `009` → `010` → `011` → `012` → `013` → `014` → **`015`** (forms)
+   `001` → `007` → `002` → `003` → `004` → `005` → `006` → `008` → `009` → `010` → `011` → `012` → `013` → `014` → **`018`** (forms; `015`–`017` were applied on the live project outside this repo)
 3. Then run `supabase/seed.sql` (year-tagged `*_current` content; Outdated rows with `is_current=false`; no public leader names until confirmed; EXAMPLE grants/tasks only).
 4. Settings → API → copy URL + **anon** key into `.env.local`
 5. Copy **service_role** key into `.env.local` (server-only; never `NEXT_PUBLIC_`)
@@ -100,7 +100,7 @@ Real grants/tasks stay **out of the repo**. Import locally via `scripts/import-i
 
 ## Forms (replaces Typeform)
 
-Native forms that ask one question at a time, like Typeform. Answers are stored in Supabase (`forms`, `form_responses`; migration `015`).
+Native forms that ask one question at a time, like Typeform. Answers are stored in Supabase (`forms`, `form_responses`; migration `018`).
 
 - **Build and edit:** Portal → **Forms** (directors only). You can add, reorder and branch questions ("only show if…"), set a close date and confirmation text, and choose who gets emailed about each new response. A live preview sits next to the editor. No code changes needed.
 - **Share:** every open form lives at `/f/<link-name>`. To put one on a page, use `<FormEmbed slug="…" />` (see `/retreat`, `/west-coast-conference`).
@@ -110,7 +110,7 @@ Native forms that ask one question at a time, like Typeform. Answers are stored 
 
 ### Go-live checklist
 
-1. Run migration `015_forms.sql`. It also creates the two event forms, rebuilt from the old site forms, as **closed**.
+1. Run migration `018_forms.sql` (already applied to the live `usm-website` project). It also creates the two event forms, rebuilt from the old site forms, as **closed**.
 2. Before switching off Typeform, export your Typeform responses to CSV. They aren't imported.
 3. In Vercel, set `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `MAILCHIMP_API_KEY`. Portal → Forms shows a setup check listing which ones are missing.
    Without Stripe, paid forms still save the registration and tell the person the team will follow up about payment.
