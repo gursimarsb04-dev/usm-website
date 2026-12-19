@@ -6,7 +6,7 @@ import NewsletterSignup from '@/components/NewsletterSignup';
 export default function BlogSignup({
   slug,
   heading = 'Get stories like this in your inbox',
-  body = 'Events, programs, and opportunities for Sikh students — about once a month. No spam.',
+  body = 'Events, programs, and opportunities for Sikh students, about once a month. No spam.',
   placement,
 }: {
   slug: string;
@@ -18,9 +18,12 @@ export default function BlogSignup({
   // `source` is capped at 40 chars server-side; keep the placement suffix short.
   const source = `blog:${slug}`.slice(0, 36) + (placement === 'mid' ? ':m' : ':e');
   return (
-    <aside className="not-prose my-10 rounded-3xl bg-mist p-6 md:p-8" aria-label="Newsletter signup">
-      <p className="font-display text-xl font-bold text-teal">{heading}</p>
-      <p className="mt-2 mb-5 text-sm text-teal-ink/75">{body}</p>
+    <aside
+      className="not-prose my-12 rounded-3xl border border-teal/10 bg-mist px-6 py-7 md:px-8 md:py-8"
+      aria-label="Newsletter signup"
+    >
+      <p className="font-display text-xl font-bold leading-snug text-teal md:text-2xl">{heading}</p>
+      <p className="mt-2.5 mb-6 max-w-xl text-sm leading-relaxed text-teal-ink/75">{body}</p>
       <NewsletterSignup source={source} variant="light" />
     </aside>
   );

@@ -9,7 +9,7 @@ export const revalidate = 600;
 export const metadata = {
   title: 'Blog',
   description:
-    'Guides and stories for Sikh students — scholarships, careers, hackathons, Sikhi, and events from across the United Sikh Movement network.',
+    'Guides and stories for Sikh students: scholarships, careers, hackathons, Sikhi, and events from across the United Sikh Movement network.',
   alternates: { canonical: '/news' },
 };
 
@@ -23,10 +23,12 @@ export default async function News() {
   }));
 
   return (
-    <div className="mx-auto max-w-wrap px-5 py-16">
+    <div className="mx-auto max-w-wrap px-5 py-14 md:py-16">
       <FadeUp>
-        <h1 className="font-display text-5xl font-bold text-teal">Blog</h1>
-        <p className="mt-3 text-lg text-teal-ink/75">Guides, stories, and events from across the movement.</p>
+        <h1 className="font-display text-4xl font-bold leading-tight text-teal md:text-5xl">Blog</h1>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-teal-ink/75 md:text-lg">
+          Guides, stories, and events from across the movement.
+        </p>
       </FadeUp>
 
       <FadeUp>

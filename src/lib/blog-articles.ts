@@ -17,36 +17,34 @@ export const blogArticles: NewsPost[] = [
   // ── 1. Event: West Coast Conference (time-sensitive, lead Ad Grants campaign) ──
   {
     slug: 'west-coast-sikh-conference-2026',
-    title: 'The 13th Annual USM Conference Is Coming to USC: November 6–8, 2026',
+    title: 'The 13th Annual USM Conference at USC: November 6–8, 2026',
     seoTitle: 'Sikh Student Conference 2026 at USC, Nov 6 to 8 | USM',
     author: 'USM',
     category: 'Events',
     publishedAt: PUBLISHED,
     coverImageUrl: '/photos/prog-national-conference.jpg',
     excerpt:
-      "Three days of speakers, workshops, and sangat with Sikh students from across the country, hosted at the University of Southern California. Here's what to expect and how to register.",
+      'Three days of speakers, workshops, and sangat with Sikh students from across the country, hosted at the University of Southern California. A recap of the weekend, and how to hear about the next one.',
     cta: {
-      heading: 'Get conference updates first',
-      body: 'Speaker announcements and schedule updates go to the list before anywhere else.',
+      heading: 'Hear about the next conference',
+      body: 'Join the list for future USM conferences, retreats, and speaker announcements. About once a month, no spam.',
     },
     markdown: `
-If you are a Sikh college student on the West Coast (or willing to fly in), there is one weekend this fall worth blocking off: **November 6–8, 2026**, when United Sikh Movement brings its 13th annual conference to the **University of Southern California** in Los Angeles.
+From **November 6–8, 2026**, United Sikh Movement brought its 13th annual conference to the **University of Southern California** in Los Angeles: three days of speakers, workshops, and sangat with Sikh students from across the country.
 
-This is the conference USM has been running, in one form or another, since a few students first got Southern California SSAs in a room together. Today it is where students from across the country come to hear from speakers, learn in workshops, and find sangat beyond their own campus.
+This is the conference USM has been running, in one form or another, since a few students first got Southern California SSAs in a room together. It remains where students come to hear from speakers, learn in workshops, and find sangat beyond their own campus.
 
-[Register for the West Coast Conference →](/west-coast-conference)
+## What the weekend was built around
 
-## What happens at the conference
-
-The weekend is built around three things:
+The program centered on three things:
 
 - **Speakers who have walked the path.** Sikh professionals, founders, and community leaders who talk honestly about careers, identity, and what they wish they had known at your age.
 - **Workshops you actually use.** Practical sessions you can take back to your classes, your career search, and your SSA.
-- **Sangat.** Three days with Sikh students who get it — the part people remember most.
+- **Sangat.** Three days with Sikh students who get it, the part people remember most.
 
-Last year's Inter-SSA Conferences brought together **300+ students across three regions** (110 on the West Coast alone) and **23 speakers**. The West Coast Conference is the flagship of that series.
+Earlier Inter-SSA Conferences brought together **300+ students across three regions** (110 on the West Coast alone) and **23 speakers**. The West Coast Conference is the flagship of that series.
 
-## Who should come
+## Who the conference is for
 
 - **Any Sikh college student.** You do not need to be on an SSA board, and your campus does not need to have an SSA at all.
 - **SSA board members** who want to trade playbooks with chapters that have already figured out the thing you are stuck on.
@@ -54,25 +52,19 @@ Last year's Inter-SSA Conferences brought together **300+ students across three 
 
 {{signup}}
 
-## Pricing and housing
-
-Tickets are tiered: **the earlier you register, the less you pay**, and prices step up as the event gets closer. If you are arranging your own housing, there is a lower **no-hotel ticket** available the whole time. The current price is always shown on the [conference page](/west-coast-conference).
-
 ## Why a Sikh student conference matters
 
 ![Students from SSAs across the country at a USM Inter-SSA Conference](/photos/prog-national-conference.jpg "A USM Inter-SSA Conference.")
 
-Most Sikh students are one of a handful of Sikhs in their lecture hall, their internship, or their dorm. That is not a problem to fix, but it does mean that the conversations that matter most — how to carry your Sikhi into a demanding career, how to keep your kes in a field where no one else does, how to lead an SSA without burning out — often happen alone.
+Most Sikh students are one of a handful of Sikhs in their lecture hall, their internship, or their dorm. That is not a problem to fix, but it does mean that the conversations that matter most (how to carry your Sikhi into a demanding career, how to keep your kes in a field where no one else does, how to lead an SSA without burning out) often happen alone.
 
 A conference puts those conversations in one room, with students from other schools and Sikh professionals who have been through them. That is also why USM exists: [we are the largest Sikh student network in America](/news/what-is-united-sikh-movement), with 43 SSAs, and the conference is where the whole network shows up at once.
 
-## How to register
+## What's next
 
-1. Go to the [West Coast Conference page](/west-coast-conference).
-2. Fill out the registration form (it takes a few minutes).
-3. Read the media consent and liability waiver on that page before the event.
+Registration for this year's West Coast Conference is closed. To hear when the next conference or retreat opens, join the list below, or [browse upcoming events](/events).
 
-Questions about the weekend? [Contact the USM team](/contact) — we are all volunteers and former students ourselves, and we are happy to help.
+Questions about future weekends? [Contact the USM team](/contact). We are all volunteers and former students ourselves, and we are happy to help.
 `,
   },
 
@@ -86,22 +78,20 @@ Questions about the weekend? [Contact the USM team](/contact) — we are all vol
     publishedAt: PUBLISHED,
     coverImageUrl: '/photos/sync-flyer.jpg',
     excerpt:
-      'One evening, one room: Sikh founders, engineers, investors, operators, and students meeting the Bay Area tech ecosystem during SF Tech Week. October 6, 6–9 PM.',
+      'One evening, one room: Sikh founders, engineers, investors, operators, and students meeting the Bay Area tech ecosystem during SF Tech Week on October 6, 2026. A look back, and how to hear about the next one.',
     cta: {
       heading: 'Get invited to the next SYNC',
-      body: 'Join the list to hear about future Sikh tech and founder events.',
+      body: 'Join the list to hear about future Sikh tech and founder events. About once a month, no spam.',
     },
     markdown: `
 What if one evening could introduce you to the people, ideas, and connections you didn't know you were missing?
 
-That is the idea behind **SYNC**, a new event from United Sikh Movement and the **only Sikh space during SF Tech Week**, one of the Bay Area's biggest gatherings of builders, founders, investors, and innovators.
+That was the idea behind **SYNC**, a United Sikh Movement event and the **only Sikh space during SF Tech Week**, one of the Bay Area's biggest gatherings of builders, founders, investors, and innovators.
 
 - **When:** Tuesday, October 6, 2026 · 6–9 PM
 - **Where:** San Francisco
-- **Who:** Founders, engineers, investors, operators, students, creatives — and anyone curious about what is being built next
+- **Who:** Founders, engineers, investors, operators, students, creatives, and anyone curious about what is being built next
 - **Featuring:** Apple, NVIDIA, Meta, Mercor, and more
-
-[RSVP for SYNC →](https://lnkd.in/gpepHJ3D)
 
 ## Why a Sikh space at SF Tech Week?
 
@@ -111,9 +101,9 @@ SYNC flips that. For one evening, the Sikh community meets the tech ecosystem on
 
 ## More than networking
 
-SYNC is inspired by **sangat** — the Sikh idea that who you surround yourself with shapes who you become. So the goal is not to swap LinkedIn profiles and leave. It is to be in a room with people who are building, creating, investing, and thinking about what comes next, and to know you are part of a community doing it together.
+SYNC is inspired by **sangat**: the Sikh idea that who you surround yourself with shapes who you become. So the goal is not to swap LinkedIn profiles and leave. It is to be in a room with people who are building, creating, investing, and thinking about what comes next, and to know you are part of a community doing it together.
 
-Expect:
+The evening was built around:
 
 - **Conversations across career stages.** Students next to founders; engineers next to investors.
 - **Collaboration.** Co-founders, first hires, mentors, and advisors have all been found at smaller events than this.
@@ -123,18 +113,20 @@ Expect:
 
 ## Where SYNC comes from
 
-SYNC grows out of the same belief behind [13Hacks, the first Sikh hackathon](/news/first-sikh-hackathon-13hacks): Sikh students and professionals do their best work in spaces that are both **values-driven and opportunity-rich**. At 13Hacks, that meant a weekend where students formed teams, learned from mentors across tech and startups, and pitched real products — including [TruckMind, a startup that won the Venture Track](/news/first-sikh-hackathon-13hacks).
+SYNC grows out of the same belief behind [13Hacks, the first Sikh hackathon](/news/first-sikh-hackathon-13hacks): Sikh students and professionals do their best work in spaces that are both **values-driven and opportunity-rich**. At 13Hacks, that meant a weekend where students formed teams, learned from mentors across tech and startups, and pitched real products, including [TruckMind, a startup that won the Venture Track](/news/first-sikh-hackathon-13hacks).
 
 SYNC takes that energy to the professional side of the Bay Area.
 
-## Who should come
+## Who it is for
 
 - **Founders and early employees** looking for talent, collaborators, or people who understand the path.
 - **Engineers, PMs, designers, and operators** who want to meet Sikhs across the industry.
 - **Investors** who want to meet the next generation of Sikh builders.
 - **Students** who want to see what is possible, and meet people who will pick up the phone later.
 
-This is the first one. [RSVP here](https://lnkd.in/gpepHJ3D).
+## What's next
+
+SYNC on October 6 was the first of its kind. RSVP for that night is closed. Join the list below to hear about the next Sikh tech or founder event from USM.
 
 ![SYNC: SF Tech Week Networking Night, hosted by United Sikh Movement, featuring Apple, NVIDIA, Meta, Mercor, and more](/photos/sync-flyer.jpg "SYNC: SF Tech Week Networking Night, hosted by United Sikh Movement.")
 `,
@@ -143,14 +135,14 @@ This is the first one. [RSVP here](https://lnkd.in/gpepHJ3D).
   // ── 3. First Sikh hackathon + TruckMind ──
   {
     slug: 'first-sikh-hackathon-13hacks',
-    title: 'Inside 13Hacks, the First Sikh Hackathon — and the Startup That Won Its Venture Track',
+    title: 'Inside 13Hacks, the First Sikh Hackathon, and the Startup That Won Its Venture Track',
     seoTitle: 'The First Sikh Hackathon: 13Hacks at UC Berkeley',
     author: 'USM',
     category: 'Hackathons',
     publishedAt: PUBLISHED,
     coverImageUrl: '/photos/prog-hackathon.jpg',
     excerpt:
-      '100+ builders from 9 states, 30 mentors, three days at UC Berkeley — and TruckMind, a transportation startup that walked away with the Venture Track. Here is what happened at the first Sikh hackathon.',
+      '100+ builders from 9 states, 30 mentors, three days at UC Berkeley, and TruckMind, a transportation startup that walked away with the Venture Track. Here is what happened at the first Sikh hackathon.',
     cta: {
       heading: 'Hear about the next 13Hacks first',
       body: 'Join the list for news about future USM hackathons.',
@@ -162,7 +154,7 @@ It was the first Sikh-hosted hackathon in America. It will not be the last.
 
 ## What 13Hacks was (and wasn't)
 
-13Hacks was billed as **the Sikh Innovation Sprint**, and that framing mattered. It was open to **all majors, with no coding experience required**. Teams were built around a mix of skills — engineers, designers, business students, future lawyers — because that is what real companies look like.
+13Hacks was billed as **the Sikh Innovation Sprint**, and that framing mattered. It was open to **all majors, with no coding experience required**. Teams were built around a mix of skills: engineers, designers, business students, future lawyers, because that is what real companies look like.
 
 Over the weekend, participants moved through:
 
@@ -178,13 +170,13 @@ The judges were **Jagjot (JJ) Singh, Dilpreet Sahota, Sargun Kaur, and Navneet K
 
 The team that won the **Venture Track** was **TruckMind**, a unified transportation platform that brings dispatch, safety, compliance, and back-office automation into one system for carriers.
 
-At 13Hacks, the team showcased TruckMind's **safety compliance module**, focused on do-it-yourself **driver qualification (DQ) file management**. The goal: help trucking carriers move off spreadsheets and reactive workflows toward safety operations that are self-serve and audit-ready — without relying on outside consultants.
+At 13Hacks, the team showcased TruckMind's **safety compliance module**, focused on do-it-yourself **driver qualification (DQ) file management**. The goal: help trucking carriers move off spreadsheets and reactive workflows toward safety operations that are self-serve and audit-ready, without relying on outside consultants.
 
 In the team's own words after the event, the judges' feedback "reinforced our belief that safety compliance needs to be preventive, operator-friendly, and built for real-world use."
 
 The TruckMind team at 13Hacks: **Gurtej Sahota, Jugraj Singh, Parampreet Singh, Gurvir Virk, and Harpreet Kaur.**
 
-There is something fitting about it. Trucking is an industry where Sikh Americans have a large presence, and one many Sikh families know from the inside. A team of young Sikhs building modern software for it — and getting feedback from Sikh judges and mentors who understood both the tech and the industry — is exactly the kind of thing 13Hacks was designed to make possible.
+There is something fitting about it. Trucking is an industry where Sikh Americans have a large presence, and one many Sikh families know from the inside. A team of young Sikhs building modern software for it, and getting feedback from Sikh judges and mentors who understood both the tech and the industry, is exactly the kind of thing 13Hacks was designed to make possible.
 
 {{signup}}
 
@@ -196,7 +188,7 @@ On the final day, team **Manshaan AI** took home a **$2,000 prize**, plus award 
 
 ## First place: "be delusional"
 
-Another winning team, **DevRamp**, took first place with a lesson worth repeating. Team member Bhajneek Anand, a data science student at UCSD, wrote afterward that it was his first hackathon, and that one judge's advice stuck: **be delusional** — in your vision, and in what you want to achieve.
+Another winning team, **DevRamp**, took first place with a lesson worth repeating. Team member Bhajneek Anand, a data science student at UCSD, wrote afterward that it was his first hackathon, and that one judge's advice stuck: **be delusional**, in your vision, and in what you want to achieve.
 
 His biggest takeaway was not technical:
 
@@ -216,7 +208,7 @@ In the words of the USM team afterward: 13Hacks was proof of what is possible wh
 
 ## What's next
 
-Want to hear about the next 13Hacks? Join the list below. And if you are in the Bay Area this fall, the same energy is going professional at [SYNC, the Sikh space at SF Tech Week](/news/sync-sikh-sf-tech-week).
+Want to hear about the next 13Hacks? Join the list below. The same energy went professional at [SYNC, the Sikh space at SF Tech Week](/news/sync-sikh-sf-tech-week).
 `,
   },
 
@@ -236,7 +228,7 @@ Want to hear about the next 13Hacks? Join the list below. And if you are in the 
       body: 'One email a month: events near you, new programs, and stories from Sikh students across the country.',
     },
     markdown: `
-**United Sikh Movement (USM)** is a national nonprofit that connects and supports Sikh college students across the United States. With **43 SSAs**, it is the **largest Sikh student network in America** — and the second largest in the world.
+**United Sikh Movement (USM)** is a national nonprofit that connects and supports Sikh college students across the United States. With **43 SSAs**, it is the **largest Sikh student network in America**, and the second largest in the world.
 
 If you have been to a Sikh Student Association event, a Gurmat camp, a Sikh hackathon, or a Sikh student conference in the last few years, there is a good chance USM was part of it.
 
@@ -246,7 +238,7 @@ It started with four students who wanted more for Sikh student life.
 
 Sikh students across California were carrying the same weight alone: excelling in class while staying true to their identity, searching for mentors who understood their journey, and building careers without compromising their values. Sikh Student Associations existed on many campuses, but each one was an island.
 
-So a handful of students decided the islands should be a network. What began as Southern California chapters gathering for divaans grew, chapter by chapter, into a national network — and then into something bigger.
+So a handful of students decided the islands should be a network. What began as Southern California chapters gathering for divaans grew, chapter by chapter, into a national network, and then into something bigger.
 
 ## What USM does
 
@@ -256,13 +248,13 @@ USM is built on four pillars: **Simran** (spirituality), **Seva** (service), **S
 
 ### Sikhi development
 
-- **[Camp Kudrat](/news/camp-kudrat-recap)**, an annual Sikhi retreat in nature — nitnem, kirtan, workshops, and sangat, with phones put away.
+- **[Camp Kudrat](/news/camp-kudrat-recap)**, an annual Sikhi retreat in nature: nitnem, kirtan, workshops, and sangat, with phones put away.
 - **The Gurmat Sangeet Initiative**, including a 10-week course that became an official UC Davis offering, with **250+ attendees in Fall 2025**.
 - **The [Salok Mahala 9 series](/news/salok-mahala-9-meaning)**, where youth facilitators trained with Sikh Dharmsal lead workshops on Guru Tegh Bahadur Ji's teachings.
 
 ### Professional development
 
-- **[13Hacks](/news/first-sikh-hackathon-13hacks)**, the first Sikh hackathon in America — 100+ attendees, 9 states, 30 mentors.
+- **[13Hacks](/news/first-sikh-hackathon-13hacks)**, the first Sikh hackathon in America: 100+ attendees, 9 states, 30 mentors.
 - **[Free LSAT mentoring and prep](/news/free-lsat-mentoring)** from Sikhs who scored in the 97th percentile and above, with the Sikh Legal Society.
 - **[SYNC](/news/sync-sikh-sf-tech-week)**, the Sikh space at SF Tech Week.
 
@@ -270,7 +262,7 @@ USM is built on four pillars: **Simran** (spirituality), **Seva** (service), **S
 
 ### The SSA network
 
-- **Conferences** that put every chapter in one room — [including the 13th annual conference at USC](/news/west-coast-sikh-conference-2026).
+- **Conferences** that put every chapter in one room, [including the 13th annual conference at USC](/news/west-coast-sikh-conference-2026).
 - **Leadership retreats** for SSA board members: 65+ participants from 18 SSAs this year, and 95% said they felt more confident leading their chapter afterward.
 - **A national network** of 120+ board members who share playbooks in real time.
 - **Advocacy.** After the hate crime at SJSU, USM mobilized West Coast schools toward Sikh awareness trainings with UC and CSU administrators and university police.
@@ -281,7 +273,7 @@ USM is built on four pillars: **Simran** (spirituality), **Seva** (service), **S
 
 ## Who runs USM?
 
-USM is **100% volunteer-led** — regional teams across the West Coast, Midwest, and East Coast, plus student sevadaars on 40 campuses. Most of them were students in an SSA not long ago. Because no one is paid, every donated dollar goes straight to students. USM is a registered 501(c)(3).
+USM is **100% volunteer-led**, with regional teams across the West Coast, Midwest, and East Coast, plus student sevadaars on 40 campuses. Most of them were students in an SSA not long ago. Because no one is paid, every donated dollar goes straight to students. USM is a registered 501(c)(3).
 
 ## How to get involved
 
@@ -323,7 +315,7 @@ United Sikh Movement offers **free LSAT mentoring and prep**, led by Sikhs who s
 - **Mentors who have done it.** Your mentors scored in the 97th percentile or higher. They know what the test rewards and where people lose points.
 - **It is free.** No course fee, no upsell.
 - **People who get where you are coming from.** Mentors are Sikhs who have navigated the same questions you are: how to explain this path to family, how to find your place in a field with few Sikhs, and how to keep your identity front and center while doing it.
-- **A path forward.** Through the Sikh Legal Society — a collective of Sikh students and young professionals in law — you can connect with attorneys, peers in law school, and resources for the application process.
+- **A path forward.** Through the Sikh Legal Society, a collective of Sikh students and young professionals in law, you can connect with attorneys, peers in law school, and resources for the application process.
 
 ## Who it is for
 
@@ -349,7 +341,7 @@ Always check the official test format and dates on [LSAC](https://www.lsac.org/)
 
 ## Why USM runs this
 
-USM's academic pillar exists because **chasing excellence is its own kind of seva**. Sikh students should be able to pursue law, medicine, and beyond without leaving their community or their identity at the door — and without paying thousands just to get started.
+USM's academic pillar exists because **chasing excellence is its own kind of seva**. Sikh students should be able to pursue law, medicine, and beyond without leaving their community or their identity at the door, and without paying thousands just to get started.
 
 Next up: **MCAT and DAT prep**, built the same way. Join the list below to hear when they launch.
 
@@ -383,7 +375,7 @@ The short answer is no. You do not have to choose between your dastar, your kes,
 
 ## What the law says
 
-In the United States, **Title VII of the Civil Rights Act of 1964** prohibits employers with 15 or more employees from discriminating based on religion, and requires them to **reasonably accommodate** religious practices — including religious dress and grooming like a turban or unshorn hair — unless doing so would cause "undue hardship."
+In the United States, **Title VII of the Civil Rights Act of 1964** prohibits employers with 15 or more employees from discriminating based on religion, and requires them to **reasonably accommodate** religious practices, including religious dress and grooming like a turban or unshorn hair, unless doing so would cause "undue hardship."
 
 Two things are worth knowing:
 
@@ -414,7 +406,7 @@ Many states add their own protections on top of federal law.
 ## A few things to keep in mind
 
 1. **Your identity is a strength in the room.** People remember you. Make sure they remember your work too.
-2. **Find the Sikhs already at the company.** Many large employers have Sikh employees or South Asian resource groups. Reach out — most are happy to help.
+2. **Find the Sikhs already at the company.** Many large employers have Sikh employees or South Asian resource groups. Reach out. Most are happy to help.
 3. **You are not the first.** Sikhs serve in courtrooms, operating rooms, the military, and C-suites wearing their dastars. The path exists because people walked it.
 
 That is why USM builds spaces like [SYNC](/news/sync-sikh-sf-tech-week) and [13Hacks](/news/first-sikh-hackathon-13hacks): so you meet those professionals before your interview, not after.
@@ -440,7 +432,7 @@ You can also file a charge with the [EEOC](https://www.eeoc.gov/). There are tim
     publishedAt: PUBLISHED,
     coverImageUrl: '/photos/prog-hackathon.jpg',
     excerpt:
-      "Non-CS major? You can still win. A practical guide to picking a role, finding a team, and pitching — with lessons from 13Hacks, where a first-place team credited the pitch, not the code.",
+      "Non-CS major? You can still win. A practical guide to picking a role, finding a team, and pitching, with lessons from 13Hacks, where a first-place team credited the pitch, not the code.",
     cta: {
       heading: 'Want to hear about the next 13Hacks?',
       body: 'Join the list for news about future USM hackathons.',
@@ -448,7 +440,7 @@ You can also file a charge with the [EEOC](https://www.eeoc.gov/). There are tim
     markdown: `
 Most students who never go to a hackathon skip it for the same reason: *"I'm not technical enough."*
 
-Here is the truth from [13Hacks, the first Sikh hackathon](/news/first-sikh-hackathon-13hacks): **DevRamp**, one of the first-place teams, said conviction and clarity won the judges over — not the code. One of its members wrote afterward:
+Here is the truth from [13Hacks, the first Sikh hackathon](/news/first-sikh-hackathon-13hacks): **DevRamp**, one of the first-place teams, said conviction and clarity won the judges over, not the code. One of its members wrote afterward:
 
 > If you're not technical, stop forcing yourself to code. Work on the pitch. Focus on the design. Map out the business model. Do what you're actually good at.
 
@@ -473,7 +465,7 @@ Every strong hackathon team needs more than engineers. Pick the role that matche
 - **Pitch lead.** Writes and delivers the story. Often the single biggest factor in how judges score.
 - **Researcher.** Finds the data, the stats, and the real-world proof that the problem is worth solving.
 
-At 13Hacks, the **Venture Track** winner, TruckMind, won by showing a deep understanding of a real industry problem — trucking safety compliance — and a clear plan to solve it.
+At 13Hacks, the **Venture Track** winner, TruckMind, won by showing a deep understanding of a real industry problem (trucking safety compliance) and a clear plan to solve it.
 
 {{signup}}
 
@@ -498,7 +490,7 @@ Judges usually have a few minutes per team. A simple structure works:
 1. **The problem**, in one sentence, with a real example.
 2. **Who has it**, and how big the group is.
 3. **Your solution**, shown in a live or clickable demo.
-4. **Why you** — what your team understands that others do not.
+4. **Why you**: what your team understands that others do not.
 5. **What's next** if you kept building.
 
 Know your market, your competitors, and your customer cold. That is what DevRamp said made the difference at 13Hacks.
@@ -531,7 +523,7 @@ Want to hear about the next 13Hacks? Join the list below.
       body: 'Workshops led by trained youth facilitators. Join the list to hear when the next series opens.',
     },
     markdown: `
-Near the very end of Sri Guru Granth Sahib Ji are the **Saloks of the Ninth Guru, Guru Tegh Bahadur Ji** — commonly called **Salok Mahala 9**. Many Sikhs know them from the Bhog of a Sehaj or Akhand Paath, when they are read just before Mundavani.
+Near the very end of Sri Guru Granth Sahib Ji are the **Saloks of the Ninth Guru, Guru Tegh Bahadur Ji**, commonly called **Salok Mahala 9**. Many Sikhs know them from the Bhog of a Sehaj or Akhand Paath, when they are read just before Mundavani.
 
 They are short. They are also some of the most direct words in Gurbani about the things people in their late teens and twenties wrestle with most: **fear, attachment, what lasts, and where to find strength.**
 
@@ -539,7 +531,7 @@ This is an introduction, not a translation or a replacement for sitting with the
 
 ## Who was Guru Tegh Bahadur Ji?
 
-Guru Tegh Bahadur Ji was the ninth Sikh Guru. He is remembered as **Hind di Chadar**, the shield of India, for giving his life in **Delhi in 1675** to defend the freedom of others to practice their faith — people whose religion was not his own. Gurdwara Sis Ganj Sahib in Chandni Chowk marks the place of his shaheedi. The Sikh world marked the **350th anniversary** of his martyrdom in 2025.
+Guru Tegh Bahadur Ji was the ninth Sikh Guru. He is remembered as **Hind di Chadar**, the shield of India, for giving his life in **Delhi in 1675** to defend the freedom of others to practice their faith, people whose religion was not his own. Gurdwara Sis Ganj Sahib in Chandni Chowk marks the place of his shaheedi. The Sikh world marked the **350th anniversary** of his martyrdom in 2025.
 
 His Bani appears in Guru Granth Sahib Ji across several raags, and his saloks are gathered near the end of the Guru Granth Sahib.
 
@@ -547,7 +539,7 @@ His Bani appears in Guru Granth Sahib Ji across several raags, and his saloks ar
 
 ### Everything you are attached to is temporary
 
-Again and again, the saloks point out that the body, wealth, status, and even relationships do not last forever — and that clinging to them as if they will is the root of a lot of suffering. That is not a call to stop caring. It is an invitation to hold things with open hands, and to anchor yourself in what does not change: Naam.
+Again and again, the saloks point out that the body, wealth, status, and even relationships do not last forever, and that clinging to them as if they will is the root of a lot of suffering. That is not a call to stop caring. It is an invitation to hold things with open hands, and to anchor yourself in what does not change: Naam.
 
 ### Fearlessness, both ways
 
@@ -563,7 +555,7 @@ The saloks carry an urgency: life passes quickly, so do not wait for "later" to 
 
 ### Strength comes from the Guru
 
-Some of the final saloks speak of feeling that one's strength is gone and seeking refuge — and of strength returning through the Guru's support. Many people find comfort in these lines during the hardest seasons of their lives.
+Some of the final saloks speak of feeling that one's strength is gone and seeking refuge, and of strength returning through the Guru's support. Many people find comfort in these lines during the hardest seasons of their lives.
 
 ## Why learn it from people your age?
 
@@ -611,11 +603,11 @@ The single biggest thing you can do is find other Sikhs early, before the semest
 - **Look for your campus SSA.** Most larger campuses have a Sikh Student Association. [Find the SSA on your campus](/ssas) on USM's map of 43 SSAs.
 - **No SSA? Start one.** It takes fewer people than you think. [USM will help you start an SSA](/start-an-ssa), with a coordinator and playbooks from chapters that have done it.
 - **Find the nearest gurdwara.** Even going once a month for langar and sangat makes a difference.
-- **Go to one bigger event.** Conferences and retreats connect you with Sikhs from other campuses. The [13th annual USM conference is at USC, November 6–8](/news/west-coast-sikh-conference-2026).
+- **Go to one bigger event.** Conferences and retreats connect you with Sikhs from other campuses. Read the [13th annual USM conference recap from USC, November 6–8](/news/west-coast-sikh-conference-2026).
 
 ## Answering questions about your identity
 
-You will get questions — about your dastar, your kara, your name, why you do not cut your hair. Most come from curiosity, not hostility.
+You will get questions about your dastar, your kara, your name, why you do not cut your hair. Most come from curiosity, not hostility.
 
 - **Have a one-sentence answer ready.** "It's part of my faith. Sikhs keep our hair uncut as a gift from God, and the turban keeps it covered and reminds me of who I want to be." Short, confident, and yours.
 - **You do not owe anyone a lecture.** Answer as much as you want to.
@@ -642,7 +634,7 @@ Plenty of students go through a stretch where they feel disconnected, questionin
 - **Start with learning, not pressure.** USM's [Sikhi 101 guide](/guides/sikhi-101) and the youth-led [Salok Mahala 9 series](/news/salok-mahala-9-meaning) are good places to begin.
 - **Stay close to sangat** even when you are not sure where you stand. Coming back is always easier when the door stayed open.
 
-At USM we have seen students start tying a dastar, start keeping kes, and take Amrit — often after a season of feeling far away.
+At USM we have seen students start tying a dastar, start keeping kes, and take Amrit, often after a season of feeling far away.
 
 ## Building your future without leaving your identity behind
 

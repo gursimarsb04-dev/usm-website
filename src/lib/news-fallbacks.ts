@@ -66,11 +66,11 @@ const seedPosts: NewsPost[] = [
     category: 'Activism & News',
     publishedAt: '2026-07-01',
     excerpt:
-      'A new home for stories from across the movement — chapter wins, career journeys, and what Sikh students are building on campus.',
+      'A new home for stories from across the movement: chapter wins, career journeys, and what Sikh students are building on campus.',
     body: [
-      'United Sikh Movement supports Sikh Student Associations across North America — connecting chapters to funding, mentorship, programming, and each other.',
+      'United Sikh Movement supports Sikh Student Associations across North America, connecting chapters to funding, mentorship, programming, and each other.',
       'This blog is where we share what is actually happening across that network: what chapters are building, where students are landing after graduation, and the work being done to make campuses better for Sikh students.',
-      'Expect posts on career development, hackathons and technical programs, guest speakers, student research, and advocacy. If your chapter has a story worth telling, reach out — we would rather publish your words than ours.',
+      'Expect posts on career development, hackathons and technical programs, guest speakers, student research, and advocacy. If your chapter has a story worth telling, reach out. We would rather publish your words than ours.',
     ],
   },
   {
@@ -80,12 +80,22 @@ const seedPosts: NewsPost[] = [
     category: 'Activism & News',
     publishedAt: '2026-05-15',
     excerpt:
-      'Across three conferences — national and two regional — over 300 students and 23 speakers gathered to put every chapter in one room.',
-    body: [
-      'This year USM ran three Inter-SSA Conferences: one national gathering in California and two regional events across the Midwest and East Coast.',
-      'Together they drew more than 300 attendees nationwide — 110 on the West Coast, 110 on the East Coast, and 80 across the Midwest — with 23 speakers sharing what they have learned in their careers, their communities, and their Sikhi.',
-      'The point of putting every chapter in one room is simple: SSAs are stronger when they are not islands. Boards traded ideas, students found sangat beyond their own campus, and chapters left with relationships that outlast a single event.',
-    ],
+      'Across three conferences, national and two regional, over 300 students and 23 speakers gathered to put every chapter in one room.',
+    cta: {
+      heading: 'Hear about the next conference',
+      body: 'Join the USM email list to hear when the next conference or retreat opens. About once a month, no spam.',
+    },
+    markdown: `
+This year USM ran three Inter-SSA Conferences: one national gathering in California and two regional events across the Midwest and East Coast.
+
+Together they drew more than 300 attendees nationwide: 110 on the West Coast, 110 on the East Coast, and 80 across the Midwest, with 23 speakers sharing what they have learned in their careers, their communities, and their Sikhi.
+
+{{signup}}
+
+The point of putting every chapter in one room is simple: SSAs are stronger when they are not islands. Boards traded ideas, students found sangat beyond their own campus, and chapters left with relationships that outlast a single event.
+
+Want to hear when the next conference or retreat opens? Join the list below, or [browse upcoming events](/events).
+`,
   },
   {
     slug: 'camp-kudrat-recap',
@@ -93,10 +103,10 @@ const seedPosts: NewsPost[] = [
     author: 'USM',
     publishedAt: '2026-06-20',
     excerpt:
-      'An immersive Sikhi retreat in nature — nitnem, kirtan, and sangat — and for many campers, the first time being fully Sikh among people who feel the same.',
+      'An immersive Sikhi retreat in nature: nitnem, kirtan, and sangat, and for many campers, the first time being fully Sikh among people who feel the same.',
     body: [
       'Camp Kudrat is an annual immersive Sikhi retreat in nature. Campers disconnect from daily life and reconnect with Gurmat through nitnem, kirtan, workshops, and sangat.',
-      'For many students it is the first time being fully Sikh in a room full of people who feel the same way — a kind of belonging that is hard to find on a busy campus.',
+      'For many students it is the first time being fully Sikh in a room full of people who feel the same way, a kind of belonging that is hard to find on a busy campus.',
       'One camper shared that after Camp Kudrat they began doing Kirtan Sohila before sleeping and were able to let go of their anxiety medication; when their parents saw the change, they too started walking the Sikh path. Stories like that are why the camp exists.',
     ],
   },

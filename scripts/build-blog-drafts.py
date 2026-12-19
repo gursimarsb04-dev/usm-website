@@ -167,7 +167,7 @@ def main():
                 flagged_lines.append({'line': n, 'kind': 'review' if m.group(1).startswith('NEEDS') else 'verify', 'text': line.strip()})
                 break
         kinds = [x['kind'] for x in flagged_lines]
-        posts.append({
+        post = {
             'slug': slug,
             'sourceFile': os.path.basename(f),
             'title': title,
@@ -185,7 +185,12 @@ def main():
             'sources': [l.strip().lstrip('-').strip() for l in special['Sources'] if l.strip()],
             'internalLinks': links,
             'flagCounts': {'review': kinds.count('review'), 'verify': kinds.count('verify')},
-        })
+        }
+        cta_heading = meta.get('cta_heading')
+        cta_body = meta.get('cta_body')
+        if cta_heading and cta_body:
+            post['cta'] = {'heading': cta_heading, 'body': cta_body}
+        posts.append(post)
         report.append((slug, os.path.basename(f), flagged_lines, unresolved))
 
     with open(OUT, 'w', encoding='utf-8') as out:

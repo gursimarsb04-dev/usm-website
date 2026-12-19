@@ -4,6 +4,8 @@ seo_title: "How to Start a Sikh Student Association on Campus"
 meta_description: "Step-by-step guide to starting a Sikh Student Association at your college: finding members, registering, first events, and support from USM."
 target_keywords: ["how to start a sikh student association", "start a sikh club in college", "sikh student association", "SSA college", "sikh club ideas"]
 cluster: Sikh student organizing (hub)
+cta_heading: "Starting an SSA? We can help"
+cta_body: "Get SSA starter resources, funding tips, and updates on conferences and retreats for chapter leaders. About once a month, no spam."
 ---
 
 # How to Start a Sikh Student Association on Campus
@@ -57,6 +59,8 @@ Keep the purpose statement broad enough that future boards can grow into it.
 ## Step 4: Recruit an advisor
 
 Look for a professor or staff member who is Sikh, has worked with cultural or faith groups, or simply cares about students. Send a short, respectful email explaining what you are starting and what you would need from them (usually signing forms and attending a meeting or two per term). Many advisors say yes because nobody has asked them before.
+
+{{signup}}
 
 ## Step 5: Pick roles that match the work
 
