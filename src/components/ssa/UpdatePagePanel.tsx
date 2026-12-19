@@ -45,7 +45,7 @@ export default function UpdatePagePanel({ slug }: { slug: string }) {
 
   return (
     <section aria-labelledby="update-page-heading" className="rounded-2xl border-2 border-gold bg-white p-6">
-      <p className="font-display text-[11px] uppercase tracking-widest text-gold-deep">Chapter leaders only</p>
+      <p className="font-display text-[11px] uppercase tracking-widest text-brand">Chapter leaders only</p>
       <h2 id="update-page-heading" className="mt-1 font-display text-xl font-bold text-teal">Update this page</h2>
       <p className="mt-2 text-sm text-teal-ink/70">Describe what you want changed in plain language. For example: &ldquo;Add Simran as our new treasurer&rdquo; or &ldquo;We now meet Thursdays at 7.&rdquo;</p>
       <form onSubmit={send} className="mt-4 space-y-3">

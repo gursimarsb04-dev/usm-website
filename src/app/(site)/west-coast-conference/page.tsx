@@ -34,7 +34,7 @@ export default function WestCoastConferencePage() {
     <div className="mx-auto max-w-3xl px-5 py-16">
       {catalogEventSchema(event) && <JsonLd data={catalogEventSchema(event)!} />}
       <FadeUp>
-        <p className="text-gold-deep font-display tracking-widest uppercase text-xs">
+        <p className="text-brand font-display tracking-widest uppercase text-xs">
           United Sikh Movement Presents
         </p>
         <h1 className="font-display text-5xl font-bold text-teal mt-2">West Coast Conference</h1>

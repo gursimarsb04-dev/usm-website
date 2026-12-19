@@ -50,7 +50,7 @@ export default function Contact() {
               <Link href={r.href}
                 target={r.external ? '_blank' : undefined}
                 rel={r.external ? 'noopener noreferrer' : undefined}
-                className="mt-4 font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-gold-deep">
+                className="mt-4 font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-brand">
                 {r.cta} →
               </Link>
             </FadeUp>

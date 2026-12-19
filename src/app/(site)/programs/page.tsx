@@ -37,7 +37,7 @@ export default async function Programs() {
         if (!items.length) return null;
         return (
           <FadeUp key={pillar} className="mt-14">
-            <h2 className="font-display text-xs uppercase tracking-[0.25em] text-gold-deep mb-5">{pillar}</h2>
+            <h2 className="font-display text-xs uppercase tracking-[0.25em] text-brand mb-5">{pillar}</h2>
             <div className="grid gap-5 md:grid-cols-2">
               {items.map((p) => (
                 <Card key={p.slug} href={`/programs/${p.slug}`} padded={false}>

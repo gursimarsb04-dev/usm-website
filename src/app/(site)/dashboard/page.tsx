@@ -117,7 +117,7 @@ export default async function DashboardOverview() {
                     return (
                       <li key={g.id} className="flex items-center justify-between gap-3 py-2.5">
                         <Link href={`/dashboard/grants/${g.id}`} className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-teal hover:text-gold-deep">{grantTitle(g)}</p>
+                          <p className="truncate text-sm font-semibold text-teal hover:text-brand">{grantTitle(g)}</p>
                           <p className="text-xs text-teal-ink/60">{g.funder} · {fmtMoney(g.amount)}</p>
                         </Link>
                         <div className="shrink-0 text-right">

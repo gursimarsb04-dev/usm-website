@@ -53,7 +53,7 @@ export function Eyebrow({
   return (
     <p
       className={`font-display tracking-widest uppercase text-xs flex items-center gap-2 ${
-        inverse ? 'text-gold' : 'text-gold-deep'
+        inverse ? 'text-gold' : 'text-brand'
       } ${className}`}
     >
       <span className="inline-block w-2 h-2 rotate-45 bg-gold" aria-hidden />

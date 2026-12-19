@@ -89,14 +89,6 @@ export default async function Home() {
         {/* Teal gradient overlay keeps the headline readable over the photo */}
         <div className="absolute inset-0 bg-gradient-to-r from-teal-ink/95 via-teal-ink/75 to-teal/40" />
         {/* Signature texture, barely there */}
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 2 L26 14 L14 26 L2 14 Z' fill='none' stroke='%23F5D78C' stroke-width='1'/%3E%3C/svg%3E\")",
-          }}
-        />
         <div className="relative mx-auto max-w-wrap px-5 py-24">
           <FadeUp variant="left" delay={0}>
             <p className="text-gold font-display tracking-widest uppercase text-sm mb-5 flex items-center gap-2">
@@ -177,7 +169,7 @@ export default async function Home() {
               <p className="mt-5 text-lg text-teal-ink/80 leading-relaxed max-w-md">{p.body}</p>
               <Link
                 href={p.href}
-                className="inline-block mt-6 font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-gold-deep"
+                className="inline-block mt-6 font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-brand"
               >
                 Explore →
               </Link>
@@ -243,7 +235,7 @@ export default async function Home() {
               href="https://dvnetwork.org/projects/khudrang-roots"
               target="_blank"
               rel="noreferrer"
-              className="inline-block mt-6 font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-gold-deep"
+              className="inline-block mt-6 font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-brand"
             >
               Support the mission →
             </a>
@@ -290,14 +282,6 @@ export default async function Home() {
           Kept as a raw <section> rather than <Section>: the texture layer is
           full-bleed, and Section's inner max-w-wrap container would clip it. */}
       <section className="py-24 bg-teal text-white text-center relative overflow-hidden">
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.05]"
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 2 L26 14 L14 26 L2 14 Z' fill='none' stroke='%23F5D78C' stroke-width='1'/%3E%3C/svg%3E\")",
-          }}
-        />
         <FadeUp className="relative mx-auto max-w-2xl px-5">
           <SectionHeading size="lg" inverse>Join the movement.</SectionHeading>
           <p className="mt-4 text-white/75">

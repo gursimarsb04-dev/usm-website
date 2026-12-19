@@ -22,14 +22,6 @@ export default function About() {
   return (
     <>
       <section className="bg-teal text-white py-24 relative overflow-hidden">
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 2 L26 14 L14 26 L2 14 Z' fill='none' stroke='%23F5D78C' stroke-width='1'/%3E%3C/svg%3E\")",
-          }}
-        />
         <FadeUp className="relative mx-auto max-w-3xl px-5">
           <p className="text-gold font-display tracking-widest uppercase text-xs">Our story</p>
           <h1 className="font-display text-5xl font-bold mt-3 leading-tight">
@@ -68,7 +60,7 @@ export default function About() {
         </FadeUp>
 
         <FadeUp className="pt-10">
-          <p className="text-gold-deep font-display tracking-widest uppercase text-xs mb-3 flex items-center gap-2">
+          <p className="text-brand font-display tracking-widest uppercase text-xs mb-3 flex items-center gap-2">
             <span className="inline-block w-2 h-2 rotate-45 bg-gold" aria-hidden />
             The four pillars
           </p>

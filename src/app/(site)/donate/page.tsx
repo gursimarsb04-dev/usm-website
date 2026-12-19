@@ -26,7 +26,7 @@ export default async function Donate() {
   return (
     <div className="mx-auto max-w-2xl px-5 py-20">
       <FadeUp className="text-center">
-        <p className="text-gold-deep font-display tracking-widest uppercase text-xs">Dasvandh, in action</p>
+        <p className="text-brand font-display tracking-widest uppercase text-xs">Dasvandh, in action</p>
         <h1 className="font-display text-5xl font-bold text-teal mt-3">
           Give the gift of sangat.
         </h1>

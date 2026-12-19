@@ -63,13 +63,13 @@ export default function Sikhi101() {
         {/* On-page nav — helps users and gives search engines section context. */}
         <FadeUp>
           <nav aria-label="On this page" className="rounded-2xl bg-mist p-6">
-            <p className="text-[10px] uppercase tracking-widest text-gold-deep font-semibold">
+            <p className="text-[10px] uppercase tracking-widest text-brand font-semibold">
               On this page
             </p>
             <ul className="mt-3 space-y-1.5">
               {sikhi101Sections.map((s) => (
                 <li key={s.id}>
-                  <a href={`#${s.id}`} className="text-teal hover:text-gold-deep underline underline-offset-4 text-sm">
+                  <a href={`#${s.id}`} className="text-teal hover:text-brand underline underline-offset-4 text-sm">
                     {s.heading}
                   </a>
                 </li>

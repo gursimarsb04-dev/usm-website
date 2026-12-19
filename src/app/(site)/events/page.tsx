@@ -61,7 +61,7 @@ export default async function Events() {
             {activeEvents.map((e) => (
               <Card key={e.slug} className="flex flex-col">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs uppercase tracking-widest text-gold-deep font-semibold">USM National</span>
+                  <span className="text-xs uppercase tracking-widest text-brand font-semibold">USM National</span>
                   <span className="rounded-full bg-mist px-3 py-1 text-xs font-semibold text-teal">
                     {formatPrice(e.priceCents, e.currency)}
                   </span>
@@ -93,7 +93,7 @@ export default async function Events() {
         <FadeUp className="mt-16 text-center">
           <Link
             href="/events/archive"
-            className="font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-gold-deep"
+            className="font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-brand"
           >
             Browse past USM events →
           </Link>

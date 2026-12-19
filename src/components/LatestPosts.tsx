@@ -16,7 +16,7 @@ export default async function LatestPosts({ count = 3 }: { count?: number }) {
     <FadeUp>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <SectionHeading>From the blog</SectionHeading>
-        <Link href="/news" className="text-sm font-semibold text-teal underline decoration-gold decoration-2 underline-offset-4 hover:text-gold-deep">
+        <Link href="/news" className="text-sm font-semibold text-teal underline decoration-gold decoration-2 underline-offset-4 hover:text-brand">
           All posts →
         </Link>
       </div>

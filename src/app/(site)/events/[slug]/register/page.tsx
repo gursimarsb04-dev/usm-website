@@ -37,7 +37,7 @@ export default function RegisterPage({
       {catalogEventSchema(event) && <JsonLd data={catalogEventSchema(event)!} />}
       <FadeUp>
         <Link href="/events" className="text-sm text-teal-soft hover:text-teal">← All events</Link>
-        <p className="mt-4 text-gold-deep font-display tracking-widest uppercase text-xs">Register</p>
+        <p className="mt-4 text-brand font-display tracking-widest uppercase text-xs">Register</p>
         <h1 className="font-display text-4xl font-bold text-teal mt-2">{event.title}</h1>
         <p className="mt-2 text-teal-soft">{event.date}</p>
         <p className="mt-4 text-teal-ink/80 leading-relaxed">{event.blurb}</p>

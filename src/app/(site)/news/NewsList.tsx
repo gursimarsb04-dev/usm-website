@@ -48,7 +48,7 @@ export default function NewsList({ posts }: { posts: any[] }) {
             <div className="flex flex-1 flex-col p-5 md:p-6">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {p.category && (
-                  <span className="text-[10px] font-semibold uppercase tracking-widest text-gold-deep">
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-brand">
                     {p.category}
                   </span>
                 )}

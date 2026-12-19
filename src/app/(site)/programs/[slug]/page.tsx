@@ -43,7 +43,7 @@ export default async function ProgramPage({ params }: { params: { slug: string }
   return (
     <div className="mx-auto max-w-3xl px-5 py-16">
       <FadeUp>
-        <p className="text-gold-deep font-display tracking-widest uppercase text-xs">{p.pillar}</p>
+        <p className="text-brand font-display tracking-widest uppercase text-xs">{p.pillar}</p>
         <h1 className="font-display text-5xl font-bold text-teal mt-2">{p.title}</h1>
         {p.tagline && <p className="mt-2 text-xl text-teal-soft">{p.tagline}</p>}
         {p.coverImage ? (

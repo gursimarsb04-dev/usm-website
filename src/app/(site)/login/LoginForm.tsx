@@ -102,7 +102,7 @@ export default function LoginForm({ next }: { next?: string }) {
             setMode('code');
             setAwaitingCode(false);
           }}
-          className="mt-5 text-sm font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-gold-deep"
+          className="mt-5 text-sm font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-brand"
         >
           Prefer a 6-digit code instead?
         </button>

@@ -31,7 +31,7 @@ export default function AdminLogin() {
   return (
     <div className="min-h-screen grid place-items-center px-5">
       <div className="w-full max-w-sm rounded-3xl bg-white border border-teal/10 p-8 shadow-sm">
-        <p className="text-xs uppercase tracking-widest text-gold-deep font-semibold">USM Admin</p>
+        <p className="text-xs uppercase tracking-widest text-brand font-semibold">USM Admin</p>
         <h1 className="font-display text-2xl font-bold text-teal mt-1">Admin Panel</h1>
         <p className="text-sm text-teal-soft mt-1">United Sikh Movement internal access only.</p>
         <form onSubmit={handleSubmit} className="mt-6 grid gap-3">
