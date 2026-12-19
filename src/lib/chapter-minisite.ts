@@ -40,7 +40,7 @@ export type ChapterMinisiteContent = {
   /** Photos shown on the page (local /public paths or verified URLs). */
   photos?: { src: string; alt: string; caption?: string }[];
   /** Full albums to link out to. */
-  albums?: { title: string; count?: number; href: string }[];
+  albums?: { title: string; count?: number; href: string; /** The album's own cover image, as set on Flickr. */ cover?: string }[];
   /** Cover image for the hero, used when the leader has not set cover_photo_url. */
   coverImage?: string;
   /** Recurring gathering shown in "What's next" when no meets_when is set. */

@@ -66,7 +66,11 @@ export default function MinisitePhotoWall({
               rel="noopener noreferrer"
               className="flex items-center justify-between gap-4 rounded-2xl border border-sc-primary/10 px-5 py-4 transition-colors hover:border-sc-primary/30"
             >
-              <span>
+              {a.cover ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={a.cover} alt="" loading="lazy" className="h-20 w-28 shrink-0 rounded-xl object-cover" />
+              ) : null}
+              <span className="flex-1">
                 <span className="block font-display font-semibold text-sc-primary">{a.title}</span>
                 <span className="block text-sm text-stone-500">{a.count ? `${a.count} photos on Flickr` : 'Full album on Flickr'}</span>
               </span>
