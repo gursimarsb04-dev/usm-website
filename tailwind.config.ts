@@ -9,6 +9,13 @@ const config: Config = {
         gold: { DEFAULT: '#F5D78C', deep: '#E3BC5A' },
         sand: '#FBF7EF',
         mist: '#E9F1F3',
+        // Per-chapter school colors (set as RGB channels by ChapterMinisite).
+        sc: {
+          primary: 'rgb(var(--sc-primary) / <alpha-value>)',
+          secondary: 'rgb(var(--sc-secondary) / <alpha-value>)',
+          'on-primary': 'rgb(var(--sc-on-primary) / <alpha-value>)',
+          'on-secondary': 'rgb(var(--sc-on-secondary) / <alpha-value>)',
+        },
       },
       fontFamily: {
         display: ['var(--font-display)', 'sans-serif'],

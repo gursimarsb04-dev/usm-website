@@ -49,6 +49,7 @@ export const ssaFallbacks: SSA[] = [
   ssa('uop', 'UOP SSA', 'University of the Pacific', 'Stockton', 'CA', 37.9577, -121.2908, 'ssa_uop'),
 
   // ── Bay Area ──
+  ssa('deanza', 'SSA De Anza', 'De Anza College', 'Cupertino', 'CA', 37.3194, -122.0445, 'ssa_deanza'),
   ssa('csueastbay', 'SSAEB', 'CSU East Bay', 'Hayward', 'CA', 37.6688, -122.0808, 'ssa.eastbay'),
   ssa('ohlone', 'SSA Ohlone', 'Ohlone College', 'Fremont', 'CA', 37.5485, -121.9886, 'ssaohlone'),
   ssa('stanford', 'Stanford University SSA', 'Stanford University', 'Stanford', 'CA', 37.4275, -122.1697, 'stanfordsikhs'),
@@ -60,6 +61,7 @@ export const ssaFallbacks: SSA[] = [
   ssa('usf', 'SSA USFCA', 'University of San Francisco', 'San Francisco', 'CA', 37.7749, -122.4380, 'ssa.usfca'),
 
   // ── Southern California ──
+  ssa('csusm', 'CSUSM SSA', 'California State University San Marcos', 'San Marcos', 'CA', 33.1284, -117.1592, 'csusm_ssa'),
   ssa('calpolypomona', 'CPP Sikh Student Association', 'Cal Poly Pomona', 'Pomona', 'CA', 34.0551, -117.7500, 'cppssa'),
   ssa('calpolyslo', 'Cal Poly SSA', 'Cal Poly SLO', 'San Luis Obispo', 'CA', 35.2828, -120.6596, 'calpolyssa'),
   ssa('csufullerton', 'SSA CSUF', 'CSU Fullerton', 'Fullerton', 'CA', 33.8704, -117.9243, 'csufssa'),
@@ -94,6 +96,8 @@ export const ssaFallbacks: SSA[] = [
   ssa('rutgers-camden', 'The SSA at Rutgers University – Camden', 'Rutgers University – Camden', 'Camden', 'NJ', 39.9259, -75.1196, 'rucssa'),
   ssa('njit', 'NJIT SSA', 'New Jersey Institute of Technology', 'Newark', 'NJ', 40.7420, -74.1787, 'njitsikhs'),
   ssa('fordham', 'Fordham Sikhs', 'Fordham University', 'Bronx', 'NY', 40.8617, -73.8858, 'fordham_sikhs'),
+  ssa('cmu', 'CMU SSA', 'Carnegie Mellon University', 'Pittsburgh', 'PA', 40.4433, -79.9436, 'ssa.cmu'),
+  ssa('princeton', 'Sikhs of Princeton', 'Princeton University', 'Princeton', 'NJ', 40.3431, -74.6551, 'sikhsofprinceton'),
   ssa('pittsburgh', 'Pittsburgh SSA', 'Carnegie Mellon University & University of Pittsburgh', 'Pittsburgh', 'PA', 40.4406, -79.9959, 'pittsburgh_ssa'),
   ssa('columbia', 'Columbia SSA', 'Columbia University', 'New York City', 'NY', 40.8075, -73.9626, 'columbiasikhs'),
 
