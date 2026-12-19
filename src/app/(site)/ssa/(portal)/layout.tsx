@@ -20,7 +20,7 @@ export default async function PortalLayout({ children }: { children: React.React
         <div className="mx-auto max-w-wrap px-5 py-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <p className="font-display text-[11px] uppercase tracking-widest text-gold-deep">Leader dashboard</p>
+              <p className="font-display text-[11px] uppercase tracking-widest text-brand">Leader dashboard</p>
               <p className="font-display text-lg font-bold text-teal">{leader.ssa.name}</p>
             </div>
             <p className="text-xs text-teal-soft">{leader.email}</p>

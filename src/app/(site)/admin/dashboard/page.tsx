@@ -28,7 +28,7 @@ export default async function AdminDashboard() {
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-14">
-      <p className="text-xs uppercase tracking-widest text-gold-deep font-semibold">USM Admin</p>
+      <p className="text-xs uppercase tracking-widest text-brand font-semibold">USM Admin</p>
       <h1 className="font-display text-3xl font-bold text-teal mt-1">Admin Dashboard</h1>
       <p className="text-sm text-teal-soft mt-1">{userCount ?? 0} registered users across all chapters.</p>
 

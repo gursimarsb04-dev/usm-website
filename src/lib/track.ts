@@ -35,3 +35,17 @@ export function trackSignup(source: string) {
     });
   }
 }
+
+/**
+ * A native form signup other than the newsletter: "Join the network"
+ * (`join_network`) and program sign-ups (`program_signup`). One GA4 event plus
+ * the same Google Ads signup conversion as trackSignup.
+ */
+export function trackFormSignup(event: 'join_network' | 'program_signup', params: Record<string, string> = {}) {
+  track(event, params);
+  if (GOOGLE_ADS_ID && GOOGLE_ADS_SIGNUP_LABEL && typeof window !== 'undefined' && window.gtag) {
+    window.gtag('event', 'conversion', {
+      send_to: `${GOOGLE_ADS_ID}/${GOOGLE_ADS_SIGNUP_LABEL}`,
+    });
+  }
+}

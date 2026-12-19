@@ -1,13 +1,16 @@
-import FadeUp from '@/components/FadeUp';
-import Phulkari from '@/components/Phulkari';
-import Button from '@/components/Button';
+// About. Copy is unchanged from before the refresh (the four pillars are
+// mission language; edits need director review). New: a timeline that uses
+// only verified dates.
+import Link from 'next/link';
+import { buttonClass } from '@/components/Button';
+import { ArrowRight } from '@/components/icons';
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata = pageMetadata({
   path: '/about',
   title: 'About',
   description:
-    'How four students turned isolated Sikh Student Associations into United Sikh Movement, a 40-chapter network built on Simran, Seva, Sangat, and Academics.',
+    'How four students turned isolated Sikh Student Associations into United Sikh Movement, a network of 40+ SSAs built on Simran, Seva, Sangat, and Academics.',
 });
 export const revalidate = 300;
 
@@ -18,29 +21,27 @@ const fourS = [
   { s: 'Academics', body: 'Ambition rooted in identity. Mentorship, LSAT prep, hackathons, and career guidance — because chasing excellence is its own kind of seva.' },
 ];
 
+// Verified dates only (DESIGN.md source list). Add a row only with a source.
+const timeline = [
+  { when: '2014', what: 'Founded by students bringing Southern California SSAs together.' },
+  { when: '2019', what: 'Incorporated as United Sikh Movement.' },
+  { when: 'Jan 2026', what: '13Hacks, the first Sikh hackathon in America, at UC Berkeley: 91 attendees and 26 mentors.' },
+  { when: 'Today', what: '40+ SSAs in the network.' },
+];
+
 export default function About() {
   return (
     <>
-      <section className="bg-teal text-white py-24 relative overflow-hidden">
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 2 L26 14 L14 26 L2 14 Z' fill='none' stroke='%23F5D78C' stroke-width='1'/%3E%3C/svg%3E\")",
-          }}
-        />
-        <FadeUp className="relative mx-auto max-w-3xl px-5">
-          <p className="text-gold font-display tracking-widest uppercase text-xs">Our story</p>
-          <h1 className="font-display text-5xl font-bold mt-3 leading-tight">
+      <section className="bg-navy text-white">
+        <div className="mx-auto max-w-wrap px-6 pb-16 pt-12 md:pb-24 md:pt-20">
+          <h1 className="max-w-3xl font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] md:text-6xl">
             It started with four students who wanted more for SSAs.
           </h1>
-        </FadeUp>
+        </div>
       </section>
-      <Phulkari className="text-teal/15" />
 
-      <section className="mx-auto max-w-3xl px-5 py-16 space-y-6 text-lg text-teal-ink/85 leading-relaxed">
-        <FadeUp>
+      <section className="mx-auto grid max-w-wrap gap-12 px-6 py-14 md:grid-cols-[1.4fr_1fr] md:gap-16 md:py-20">
+        <div className="space-y-5 text-lg leading-relaxed text-ink">
           <p>
             Sikh students across California were carrying the same weight alone:
             excelling in class while staying true to their identity, searching
@@ -48,78 +49,90 @@ export default function About() {
             compromising their values. The Sikh Student Associations existed —
             but each one was an island.
           </p>
-          <p className="mt-5">
+          <p>
             So a handful of students decided the islands should be a network.
             What began as Southern California SSAs gathering for divaans and
             conferences became United Sikh Movement — today{' '}
-            <strong className="text-teal">43 SSAs in the
-            network</strong>, the largest Sikh student network in America and
-            the second largest in the world.
+            <strong className="text-navy">40+ SSAs in the network</strong>, the largest Sikh student network in
+            America and the second largest in the world.
           </p>
-          <p className="mt-5">
+          <p>
             What started as a local network became an ecosystem. Today USM
-            doesn't just connect SSAs — it invests in them, builds leaders
+            doesn&apos;t just connect SSAs — it invests in them, builds leaders
             within them, and surrounds Sikh youth with the mentorship,
             programming, and community they need to thrive in every arena they
             enter. From the largest Sikh hackathon in America to Gurbani
             workshops on UC campuses, USM is building something no one built
             for us.
           </p>
-        </FadeUp>
+        </div>
 
-        <FadeUp className="pt-10">
-          <p className="text-gold-deep font-display tracking-widest uppercase text-xs mb-3 flex items-center gap-2">
-            <span className="inline-block w-2 h-2 rotate-45 bg-gold" aria-hidden />
-            The four pillars
-          </p>
-          <h2 className="font-display text-3xl font-bold text-teal">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-navy">Timeline</h2>
+          <ol className="mt-4 border-t border-ink">
+            {timeline.map((t) => (
+              <li key={t.when} className="grid grid-cols-[5.5rem_1fr] gap-4 border-b border-rule py-4">
+                <span className="tabular font-display font-semibold text-brand">{t.when}</span>
+                <span className="text-ink">{t.what}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="bg-cream">
+        <div className="mx-auto max-w-wrap px-6 py-14 md:py-20">
+          <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-navy md:text-[40px]">
             Simran. Seva. Sangat. Academics.
           </h2>
-          <div className="mt-7 grid gap-4 sm:grid-cols-2">
-            {fourS.map((p) => (
-              <div key={p.s} className="rounded-2xl bg-white border border-teal/10 p-6">
-                <h3 className="font-display text-xl font-bold text-teal">{p.s}</h3>
-                <p className="mt-2 text-base text-teal-ink/75 leading-relaxed">{p.body}</p>
-              </div>
+          <div className="mt-8 grid border-t border-ink sm:grid-cols-2 lg:grid-cols-4">
+            {fourS.map((p, i) => (
+              <article key={p.s} className={`border-b border-rule-warm py-6 lg:border-b-0 lg:pr-6 ${i ? 'lg:border-l lg:pl-6' : ''}`}>
+                <h3 className="font-display text-xl font-semibold text-ink">{p.s}</h3>
+                <p className="mt-2 leading-relaxed text-muted">{p.body}</p>
+              </article>
             ))}
           </div>
-        </FadeUp>
+        </div>
+      </section>
 
-        <FadeUp className="pt-10">
-          <div className="rounded-3xl bg-teal text-white p-8">
-            <p className="text-gold font-display tracking-widest uppercase text-xs mb-3">Our mission</p>
-            <p className="font-display text-xl leading-relaxed">
-              We are here so no Sikh student has to pick between going far and
-              staying rooted. Through Gurmat-grounded leadership, mentorship
-              from Sikhs who have walked it, and programming built around what
-              students actually need, we are helping a generation carry their
-              Sikhi into every room they walk into.
-            </p>
-          </div>
-        </FadeUp>
-
-        <FadeUp className="pt-8">
-          <h2 className="font-display text-3xl font-bold text-teal">Leadership</h2>
-          <div className="mt-5 rounded-2xl bg-white border border-teal/10 p-6 flex items-center gap-5">
-            {/* TODO(interns): headshot from Flickr */}
-            <div className="w-16 h-16 rounded-full bg-mist shrink-0 grid place-items-center font-display font-bold text-teal">HK</div>
-            <div>
-              <div className="font-display font-bold text-teal-ink text-lg">Harsimran Kaur</div>
-              <div className="text-sm text-teal-soft">Executive Director</div>
-            </div>
-          </div>
-          {/* TODO(interns): full team grid — names, roles, photos, pending roster from Simar */}
-          <p className="mt-4 text-base text-teal-soft">
-            Behind her: regional teams across the West Coast, Midwest, and East
-            Coast, plus student sevadaars on 40 campuses — people who were in
-            your seat not long ago. USM is 100% volunteer-led, so every dollar
-            goes straight to students.
+      <section className="mx-auto max-w-wrap px-6 py-14 md:py-20">
+        <div className="rounded-panel bg-navy p-8 text-white md:p-12">
+          <h2 className="font-display text-lg font-semibold text-accent">Our mission</h2>
+          <p className="mt-3 max-w-3xl font-serif text-2xl font-medium italic leading-snug md:text-[32px]">
+            We are here so no Sikh student has to pick between going far and
+            staying rooted. Through Gurmat-grounded leadership, mentorship
+            from Sikhs who have walked it, and programming built around what
+            students actually need, we are helping a generation carry their
+            Sikhi into every room they walk into.
           </p>
-        </FadeUp>
+        </div>
 
-        <FadeUp className="pt-6 text-center">
-          <Button href="/ssas">Find Your Sangat</Button>
-        </FadeUp>
+        <h2 className="mt-16 font-display text-3xl font-bold tracking-[-0.02em] text-navy">Leadership</h2>
+        <div className="mt-5 flex max-w-xl items-center gap-5 border-y border-rule py-5">
+          {/* TODO(interns): headshot from Flickr */}
+          <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-brand-tint font-display font-bold text-navy" aria-hidden>
+            HK
+          </div>
+          <div>
+            <div className="font-display text-lg font-semibold text-ink">Harsimran Kaur</div>
+            <div className="text-sm text-muted">Executive Director</div>
+          </div>
+        </div>
+        {/* TODO(interns): full team grid — names, roles, photos, pending roster from Simar */}
+        <p className="mt-4 max-w-xl text-muted">
+          Behind her: regional teams across the West Coast, Midwest, and East
+          Coast, plus student sevadaars across the network — people who were in
+          your seat not long ago. USM is 100% volunteer-led.
+        </p>
+
+        <div className="mt-10 flex flex-wrap gap-3">
+          <Link href="/ssas" className={buttonClass('navy')}>
+            Find your sangat
+            <ArrowRight />
+          </Link>
+          <Link href="/join-network" className={buttonClass('outline')}>Join the network</Link>
+        </div>
       </section>
     </>
   );

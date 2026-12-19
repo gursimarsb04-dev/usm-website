@@ -35,7 +35,7 @@ export default function EmptyState({
       {actionLabel && actionHref && (
         <Link
           href={actionHref}
-          className="inline-block mt-5 text-sm font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-gold-deep"
+          className="inline-block mt-5 text-sm font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-brand"
         >
           {actionLabel}
         </Link>

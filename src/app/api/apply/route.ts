@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { sendEmail, escapeHtml } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/site';
+import { clientIp, isBot, rateLimited } from '@/lib/form-guard';
 
 // Public "Start an SSA" application. Inserts via the service role (so it doesn't
 // depend on anon RLS) and emails USM so applications don't sit unseen.
@@ -13,12 +14,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
 
-  const name = String(body.name ?? '').trim();
-  const email = String(body.email ?? '').trim();
-  const school = String(body.school ?? '').trim();
-  const city = String(body.city ?? '').trim();
-  const state = String(body.state ?? '').trim();
-  const message = String(body.message ?? '').trim();
+  // Honeypot: fake success for bots. Then a best-effort per-IP rate limit.
+  if (isBot(body)) return NextResponse.json({ ok: true });
+  if (rateLimited('apply', clientIp(req))) {
+    return NextResponse.json({ error: 'Too many requests. Try again in a minute.' }, { status: 429 });
+  }
+
+  const name = String(body.name ?? '').trim().slice(0, 120);
+  const email = String(body.email ?? '').trim().slice(0, 254);
+  const school = String(body.school ?? '').trim().slice(0, 160);
+  const city = String(body.city ?? '').trim().slice(0, 80);
+  const state = String(body.state ?? '').trim().slice(0, 40);
+  const message = String(body.message ?? '').trim().slice(0, 2000);
 
   if (!name || !school || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: 'Name, school, and a valid email are required.' }, { status: 400 });

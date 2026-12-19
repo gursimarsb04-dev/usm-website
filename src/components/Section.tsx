@@ -15,11 +15,11 @@
 type Tone = 'sand' | 'mist' | 'white' | 'teal' | 'gold';
 
 const TONES: Record<Tone, string> = {
-  sand: 'bg-sand',
-  gold: 'bg-gold',
-  mist: 'bg-mist',
+  sand: 'bg-cream',
+  gold: 'bg-accent text-navy',
+  mist: 'bg-stone',
   white: 'bg-white',
-  teal: 'bg-teal text-white',
+  teal: 'bg-navy text-white',
 };
 
 export function Section({
@@ -34,13 +34,16 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className={`${size === 'feature' ? 'py-24' : 'py-20'} ${TONES[tone]} ${className}`}>
-      <div className="mx-auto max-w-wrap px-5">{children}</div>
+    <section className={`${size === 'feature' ? 'py-16 md:py-24' : 'py-14 md:py-20'} ${TONES[tone]} ${className}`}>
+      <div className="mx-auto max-w-wrap px-6">{children}</div>
     </section>
   );
 }
 
-/** Gold eyebrow with the diamond tick — the established USM section marker. */
+/**
+ * Small label above a heading. The refresh drops uppercase kickers (DESIGN.md
+ * craft rules), so this is now a plain sentence-case label. Prefer no label.
+ */
 export function Eyebrow({
   children,
   inverse = false,
@@ -52,11 +55,8 @@ export function Eyebrow({
 }) {
   return (
     <p
-      className={`font-display tracking-widest uppercase text-xs flex items-center gap-2 ${
-        inverse ? 'text-gold' : 'text-gold-deep'
-      } ${className}`}
+      className={`font-display text-sm font-semibold ${inverse ? 'text-accent' : 'text-brand'} ${className}`}
     >
-      <span className="inline-block w-2 h-2 rotate-45 bg-gold" aria-hidden />
       {children}
     </p>
   );
@@ -80,8 +80,8 @@ export function PageHeader({
 }) {
   return (
     <div className={className}>
-      <h1 className="font-display text-4xl md:text-5xl font-bold text-teal">{title}</h1>
-      {intro && <p className="mt-3 text-lg text-teal-ink/75 max-w-xl leading-relaxed">{intro}</p>}
+      <h1 className="font-display text-4xl font-bold tracking-[-0.02em] text-navy md:text-5xl">{title}</h1>
+      {intro && <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{intro}</p>}
       {children}
     </div>
   );
@@ -101,9 +101,9 @@ export function SectionHeading({
 }) {
   return (
     <h2
-      className={`font-display font-bold ${
-        size === 'lg' ? 'text-4xl md:text-5xl' : 'text-3xl md:text-4xl'
-      } ${inverse ? 'text-white' : 'text-teal'} ${className}`}
+      className={`font-display font-bold tracking-[-0.02em] ${
+        size === 'lg' ? 'text-4xl md:text-5xl' : 'text-3xl md:text-[40px]'
+      } ${inverse ? 'text-white' : 'text-navy'} ${className}`}
     >
       {children}
     </h2>

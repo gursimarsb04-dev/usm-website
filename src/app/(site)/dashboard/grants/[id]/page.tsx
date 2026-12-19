@@ -23,7 +23,7 @@ const isUuid = (s: string) => /^[0-9a-f-]{32,36}$/i.test(s);
 function ExternalLink({ href, label }: { href: string | null; label: string }) {
   if (!href) return <>—</>;
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-teal underline decoration-gold decoration-2 underline-offset-4 hover:text-gold-deep">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-teal underline decoration-gold decoration-2 underline-offset-4 hover:text-brand">
       {label}
     </a>
   );
@@ -78,7 +78,7 @@ export default async function GrantDetailPage({ params }: { params: { id: string
 
   return (
     <>
-      <Link href="/dashboard/grants" className="text-xs font-semibold text-teal-soft hover:text-gold-deep">
+      <Link href="/dashboard/grants" className="text-xs font-semibold text-teal-soft hover:text-brand">
         ← All grants
       </Link>
       <div className="mt-3" />

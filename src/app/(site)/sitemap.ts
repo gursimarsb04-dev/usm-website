@@ -9,7 +9,7 @@ import { getAllChapters } from '@/lib/chapters';
 export const revalidate = 3600;
 
 const STATIC_ROUTES = [
-  '', '/about', '/programs', '/ssas', '/start-an-ssa', '/events', '/west-coast-conference',
+  '', '/about', '/programs', '/ssas', '/start-an-ssa', '/join-network', '/events', '/west-coast-conference',
   '/retreat', '/news', '/resources', '/opportunities', '/impact',
   '/gallery', '/partners', '/donate', '/contact',
 ];

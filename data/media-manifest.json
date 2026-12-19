@@ -1,0 +1,381 @@
+{
+  "_about": "USM media manifest. Maps verified Flickr photos to specific events and programs. Source: Notion 'USM Photo Library' (Albums + Photos databases) and Flickr account 145059704@N07. RULES: (1) The site renders a photo only when vetted is true. (2) A person sets vetted to true after looking at the photo and writing alt_text that describes what is in the frame; alt_text_draft is only an event caption. (3) Use only albums whose Notion Currency is Current. (4) No photos of minors without consent, and none that identify a private individual in a sensitive context. Every candidate below starts as vetted: false.",
+  "flickr_account": "https://www.flickr.com/photos/145059704@N07/",
+  "image_url_pattern": "https://live.staticflickr.com/65535/{id}_{secret}_{size}.jpg  (size: w=400, b=1024, h=1600)",
+  "events": [
+    {
+      "event_tag": "13hacks-2026",
+      "program_tag": "13hacks",
+      "event": "13Hacks 2026",
+      "date": "2026-01-23/2026-01-25",
+      "location": "UC Berkeley",
+      "album": "https://www.flickr.com/photos/145059704@N07/albums/72177720332723766",
+      "album_currency": "Current",
+      "status": "good",
+      "use_for": [
+        "13Hacks 2027 spotlight/RSVP",
+        "Programs: Professional Development",
+        "Homepage scrapbook"
+      ],
+      "candidates": [
+        {
+          "id": "55167599647",
+          "secret": "8e4dee6a41",
+          "title": "13hacks-MVPFILMS-108",
+          "taken": "2026-01-24",
+          "alt_text_draft": "Students at 13Hacks 2026 at UC Berkeley",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55167598177",
+          "secret": "346e3c221e",
+          "title": "13hacks-MVPFILMS-204",
+          "taken": "2026-01-25",
+          "alt_text_draft": "Students at 13Hacks 2026 at UC Berkeley",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55168500636",
+          "secret": "491636c50c",
+          "title": "13hacks-MVPFILMS-215",
+          "taken": "2026-01-25",
+          "alt_text_draft": "Students at 13Hacks 2026 at UC Berkeley",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55167598682",
+          "secret": "f52a347d1e",
+          "title": "13hacks-MVPFILMS-322",
+          "taken": "2026-01-25",
+          "alt_text_draft": "Students at 13Hacks 2026 at UC Berkeley",
+          "vetted": false,
+          "alt_text": null
+        }
+      ]
+    },
+    {
+      "event_tag": "silc-2026",
+      "program_tag": "conferences",
+      "event": "Sikh Ivy League Conference 2026",
+      "date": "2026-04-10/2026-04-11",
+      "location": "NY (per Notion Events: 'Inter Ivy Conference 2026', April 2026, NY)",
+      "album": "https://www.flickr.com/photos/145059704@N07/albums/72177720333140954",
+      "album_currency": "Current",
+      "status": "good",
+      "use_for": [
+        "SILC 2027 spotlight",
+        "East Coast map region",
+        "Programs: Conferences"
+      ],
+      "candidates": [
+        {
+          "id": "55210493614",
+          "secret": "75c75e723c",
+          "title": "4C0A5932",
+          "taken": "2026-04-10",
+          "alt_text_draft": "Attendees at the 2026 Sikh Ivy League Conference",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55210254551",
+          "secret": "130e4d979b",
+          "title": "4C0A5968",
+          "taken": "2026-04-10",
+          "alt_text_draft": "Attendees at the 2026 Sikh Ivy League Conference",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55209350067",
+          "secret": "fa95f6a68a",
+          "title": "R6M34423",
+          "taken": "2026-04-11",
+          "alt_text_draft": "Attendees at the 2026 Sikh Ivy League Conference",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55210254241",
+          "secret": "aea24fa5d6",
+          "title": "R6M34483",
+          "taken": "2026-04-11",
+          "alt_text_draft": "Attendees at the 2026 Sikh Ivy League Conference",
+          "vetted": false,
+          "alt_text": null
+        }
+      ]
+    },
+    {
+      "event_tag": "leadership-retreat-2025",
+      "program_tag": "leadership-retreat",
+      "event": "Leadership Retreat (album 'Leadership Retreat 25')",
+      "date": "UNCONFIRMED: no 'date taken' on any photo. Album named '25', Notion tagged it 2026 by upload year. Likely the Sep 5-7, 2025 Groveland retreat. Confirm.",
+      "location": "UNCONFIRMED",
+      "album": "https://www.flickr.com/photos/145059704@N07/albums/72177720334828763",
+      "album_currency": "Current",
+      "status": "needs-confirmation",
+      "use_for": [
+        "SSA Hub / Leadership Retreat",
+        "Story Bank proof block (Fall 2025: 9.7/10)"
+      ],
+      "candidates": [
+        {
+          "id": "55413362247",
+          "secret": "3eb4db969a",
+          "title": "DD4AAA59-…",
+          "taken": null,
+          "alt_text_draft": "SSA leaders at a USM Leadership Retreat",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55413366217",
+          "secret": null,
+          "title": "D0108584-…",
+          "taken": null,
+          "alt_text_draft": "SSA leaders at a USM Leadership Retreat",
+          "vetted": false,
+          "_note": "Secret missing: re-pull the image URL from the Notion Photos database before use.",
+          "alt_text": null
+        },
+        {
+          "id": "55414337161",
+          "secret": "7b641f7f47",
+          "title": "8805934E-…",
+          "taken": null,
+          "alt_text_draft": "SSA leaders at a USM Leadership Retreat",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55414511889",
+          "secret": "fbe7cca112",
+          "title": "7B308A22-…",
+          "taken": null,
+          "alt_text_draft": "SSA leaders at a USM Leadership Retreat",
+          "vetted": false,
+          "alt_text": null
+        }
+      ]
+    },
+    {
+      "event_tag": "camp-kudrat-2025",
+      "program_tag": "camp-kudrat",
+      "event": "Camp Kudrat 2025",
+      "date": "2025-04-18/2025-04-21",
+      "location": "UNCONFIRMED (not in Notion Events)",
+      "album": "https://www.flickr.com/photos/145059704@N07/albums/72177720328156957",
+      "album_currency": "Outdated (latest Camp Kudrat album that exists; no 2026 album)",
+      "status": "ok-latest-available",
+      "use_for": [
+        "Camp Kudrat 2027 spotlight",
+        "Story Bank proof block (31 responses, 100% Very Satisfied)"
+      ],
+      "candidates": [
+        {
+          "id": "54699111017",
+          "secret": "58215f7384",
+          "title": "Day1-Campkudrat25-MVPFILMS-203",
+          "taken": "2025-04-18",
+          "alt_text_draft": "Campers at Camp Kudrat 2025",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "54699110167",
+          "secret": "940dd01873",
+          "title": "Day1-Campkudrat25-MVPFILMS-215",
+          "taken": "2025-04-18",
+          "alt_text_draft": "Campers at Camp Kudrat 2025",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "54699112447",
+          "secret": "ec71e2fd80",
+          "title": "Day3-Campkudrat25-MVPFILMS-207",
+          "taken": "2025-04-20",
+          "alt_text_draft": "Campers at Camp Kudrat 2025",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "54699114702",
+          "secret": "d1f0047223",
+          "title": "Day3-Campkudrat25-MVPFILMS-311",
+          "taken": "2025-04-20",
+          "alt_text_draft": "Campers at Camp Kudrat 2025",
+          "vetted": false,
+          "alt_text": null
+        }
+      ]
+    },
+    {
+      "event_tag": "annual-conference-2025",
+      "program_tag": "conferences",
+      "event": "11th Annual Conference (Joint Conference, Santa Cruz)",
+      "date": "2025-11-07/2025-11-09",
+      "location": "Santa Cruz (Notion Events: 'Joint Conference (Santa Cruz)', Nov 6-9, 2025)",
+      "album": "https://www.flickr.com/photos/145059704@N07/albums/72177720332739931",
+      "album_currency": "Outdated",
+      "status": "fallback-for-usc-2026",
+      "use_for": [
+        "Inter-SSA Conference section until a 2026 USC album exists"
+      ],
+      "candidates": [
+        {
+          "id": "55170152203",
+          "secret": "0619ac36ca",
+          "title": "Day3-Sikhsummit-MVPFILMS-1",
+          "taken": "2025-11-09",
+          "alt_text_draft": "Students at USM's 2025 annual conference",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55169984656",
+          "secret": "00e0de8690",
+          "title": "Day3-Sikhsummit-MVPFILMS-18",
+          "taken": "2025-11-09",
+          "alt_text_draft": "Students at USM's 2025 annual conference",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55169082122",
+          "secret": "5f60457735",
+          "title": "Day3-Sikhsummit-MVPFILMS-101",
+          "taken": "2025-11-09",
+          "alt_text_draft": "Students at USM's 2025 annual conference",
+          "vetted": false,
+          "alt_text": null
+        }
+      ]
+    },
+    {
+      "event_tag": "midwest-conference-2025",
+      "program_tag": "conferences",
+      "event": "Midwest Conference 2025 (Indiana Conference)",
+      "date": "2025-11-15",
+      "location": "Purdue",
+      "album": "https://www.flickr.com/photos/145059704@N07/albums/72177720333634512",
+      "album_currency": "Outdated",
+      "status": "good",
+      "use_for": [
+        "Midwest map region",
+        "Purdue chapter"
+      ],
+      "candidates": [
+        {
+          "id": "55267722892",
+          "secret": "d5a604a1ea",
+          "title": "IMG_2785",
+          "taken": "2025-11-15",
+          "alt_text_draft": "Students at the 2025 Midwest Conference at Purdue",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "55267727722",
+          "secret": "77bec06401",
+          "title": "IMG_2798",
+          "taken": "2025-11-15",
+          "alt_text_draft": "Students at the 2025 Midwest Conference at Purdue",
+          "vetted": false,
+          "alt_text": null
+        }
+      ]
+    },
+    {
+      "event_tag": "safal-2025",
+      "program_tag": "safal-summit",
+      "event": "Safal Summit 2025",
+      "date": "2025-06-20/2025-06-22",
+      "location": "NYC",
+      "album": "https://www.flickr.com/photos/145059704@N07/albums/72177720328254408",
+      "album_currency": "Outdated",
+      "status": "ok-latest-available",
+      "use_for": [
+        "Programs: Professional Development"
+      ],
+      "candidates": [
+        {
+          "id": "54707261632",
+          "secret": "e1d92eb683",
+          "title": "Safal-Day1-MVPFILMS-4",
+          "taken": "2025-06-20",
+          "alt_text_draft": "Attendees at Safal Summit 2025 in New York",
+          "vetted": false,
+          "alt_text": null
+        },
+        {
+          "id": "54707258292",
+          "secret": "5b2e3cc7d6",
+          "title": "Safal-Day1-MVPFILMS-106",
+          "taken": "2025-06-20",
+          "alt_text_draft": "Attendees at Safal Summit 2025 in New York",
+          "vetted": false,
+          "alt_text": null
+        }
+      ]
+    },
+    {
+      "event_tag": "khalra-2025",
+      "program_tag": "advocacy-remembrance",
+      "event": "Bhai Khalra's Legacy, Our Responsibility",
+      "date": "2025-09-19",
+      "location": "Rutgers, NJ",
+      "album": "https://www.flickr.com/photos/145059704@N07/albums/72177720329591279",
+      "album_currency": "Outdated",
+      "status": "sensitive-review",
+      "_note": "Shaheedi / remembrance event. Treat as Sikhi-adjacent: director review before use.",
+      "candidates": [
+        {
+          "id": "54843835968",
+          "secret": "81c9bbcd95",
+          "title": "Shaheed Bhai Jaswant Singh Ji Khalra Event",
+          "taken": "2025-09-19",
+          "alt_text_draft": "Attendees at 'Bhai Khalra's Legacy, Our Responsibility' at Rutgers",
+          "vetted": false,
+          "alt_text": null
+        }
+      ]
+    }
+  ],
+  "missing": [
+    {
+      "event_tag": "annual-conference-2026-usc",
+      "event": "2026 Inter-SSA Conference at USC (Jugo Jug Atal), Nov 6-8, 2026",
+      "issue": "No Flickr album in Notion. Story Bank stats exist (27 responses, 81% Very Satisfied) but no photos."
+    },
+    {
+      "event_tag": "camp-kudrat-2026",
+      "event": "Camp Kudrat 2026",
+      "issue": "No album or Events row. Latest photos are from April 2025."
+    },
+    {
+      "event_tag": "leadership-retreat-2026",
+      "event": "Oct 2026 West Coast retreat (Sierra Nevada)",
+      "issue": "No album and no Notion Events row, although the Story Bank has 4 responses for it."
+    },
+    {
+      "event_tag": "lsat-prep",
+      "event": "LSAT Prep Tutoring",
+      "issue": "Virtual program with no photos. Use an illustration or stat card instead."
+    },
+    {
+      "event_tag": "safal-2026",
+      "event": "Safal 2026 (June 2026, ~100 attendees)",
+      "issue": "No album."
+    },
+    {
+      "event_tag": "13hacks-2027",
+      "event": "13Hacks 2027 (Jan 22-24, 2027)",
+      "issue": "Upcoming. Use 13hacks-2026 photos."
+    }
+  ]
+}

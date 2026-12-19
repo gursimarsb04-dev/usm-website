@@ -147,7 +147,7 @@ function CalendarEventCard({ event }: { event: CalendarEvent }) {
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest">
-          <span className="text-gold-deep font-semibold">{event.chapter || 'USM National'}</span>
+          <span className="text-brand font-semibold">{event.chapter || 'USM National'}</span>
           {event.type && <span className="rounded-full bg-mist px-2 py-0.5 text-teal-soft normal-case tracking-normal">{event.type}</span>}
           {event.region && <span className="text-teal-soft/80 normal-case tracking-normal">· {event.region}</span>}
         </div>
@@ -161,7 +161,7 @@ function CalendarEventCard({ event }: { event: CalendarEvent }) {
               data-event-name={event.title}
               target={event.registerUrl.startsWith('/') ? undefined : '_blank'}
               rel="noreferrer"
-              className="text-sm font-semibold text-teal underline underline-offset-4 hover:text-gold-deep"
+              className="text-sm font-semibold text-teal underline underline-offset-4 hover:text-brand"
             >
               Register
             </a>

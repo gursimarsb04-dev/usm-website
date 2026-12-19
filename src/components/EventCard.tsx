@@ -11,14 +11,14 @@ export default function EventCard({ event, ssaName }: { event: USMEvent; ssaName
         </div>
       </div>
       <div className="min-w-0">
-        <div className="text-xs uppercase tracking-widest text-gold-deep font-semibold">
+        <div className="text-xs uppercase tracking-widest text-brand font-semibold">
           {ssaName || 'USM National'}
         </div>
         <h3 className="font-display font-semibold text-lg text-teal-ink mt-0.5">{event.title}</h3>
         {event.location && <p className="text-sm text-teal-soft mt-1">{event.location}</p>}
         {event.registration_url && (
           <a href={event.registration_url} target="_blank" rel="noreferrer"
-            className="inline-block mt-3 text-sm font-semibold text-teal underline underline-offset-4 hover:text-gold-deep">
+            className="inline-block mt-3 text-sm font-semibold text-teal underline underline-offset-4 hover:text-brand">
             Register
           </a>
         )}

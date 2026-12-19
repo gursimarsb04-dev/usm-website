@@ -12,9 +12,9 @@ type Tone = 'default' | 'muted' | 'inverse';
 
 const TONES: Record<Tone, string> = {
   // Standard card on a sand/mist page background.
-  default: 'bg-white border border-teal/10',
+  default: 'bg-white border border-rule',
   // Secondary card — for de-emphasised or not-yet-active items.
-  muted: 'bg-mist/60 border border-transparent',
+  muted: 'bg-stone border border-transparent',
   // Card sitting on a teal section.
   inverse: 'bg-white/5 border border-white/10 text-white',
 };
@@ -42,13 +42,13 @@ export default function Card({
 }) {
   const isInteractive = interactive ?? Boolean(href);
   const classes = [
-    'rounded-2xl overflow-hidden',
+    'rounded-panel overflow-hidden',
     TONES[tone],
     padded ? 'p-6' : '',
     isInteractive
       ? tone === 'inverse'
-        ? 'transition-colors hover:border-gold/50'
-        : 'transition-colors hover:border-gold'
+        ? 'transition-colors hover:border-white/40'
+        : 'transition-colors hover:border-navy'
       : '',
     className,
   ]

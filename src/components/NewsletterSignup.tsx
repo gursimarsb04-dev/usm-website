@@ -57,25 +57,25 @@ export default function NewsletterSignup({
 
   if (state === 'done') {
     return (
-      <p className={light ? 'text-teal font-semibold' : 'text-gold font-semibold'}>
-        You're on the list — welcome to the movement. 🙏
+      <p role="status" className={light ? 'font-semibold text-navy' : 'font-semibold text-accent'}>
+        You're on the list. Welcome to the movement.
       </p>
     );
   }
 
   const field = light
-    ? 'rounded-full border border-teal/20 bg-white px-5 py-3 text-teal-ink placeholder:text-teal-soft/60'
-    : 'rounded-full border border-white/20 bg-white/10 px-5 py-3 text-white placeholder:text-white/40';
-  const muted = light ? 'text-teal-soft' : 'text-white/60';
+    ? 'rounded-btn border border-rule-warm bg-white px-4 py-3.5 text-ink placeholder:text-muted'
+    : 'rounded-btn border-0 bg-white px-4 py-3.5 text-ink placeholder:text-muted';
+  const muted = light ? 'text-muted' : 'text-muted-on-navy';
 
   // Segment toggle styling
-  const segBase = 'rounded-full px-4 py-1.5 text-xs font-semibold transition-colors border';
+  const segBase = 'min-h-[36px] rounded-btn border px-3.5 py-1.5 font-display text-[13px] font-semibold transition-colors';
   const segOn = light
-    ? 'bg-teal text-white border-teal'
-    : 'bg-gold text-teal-ink border-gold';
+    ? 'border-navy bg-navy text-white'
+    : 'border-accent bg-accent text-navy';
   const segOff = light
-    ? 'bg-white text-teal-ink border-teal/20 hover:border-gold'
-    : 'bg-white/5 text-white/80 border-white/20 hover:border-gold';
+    ? 'border-rule-warm bg-white text-ink hover:border-navy'
+    : 'border-white/30 bg-transparent text-white hover:border-white';
 
   return (
     <form onSubmit={submit} className="relative grid gap-3">
@@ -117,9 +117,9 @@ export default function NewsletterSignup({
         />
         <button
           disabled={state === 'sending'}
-          className="rounded-full bg-gold px-6 py-3 font-display font-semibold text-teal-ink hover:bg-gold-deep transition-colors disabled:opacity-60 whitespace-nowrap"
+          className="whitespace-nowrap rounded-btn bg-accent px-5 py-3.5 font-display text-[15px] font-semibold text-navy transition-colors hover:bg-accent-hover disabled:opacity-60"
         >
-          {state === 'sending' ? 'Joining…' : 'Subscribe'}
+          {state === 'sending' ? 'Joining…' : 'Join the list'}
         </button>
       </div>
 

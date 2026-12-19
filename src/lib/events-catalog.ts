@@ -56,9 +56,33 @@ export type CatalogEvent = {
   // CTA there instead of the generic /events/<slug>/register flow, so there's
   // only ever one registration path per event.
   registerPath?: string;
+  // Announced, but registration hasn't opened (price and tiers not confirmed).
+  // Kept off the registration list and the archive, and the register page and
+  // API both refuse it, so no one can be charged an unconfirmed price.
+  notOpenYet?: boolean;
+  // A national flagship: eligible for the homepage countdown and hero badge.
+  flagship?: boolean;
 };
 
 export const eventsCatalog: CatalogEvent[] = [
+  {
+    slug: '13hacks-2027',
+    title: '13Hacks 2027',
+    date: 'January 22–24, 2027',
+    location: 'Krutch Theater, Clark Kerr Campus, UC Berkeley',
+    blurb: 'The Sikh hackathon returns to UC Berkeley for a second year. Registration opens soon.',
+    // Price and tiers not confirmed yet. priceCents is a placeholder and is
+    // never charged or shown while notOpenYet is set.
+    priceCents: 0,
+    currency: 'usd',
+    notOpenYet: true,
+    // Dates are verified; start and end times aren't announced, so these mark
+    // midnight Pacific on Jan 22 and the end of Jan 24. The Supabase row is
+    // still `pending`, which keeps it off the calendar, so the catalog lists it.
+    startsAt: '2027-01-22T08:00:00Z',
+    endsAt: '2027-01-25T08:00:00Z',
+    flagship: true,
+  },
   {
     slug: '13hacks-2026',
     title: '13Hacks 2026',
@@ -144,17 +168,32 @@ export function isPastEvent(e: CatalogEvent, now = Date.now()): boolean {
 
 /** Events open for registration now, for the main Events page. */
 export function getActiveEvents(now = Date.now()): CatalogEvent[] {
-  return eventsCatalog.filter((e) => !e.archived && !isPastEvent(e, now));
+  return eventsCatalog.filter((e) => !e.archived && !e.notOpenYet && !isPastEvent(e, now));
+}
+
+/** Announced events whose registration hasn't opened yet. */
+export function getAnnouncedEvents(now = Date.now()): CatalogEvent[] {
+  return eventsCatalog.filter((e) => e.notOpenYet && !isPastEvent(e, now));
 }
 
 /** Past events and ones without a date yet, for /events/archive. */
 export function getArchivedEvents(now = Date.now()): CatalogEvent[] {
-  return eventsCatalog.filter((e) => e.archived || isPastEvent(e, now));
+  return eventsCatalog.filter((e) => !e.notOpenYet && (e.archived || isPastEvent(e, now)));
 }
 
 /** Where a given event's CTA should point. */
 export function registerHref(e: CatalogEvent): string {
+  if (e.notOpenYet) return '/events';
   return e.registerPath ?? `/events/${e.slug}/register`;
+}
+
+/** The next flagship that hasn't ended, for the homepage countdown. */
+export function getNextFlagship(now = Date.now()): CatalogEvent | null {
+  return (
+    eventsCatalog
+      .filter((e) => e.flagship && e.startsAt && !isPastEvent(e, now))
+      .sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!))[0] ?? null
+  );
 }
 
 export function formatPrice(cents: number, currency = 'usd'): string {

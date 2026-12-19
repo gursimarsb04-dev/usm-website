@@ -138,7 +138,7 @@ export const blogArticles: NewsPost[] = [
           "sikh hackathon uc berkeley 13hacks",
           "how to build hackathon mvp fast"
     ],
-    markdown: "When United Sikh Movement launched [13Hacks, the first Sikh hackathon in America](/news/first-sikh-hackathon-13hacks), at UC Berkeley in January 2026, more than 100 builders from 9 states and 30 mentors from tech, startups, product, design, and finance spent a weekend turning rough ideas into real demos. Teams like TruckMind (Venture Track winner), Manshaan AI ($2,000 prize), and DevRamp proved something every student builder should remember: winning a hackathon is less about pulling an all-nighter and more about disciplined execution over 48 hours.\n\nWhether you are registering for the next 13Hacks or walking into your very first college hackathon, this 48-hour playbook walks through how to form a balanced team, scope a project you can actually ship, use mentors well, and deliver a pitch judges remember.\n\n## Hours 0 to 4: form a complementary team and pick a sharp problem\n\nThe biggest mistake teams make on Friday night is stacking four people with the exact same skill set or picking a problem that is too vague to solve in a weekend.\n\n- **Balance your roles.** A strong hackathon team usually blends a builder (frontend or backend), a product or design thinker who owns user flow and slides, and someone focused on problem validation, data, or pitching. If you are a non-CS major, read our companion guide on [doing your first hackathon with no coding experience](/news/first-hackathon-no-coding).\n- **Start with a painful, specific problem.** Instead of saying \"we want to use AI for healthcare,\" narrow down to one clear user and one painful workflow, such as helping an independent trucking dispatcher cut invoice delays or helping first-gen students match with local scholarships.\n- **Lock your scope early.** Write down the single core user journey your demo must show on Sunday. Everything else goes into a \"later\" list.\n\n## Hours 4 to 12: validate with mentors and build the vertical slice\n\nAt 13Hacks, 30 mentors walked the room offering candid feedback on product, engineering, and business models. Too many teams wait until Saturday night to talk to mentors, when it is already too late to pivot.\n\n- **Pitch your one-minute concept to two mentors early.** Ask them two direct questions: \"What is the biggest flaw in this idea?\" and \"If you were judging this on Sunday, what would make you remember it?\"\n- **Build one working vertical slice first.** Do not spend six hours polishing a login screen or signup page. Hardcode sample login data if needed and build the exact core feature that proves your idea works end to end.\n- **Divide work cleanly.** Agree on simple interfaces early so frontend, backend, design, and pitch slides move in parallel without blocking each other.\n\n{{signup}}\n\n## Hours 12 to 32: iterate, cut ruthlessly, and sleep enough to think\n\nSaturday is where projects either come alive or collapse under feature creep.\n\n- **Run a midpoint scope check.** At the halfway mark, test what actually works right now. If a complex integration is eating hours and breaking the build, replace it with a clean, honest workflow that demonstrates the core value without crashing.\n- **Keep your code deployed and backed up.** Commit to Git frequently and deploy early so you are not fighting environment bugs ten minutes before submission.\n- **Protect a few hours of real sleep.** Exhausted builders introduce bugs and stumble during Q and A. Stagger rest or take a real break Saturday night so your brain is sharp for Sunday morning.\n\n## Hours 32 to 44: freeze features and craft a winning pitch\n\nOne of the clearest lessons from 13Hacks came from DevRamp, a first-place team that credited conviction and clarity in the pitch rather than raw code complexity. Judges see dozens of demos in a row; clarity wins.\n\nBuild a tight three-to-five-minute presentation following this arc:\n\n1. **The hook and problem (30 seconds).** Open with a real human story or concrete pain point. Make the judge feel why this matters today.\n2. **The live demo (90 seconds).** Show the working product doing the one thing it does best. Record a short backup screen-capture video of the working flow in case venue Wi-Fi drops.\n3. **Why it works and who wants it (60 seconds).** Explain your technical approach briefly, who the target user is, and why this solution is better than current workarounds.\n4. **What comes next (30 seconds).** Share a grounded next step if the team continues building after the weekend.\n\n## Hours 44 to 48: rehearse out loud and build lasting sangat\n\nPractice your pitch out loud at least three times with a timer. Decide in advance who answers technical questions, who answers market questions, and who transitions between slides and the live demo.\n\nMost importantly, remember that the trophy is only a fraction of what you take home from 13Hacks. Trade LinkedIn profiles with mentors, stay in touch with the builders at neighboring tables, and follow up with judges who gave sharp feedback. Hackathons are where co-founders, internships, and lifelong friendships start. Want to be first in line when USM announces the next 13Hacks or tech networking event? Join our list above or [connect with the USM team](/contact).",
+    markdown: "When United Sikh Movement launched [13Hacks, the first Sikh hackathon in America](/news/first-sikh-hackathon-13hacks), at UC Berkeley in January 2026, 91 attendees and 26 mentors from tech, startups, product, design, and finance spent a weekend turning rough ideas into real demos. Teams like TruckMind (Venture Track winner), Manshaan AI ($2,000 prize), and DevRamp proved something every student builder should remember: winning a hackathon is less about pulling an all-nighter and more about disciplined execution over 48 hours.\n\nWhether you are registering for the next 13Hacks or walking into your very first college hackathon, this 48-hour playbook walks through how to form a balanced team, scope a project you can actually ship, use mentors well, and deliver a pitch judges remember.\n\n## Hours 0 to 4: form a complementary team and pick a sharp problem\n\nThe biggest mistake teams make on Friday night is stacking four people with the exact same skill set or picking a problem that is too vague to solve in a weekend.\n\n- **Balance your roles.** A strong hackathon team usually blends a builder (frontend or backend), a product or design thinker who owns user flow and slides, and someone focused on problem validation, data, or pitching. If you are a non-CS major, read our companion guide on [doing your first hackathon with no coding experience](/news/first-hackathon-no-coding).\n- **Start with a painful, specific problem.** Instead of saying \"we want to use AI for healthcare,\" narrow down to one clear user and one painful workflow, such as helping an independent trucking dispatcher cut invoice delays or helping first-gen students match with local scholarships.\n- **Lock your scope early.** Write down the single core user journey your demo must show on Sunday. Everything else goes into a \"later\" list.\n\n## Hours 4 to 12: validate with mentors and build the vertical slice\n\nAt 13Hacks, 26 mentors walked the room offering candid feedback on product, engineering, and business models. Too many teams wait until Saturday night to talk to mentors, when it is already too late to pivot.\n\n- **Pitch your one-minute concept to two mentors early.** Ask them two direct questions: \"What is the biggest flaw in this idea?\" and \"If you were judging this on Sunday, what would make you remember it?\"\n- **Build one working vertical slice first.** Do not spend six hours polishing a login screen or signup page. Hardcode sample login data if needed and build the exact core feature that proves your idea works end to end.\n- **Divide work cleanly.** Agree on simple interfaces early so frontend, backend, design, and pitch slides move in parallel without blocking each other.\n\n{{signup}}\n\n## Hours 12 to 32: iterate, cut ruthlessly, and sleep enough to think\n\nSaturday is where projects either come alive or collapse under feature creep.\n\n- **Run a midpoint scope check.** At the halfway mark, test what actually works right now. If a complex integration is eating hours and breaking the build, replace it with a clean, honest workflow that demonstrates the core value without crashing.\n- **Keep your code deployed and backed up.** Commit to Git frequently and deploy early so you are not fighting environment bugs ten minutes before submission.\n- **Protect a few hours of real sleep.** Exhausted builders introduce bugs and stumble during Q and A. Stagger rest or take a real break Saturday night so your brain is sharp for Sunday morning.\n\n## Hours 32 to 44: freeze features and craft a winning pitch\n\nOne of the clearest lessons from 13Hacks came from DevRamp, a first-place team that credited conviction and clarity in the pitch rather than raw code complexity. Judges see dozens of demos in a row; clarity wins.\n\nBuild a tight three-to-five-minute presentation following this arc:\n\n1. **The hook and problem (30 seconds).** Open with a real human story or concrete pain point. Make the judge feel why this matters today.\n2. **The live demo (90 seconds).** Show the working product doing the one thing it does best. Record a short backup screen-capture video of the working flow in case venue Wi-Fi drops.\n3. **Why it works and who wants it (60 seconds).** Explain your technical approach briefly, who the target user is, and why this solution is better than current workarounds.\n4. **What comes next (30 seconds).** Share a grounded next step if the team continues building after the weekend.\n\n## Hours 44 to 48: rehearse out loud and build lasting sangat\n\nPractice your pitch out loud at least three times with a timer. Decide in advance who answers technical questions, who answers market questions, and who transitions between slides and the live demo.\n\nMost importantly, remember that the trophy is only a fraction of what you take home from 13Hacks. Trade LinkedIn profiles with mentors, stay in touch with the builders at neighboring tables, and follow up with judges who gave sharp feedback. Hackathons are where co-founders, internships, and lifelong friendships start. Want to be first in line when USM announces the next 13Hacks or tech networking event? Join our list above or [connect with the USM team](/contact).",
   },
 
   // ── Wave 1 / Pillar 3: Tech, Hackathons & Sikh Entrepreneurship ──
@@ -310,7 +310,7 @@ Earlier Inter-SSA Conferences brought together **300+ students across three regi
 
 Most Sikh students are one of a handful of Sikhs in their lecture hall, their internship, or their dorm. That is not a problem to fix, but it does mean that the conversations that matter most (how to carry your Sikhi into a demanding career, how to keep your kes in a field where no one else does, how to lead an SSA without burning out) often happen alone.
 
-A conference puts those conversations in one room, with students from other schools and Sikh professionals who have been through them. That is also why USM exists: [we are the largest Sikh student network in America](/news/what-is-united-sikh-movement), with 43 SSAs, and the conference is where the whole network shows up at once.
+A conference puts those conversations in one room, with students from other schools and Sikh professionals who have been through them. That is also why USM exists: [we are the largest Sikh student network in America](/news/what-is-united-sikh-movement), with 40+ SSAs, and the conference is where the whole network shows up at once.
 
 ## What's next
 
@@ -394,13 +394,13 @@ SYNC on October 6 was the first of its kind. RSVP for that night is closed. Join
     publishedAt: PUBLISHED,
     coverImageUrl: '/photos/prog-hackathon.jpg',
     excerpt:
-      '100+ builders from 9 states, 30 mentors, three days at UC Berkeley, and TruckMind, a transportation startup that walked away with the Venture Track. Here is what happened at the first Sikh hackathon.',
+      '91 attendees, 26 mentors, three days at UC Berkeley, and TruckMind, a transportation startup that walked away with the Venture Track. Here is what happened at the first Sikh hackathon.',
     cta: {
       heading: 'Hear about the next 13Hacks first',
       body: 'Join the list for news about future USM hackathons.',
     },
     markdown: `
-In January 2026, United Sikh Movement did something no one had done before: it hosted a hackathon built by and for Sikh students. **13Hacks** ran for three days, January 23–25, at **UC Berkeley**, and brought together **100+ attendees from 9 states** and **30 mentors** from across tech, startups, product, design, and finance.
+In January 2026, United Sikh Movement did something no one had done before: it hosted a hackathon built by and for Sikh students. **13Hacks** ran for three days, January 23–25, at **UC Berkeley**, and brought together **91 attendees** and **26 mentors** from across tech, startups, product, design, and finance.
 
 It was the first Sikh-hosted hackathon in America. It will not be the last.
 
@@ -474,13 +474,13 @@ Want to hear about the next 13Hacks? Join the list below. The same energy went p
     publishedAt: PUBLISHED,
     coverImageUrl: '/photos/hero.jpg',
     excerpt:
-      'Started by four students in Southern California, USM is now a 40-chapter network helping Sikh youth grow professionally, personally, and spiritually. Here is what we do and how to get involved.',
+      'Started by four students in Southern California, USM is now a network of 40+ SSAs helping Sikh youth grow professionally, personally, and spiritually. Here is what we do and how to get involved.',
     cta: {
       heading: 'Stay connected to the movement',
       body: 'One email a month: events near you, new programs, and stories from Sikh students across the country.',
     },
     markdown: `
-**United Sikh Movement (USM)** is a national nonprofit that connects and supports Sikh college students across the United States. With **43 SSAs**, it is the **largest Sikh student network in America**, and the second largest in the world.
+**United Sikh Movement (USM)** is a national nonprofit that connects and supports Sikh college students across the United States. With **40+ SSAs**, it is the **largest Sikh student network in America**, and the second largest in the world.
 
 If you have been to a Sikh Student Association event, a Gurmat camp, a Sikh hackathon, or a Sikh student conference in the last few years, there is a good chance USM was part of it.
 
@@ -506,11 +506,11 @@ USM is built on four pillars: **Simran** (spirituality), **Seva** (service), **S
 
 ### Professional development
 
-- **[13Hacks](/news/first-sikh-hackathon-13hacks)**, the first Sikh hackathon in America: 100+ attendees, 9 states, 30 mentors.
+- **[13Hacks](/news/first-sikh-hackathon-13hacks)**, the first Sikh hackathon in America: 91 attendees and 26 mentors.
 - **[Free LSAT mentoring and prep](/news/free-lsat-mentoring)** from Sikhs who scored in the 97th percentile and above, with the Sikh Legal Society.
 - **[SYNC](/news/sync-sikh-sf-tech-week)**, the Sikh space at SF Tech Week.
 
-![Participants and mentors at 13Hacks, the first Sikh hackathon, at UC Berkeley](/photos/prog-hackathon.jpg "13Hacks at UC Berkeley: 100+ attendees from 9 states.")
+![Participants and mentors at 13Hacks, the first Sikh hackathon, at UC Berkeley](/photos/prog-hackathon.jpg "13Hacks at UC Berkeley: 91 attendees and 26 mentors.")
 
 ### The SSA network
 
@@ -525,7 +525,7 @@ USM is built on four pillars: **Simran** (spirituality), **Seva** (service), **S
 
 ## Who runs USM?
 
-USM is **100% volunteer-led**, with regional teams across the West Coast, Midwest, and East Coast, plus student sevadaars on 40 campuses. Most of them were students in an SSA not long ago. Because no one is paid, every donated dollar goes straight to students. USM is a registered 501(c)(3).
+USM is **100% volunteer-led**, with regional teams across the West Coast, Midwest, and East Coast, plus student sevadaars across the network. Most of them were students in an SSA not long ago. USM is a registered 501(c)(3).
 
 ## How to get involved
 
@@ -560,7 +560,7 @@ Law school is expensive before you ever set foot in a classroom. Commercial LSAT
 
 United Sikh Movement offers **free LSAT mentoring and prep**, led by Sikhs who scored in the **97th percentile and above**, in partnership with the **[Sikh Legal Society](https://www.sikhlegalsociety.org/)**.
 
-[Sign up for LSAT prep →](https://forms.gle/NSWRwTXwppjZMbRi6)
+[Sign up for LSAT prep](/programs/lsat-prep#signup)
 
 ## What you get
 
@@ -852,7 +852,7 @@ That can feel isolating. It can also be the moment your Sikhi becomes truly your
 
 The single biggest thing you can do is find other Sikhs early, before the semester gets busy.
 
-- **Look for your campus SSA.** Most larger campuses have a Sikh Student Association. [Find the SSA on your campus](/ssas) on USM's map of 43 SSAs.
+- **Look for your campus SSA.** Most larger campuses have a Sikh Student Association. [Find the SSA on your campus](/ssas) on USM's map of chapters.
 - **No SSA? Start one.** It takes fewer people than you think. [USM will help you start an SSA](/start-an-ssa), with a coordinator and playbooks from chapters that have done it.
 - **Find the nearest gurdwara.** Even going once a month for langar and sangat makes a difference.
 - **Go to one bigger event.** Conferences and retreats connect you with Sikhs from other campuses. Read the [13th annual USM conference recap from USC, November 6–8](/news/west-coast-sikh-conference-2026).
@@ -899,7 +899,7 @@ College is also where careers start. You should not have to choose between ambit
 
 ## The bottom line
 
-You do not have to figure out being Sikh in college by yourself. There are 43 SSAs and more than 120 SSA board members across the country who have been exactly where you are. Find them early.
+You do not have to figure out being Sikh in college by yourself. There are 40+ SSAs and more than 120 SSA board members across the country who have been exactly where you are. Find them early.
 `,
   },
 ];
