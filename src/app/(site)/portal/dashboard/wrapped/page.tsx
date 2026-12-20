@@ -57,7 +57,7 @@ export default function WrappedForm() {
     return (
       <div className="mx-auto max-w-xl px-5 py-20 text-center">
         <h1 className="font-display text-3xl font-bold text-teal">Submitted!</h1>
-        <p className="mt-3 text-teal-ink/75">USM will review and publish your Wrapped — you'll get a shareable link for Instagram.</p>
+        <p className="mt-3 text-muted">USM will review and publish your Wrapped — you'll get a shareable link for Instagram.</p>
       </div>
     );
 
@@ -65,7 +65,7 @@ export default function WrappedForm() {
   return (
     <div className="mx-auto max-w-xl px-5 py-14">
       <h1 className="font-display text-3xl font-bold text-teal">Your 2025–26 Wrapped</h1>
-      <p className="mt-2 text-teal-ink/75">Five minutes now → a shareable recap page for your chapter.</p>
+      <p className="mt-2 text-muted">Five minutes now → a shareable recap page for your chapter.</p>
       <form onSubmit={submit} className="mt-8 grid gap-4">
         <div className="grid grid-cols-3 gap-3">
           <label className="text-sm">Events held<input name="events_held" type="number" min="0" className={input} /></label>

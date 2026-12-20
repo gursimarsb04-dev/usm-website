@@ -61,26 +61,26 @@ export default async function ChapterHomePage() {
 
       {needsHandover ? (
         <Panel className="mt-6 border-gold/50 bg-gold/10" title="Is this still your board and links?">
-          <p className="text-sm text-teal-ink/80">
+          <p className="text-sm text-ink">
             Fall handover: confirm your board, join link, and socials so the public page stays accurate.
           </p>
-          <Link href="/portal/chapter/my-page" className="mt-3 inline-block rounded-full bg-teal px-4 py-2 text-xs font-semibold text-white">
+          <Link href="/portal/chapter/my-page" className="mt-3 inline-block rounded-btn bg-teal px-4 py-2 text-xs font-semibold text-white">
             Review my page
           </Link>
         </Panel>
       ) : null}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Link href="/portal/chapter/events" className="rounded-2xl border border-teal/15 bg-white px-4 py-4 text-sm font-semibold text-teal shadow-sm transition-colors hover:border-teal/40">
+        <Link href="/portal/chapter/events" className="rounded-panel border border-teal/15 bg-white px-4 py-4 text-sm font-semibold text-teal shadow-sm transition-colors hover:border-teal/40">
           Add event
         </Link>
-        <Link href="/portal/chapter/my-page#join" className="rounded-2xl border border-teal/15 bg-white px-4 py-4 text-sm font-semibold text-teal shadow-sm transition-colors hover:border-teal/40">
+        <Link href="/portal/chapter/my-page#join" className="rounded-panel border border-teal/15 bg-white px-4 py-4 text-sm font-semibold text-teal shadow-sm transition-colors hover:border-teal/40">
           Update join link
         </Link>
-        <Link href="/portal/chapter/my-page" className="rounded-2xl border border-teal/15 bg-white px-4 py-4 text-sm font-semibold text-teal shadow-sm transition-colors hover:border-teal/40">
+        <Link href="/portal/chapter/my-page" className="rounded-panel border border-teal/15 bg-white px-4 py-4 text-sm font-semibold text-teal shadow-sm transition-colors hover:border-teal/40">
           Add photo
         </Link>
-        <Link href="/portal/chapter/my-page" className="rounded-2xl border border-teal/15 bg-white px-4 py-4 text-sm font-semibold text-teal shadow-sm transition-colors hover:border-teal/40">
+        <Link href="/portal/chapter/my-page" className="rounded-panel border border-teal/15 bg-white px-4 py-4 text-sm font-semibold text-teal shadow-sm transition-colors hover:border-teal/40">
           Update board
         </Link>
       </div>
@@ -96,7 +96,7 @@ export default async function ChapterHomePage() {
           ) : (
             <>
               <p className="text-sm text-teal-soft">No upcoming events.</p>
-              <Link href="/portal/chapter/events" className="mt-3 inline-block rounded-full bg-teal px-3 py-1.5 text-xs font-semibold text-white">Add an event</Link>
+              <Link href="/portal/chapter/events" className="mt-3 inline-block rounded-btn bg-teal px-3 py-1.5 text-xs font-semibold text-white">Add an event</Link>
             </>
           )}
         </Panel>
@@ -127,9 +127,9 @@ export default async function ChapterHomePage() {
         )}
       </Panel>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/portal/chapter/my-page" className="rounded-full bg-teal px-4 py-2 text-sm font-semibold text-white">Edit my page</Link>
-        <Link href="/portal/chapter/ask" className="rounded-full border border-teal/20 px-4 py-2 text-sm font-semibold text-teal">Ask USM</Link>
-        <Link href={`/ssas/${ctx.ssa.slug}`} className="rounded-full border border-teal/20 px-4 py-2 text-sm font-semibold text-teal">View public page</Link>
+        <Link href="/portal/chapter/my-page" className="rounded-btn bg-teal px-4 py-2 text-sm font-semibold text-white">Edit my page</Link>
+        <Link href="/portal/chapter/ask" className="rounded-btn border border-teal/20 px-4 py-2 text-sm font-semibold text-teal">Ask USM</Link>
+        <Link href={`/ssas/${ctx.ssa.slug}`} className="rounded-btn border border-teal/20 px-4 py-2 text-sm font-semibold text-teal">View public page</Link>
       </div>
     </>
   );

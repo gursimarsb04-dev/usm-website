@@ -45,7 +45,7 @@ export default function DashboardShell({
               {name ? ` · ${name}` : ''}
             </p>
           )}
-          <Link href="/" className="hover:text-gold">← Back to public site</Link>
+          <Link href="/" className="hover:text-gold">Back to public site</Link>
         </div>
       </aside>
       <main className="flex-1 overflow-y-auto">

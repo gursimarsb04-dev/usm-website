@@ -17,11 +17,11 @@ export default async function Dashboard() {
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-14">
-      <p className="text-xs uppercase tracking-widest text-teal-soft">SSA Portal</p>
+      <p className="text-xs text-teal-soft">SSA Portal</p>
       <h1 className="font-display text-3xl font-bold text-teal mt-1">{ssa.name}</h1>
       {ssa.status === 'live' ? (
         <Link href={`/ssas/${ssa.slug}`} className="text-sm text-teal underline underline-offset-4">
-          View your public page →
+          View your public page
         </Link>
       ) : (
         <p className="text-sm text-brand font-medium mt-1">
@@ -32,18 +32,18 @@ export default async function Dashboard() {
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         {tools.map(t => (
           <Link key={t.href} href={t.href}
-            className="rounded-2xl bg-white border border-teal/10 p-6 hover:border-gold transition-colors">
+            className="rounded-panel bg-white border border-teal/10 p-6 hover:border-gold transition-colors">
             <h2 className="font-display font-semibold text-teal-ink">{t.title}</h2>
-            <p className="text-sm text-teal-ink/70 mt-1">{t.body}</p>
+            <p className="text-sm text-muted mt-1">{t.body}</p>
           </Link>
         ))}
       </div>
 
-      <div className="mt-10 rounded-2xl bg-gold/20 p-6">
+      <div className="mt-10 rounded-panel bg-gold/20 p-6">
         <h2 className="font-display font-semibold text-teal-ink">Leader resources</h2>
-        <p className="text-sm text-teal-ink/70 mt-1">Funding templates, event playbooks, and chapter guides.</p>
+        <p className="text-sm text-muted mt-1">Funding templates, event playbooks, and chapter guides.</p>
         <Link href="/portal/dashboard/resources" className="inline-block mt-3 text-sm font-semibold text-teal underline underline-offset-4">
-          Open the toolkit →
+          Open the toolkit
         </Link>
       </div>
 

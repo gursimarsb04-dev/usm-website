@@ -41,7 +41,7 @@ export default function Requests() {
     return (
       <div className="mx-auto max-w-xl px-5 py-20 text-center">
         <h1 className="font-display text-3xl font-bold text-teal">Request sent</h1>
-        <p className="mt-3 text-teal-ink/75">The SSA Coordinator has it — you'll hear back by email.</p>
+        <p className="mt-3 text-muted">The SSA Coordinator has it — you'll hear back by email.</p>
       </div>
     );
 
@@ -49,7 +49,7 @@ export default function Requests() {
   return (
     <div className="mx-auto max-w-xl px-5 py-14">
       <h1 className="font-display text-3xl font-bold text-teal">Request support</h1>
-      <form onSubmit={submit} className="mt-6 grid gap-4 rounded-2xl bg-white border border-teal/10 p-6">
+      <form onSubmit={submit} className="mt-6 grid gap-4 rounded-panel bg-white border border-teal/10 p-6">
         <label className="text-sm">What do you need?
           <select name="request_type" className={input}>
             {types.map(t => <option key={t.v} value={t.v}>{t.l}</option>)}

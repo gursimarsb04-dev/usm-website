@@ -75,7 +75,7 @@ export default async function Donate() {
             <p className="mt-2 leading-relaxed text-muted">
               Campus SSAs can fundraise under USM&apos;s EIN through fiscal sponsorship, so donors to your chapter get a
               tax receipt.{' '}
-              <a href={`mailto:${CONTACT_EMAIL}?subject=Fiscal%20sponsorship%20for%20our%20SSA`} className="font-semibold text-brand hover:text-brand-hover">
+              <a href={`mailto:${CONTACT_EMAIL}?subject=Fiscal%20sponsorship%20for%20our%20SSA`} className="font-semibold text-brand-hover underline underline-offset-2 hover:text-navy">
                 Email us to set it up
               </a>
               .

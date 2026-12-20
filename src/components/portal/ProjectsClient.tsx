@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { TASK_STATUSES } from '@/lib/ops-constants';
 
 const input = 'mt-1 w-full rounded-xl border border-teal/20 bg-white px-3 py-2 text-sm';
-const label = 'block text-xs font-semibold uppercase tracking-wider text-teal-soft';
+const label = 'block text-xs font-semibold text-teal-soft';
 
 export default function ProjectsClient({
   projects,
@@ -71,7 +71,7 @@ export default function ProjectsClient({
 
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-2">
-      <section className="rounded-2xl border border-teal/10 bg-white p-5">
+      <section className="rounded-panel border border-teal/10 bg-white p-5">
         <h2 className="font-display text-lg font-bold text-teal">Projects</h2>
         {canCreateProject && (
           <form onSubmit={createProject} className="mt-4 space-y-3 border-b border-teal/10 pb-4">
@@ -87,7 +87,7 @@ export default function ProjectsClient({
               <label className={label} htmlFor="pdue">Due</label>
               <input id="pdue" name="due_date" type="date" className={input} />
             </div>
-            <button type="submit" className="rounded-full bg-teal px-4 py-2 text-xs font-semibold text-white">Add project</button>
+            <button type="submit" className="rounded-btn bg-teal px-4 py-2 text-xs font-semibold text-white">Add project</button>
           </form>
         )}
         <ul className="mt-4 divide-y divide-teal/10">
@@ -101,7 +101,7 @@ export default function ProjectsClient({
         </ul>
       </section>
 
-      <section className="rounded-2xl border border-teal/10 bg-white p-5">
+      <section className="rounded-panel border border-teal/10 bg-white p-5">
         <h2 className="font-display text-lg font-bold text-teal">Tasks</h2>
         <form onSubmit={createTask} className="mt-4 space-y-3 border-b border-teal/10 pb-4">
           <div>
@@ -119,7 +119,7 @@ export default function ProjectsClient({
               {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
             </select>
           </div>
-          <button type="submit" className="rounded-full bg-teal px-4 py-2 text-xs font-semibold text-white">Add task</button>
+          <button type="submit" className="rounded-btn bg-teal px-4 py-2 text-xs font-semibold text-white">Add task</button>
         </form>
         {msg && <p className="mt-2 text-sm text-red-700">{msg}</p>}
         <ul className="mt-4 divide-y divide-teal/10">

@@ -45,7 +45,7 @@ export default function MinisiteThisWeek({
       <h2 className="mt-2 font-display text-3xl font-bold text-sc-primary">What&apos;s next</h2>
 
       {when ? (
-        <div className="mt-6 rounded-2xl bg-sc-primary/[0.06] px-5 py-4">
+        <div className="mt-6 rounded-panel bg-sc-primary/[0.06] px-5 py-4">
           <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">We meet</p>
           <p className="mt-1 font-display text-lg font-semibold text-sc-primary">{when}</p>
           {where ? <p className="text-sm text-stone-700">{where}</p> : null}
@@ -96,7 +96,7 @@ export default function MinisiteThisWeek({
           })}
         </ul>
       ) : (
-        <div className="mt-6 rounded-2xl border border-dashed border-sc-primary/20 px-5 py-6">
+        <div className="mt-6 rounded-panel border border-dashed border-sc-primary/20 px-5 py-6">
           <p className="text-stone-700">Nothing on the calendar yet. Events are announced on Instagram first.</p>
           {c.instagram ? (
             <a

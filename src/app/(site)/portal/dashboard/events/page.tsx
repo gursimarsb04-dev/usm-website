@@ -58,7 +58,7 @@ export default function PortalEvents() {
   return (
     <div className="mx-auto max-w-xl px-5 py-14">
       <h1 className="font-display text-3xl font-bold text-teal">Events</h1>
-      <form onSubmit={submit} className="mt-6 grid gap-3 rounded-2xl bg-white border border-teal/10 p-6">
+      <form onSubmit={submit} className="mt-6 grid gap-3 rounded-panel bg-white border border-teal/10 p-6">
         <input name="title" required placeholder="Event title" className={input} />
         <input name="starts_at" required type="datetime-local" className={input} />
         <input name="location" placeholder="Location" className={input} />

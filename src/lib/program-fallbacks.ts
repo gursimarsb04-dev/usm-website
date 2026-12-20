@@ -120,12 +120,11 @@ export const programFallbacks: Program[] = [
     title: 'Leadership Retreat',
     pillar: 'SSA Network',
     tagline: 'For the board members holding it all together.',
-    body: 'Annual retreats for SSA board members across the West Coast, Midwest, and East Coast — come recharge, swap what is working, and head back with a plan. This year: 65+ participants from 18 SSAs, and 95% felt more confident leading their chapter afterward.',
+    body: 'Annual retreats for SSA board members across the West Coast, Midwest, and East Coast — come recharge, swap what is working, and head back with a plan. This year: 65+ participants from 18 SSAs.',
     image: '/photos/prog-leadership-retreat.jpg',
     stats: [
       { value: '65+', label: 'Participants' },
       { value: '18', label: 'SSAs represented' },
-      { value: '95%', label: 'Felt more confident' },
     ],
   },
   {

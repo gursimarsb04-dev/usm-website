@@ -14,9 +14,9 @@ export default function DataTable<T>({
   rowKey: (row: T) => string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-teal/10 bg-white">
+    <div className="overflow-x-auto rounded-panel border border-teal/10 bg-white">
       <table className="w-full text-left text-sm">
-        <thead className="bg-mist/70 text-xs uppercase tracking-wider text-teal">
+        <thead className="bg-mist/70 text-xs text-teal">
           <tr>
             {columns.map(c => (
               <th key={c.header} scope="col" className={`px-4 py-3 font-bold ${c.className ?? ''}`}>

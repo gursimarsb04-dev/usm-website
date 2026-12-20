@@ -56,7 +56,7 @@ export default async function ProgramsPage({ params }: { params: { slug: string 
       <div className="mx-auto max-w-wrap px-5 py-14">
         {ssa.programs_content ? (
           <FadeUp>
-            <div className="max-w-2xl text-teal-ink/80 leading-relaxed whitespace-pre-line text-[15px]">
+            <div className="max-w-2xl text-ink leading-relaxed whitespace-pre-line text-[15px]">
               {ssa.programs_content}
             </div>
           </FadeUp>

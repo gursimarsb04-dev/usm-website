@@ -2,6 +2,7 @@ import FadeUp from '@/components/FadeUp';
 import type { Chapter } from '@/lib/chapters';
 import { chapterLinks, joinLink } from '@/lib/chapter-links';
 import InstagramGlyph from '@/components/ssa/InstagramGlyph';
+import { ExternalArrow } from '@/components/icons';
 
 const DEFAULT_WELCOME =
   'New to campus or new to Sikhi? You’re welcome here. No experience needed, and you don’t have to know anyone.';
@@ -39,8 +40,8 @@ export default function MinisiteJoin({ chapter: c }: { chapter: Chapter }) {
 
         <ol className="mt-10 grid gap-4 md:grid-cols-3">
           {steps.map((s, i) => (
-            <FadeUp key={s.title} delay={i * 80}>
-              <li className="flex h-full flex-col rounded-2xl bg-sc-on-primary/[0.07] p-6 ring-1 ring-sc-on-primary/10">
+            <li key={s.title}>
+              <FadeUp delay={i * 80} className="flex h-full flex-col rounded-panel bg-sc-on-primary/[0.07] p-6 ring-1 ring-sc-on-primary/10">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-sc-secondary font-display text-lg font-bold text-sc-on-secondary ring-1 ring-sc-primary/25">
                   {i + 1}
                 </span>
@@ -53,11 +54,11 @@ export default function MinisiteJoin({ chapter: c }: { chapter: Chapter }) {
                     rel="noopener noreferrer"
                     className="mt-5 inline-flex items-center gap-2 self-start font-semibold text-sc-secondary underline decoration-2 underline-offset-4"
                   >
-                    {s.cta} ↗
+                    {s.cta} <ExternalArrow className="inline h-4 w-4" />
                   </a>
                 ) : null}
-              </li>
-            </FadeUp>
+              </FadeUp>
+            </li>
           ))}
         </ol>
 
@@ -69,7 +70,7 @@ export default function MinisiteJoin({ chapter: c }: { chapter: Chapter }) {
                   href={l.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-sc-on-primary/25 px-4 py-2 text-sm font-semibold transition-colors hover:bg-sc-on-primary/10"
+                  className="inline-flex items-center gap-2 rounded-btn border border-sc-on-primary/25 px-4 py-2 text-sm font-semibold transition-colors hover:bg-sc-on-primary/10"
                 >
                   {l.key === 'instagram' ? <InstagramGlyph className="h-4 w-4" /> : null}
                   {l.label}

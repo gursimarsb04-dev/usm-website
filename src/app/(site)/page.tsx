@@ -2,6 +2,7 @@
 // Every number on this page is in DESIGN.md's verified source list: Notion
 // records marked Current and verified, or approved Story Bank summaries. Do not
 // add a stat here without a source, response count and date.
+import Image from 'next/image';
 import Link from 'next/link';
 import ChapterMarquee from '@/components/ChapterMarquee';
 import JsonLd from '@/components/JsonLd';
@@ -33,9 +34,9 @@ const MENTOR_MAIL = 'mailto:info@unitedsikhmovement.org?subject=Becoming%20a%20U
 // Local photos already published on the site. Captions name only what is
 // known about each photo; years are left off where the album date isn't confirmed.
 const prints = [
-  { src: '/photos/prog-hackathon.jpg', alt: 'Participants and mentors of 13Hacks 2026 gathered on stage at UC Berkeley', caption: '13Hacks · Jan 2026', cls: 'md:left-0 md:top-2.5 md:w-[56%] md:-rotate-2', ratio: 'aspect-[4/3] md:aspect-[4/5]' },
-  { src: '/photos/hero.jpg', alt: 'A large group of Sikh students posing on a lawn under autumn trees at an Inter-SSA Conference', caption: 'Inter-SSA Conference', cls: 'hidden md:block md:right-0 md:top-0 md:w-[44%] md:rotate-[2.5deg]', ratio: 'aspect-square' },
-  { src: '/photos/prog-leadership-retreat.jpg', alt: 'SSA leaders cheering together outside a wooden lodge at a USM Leadership Retreat', caption: 'Leadership Retreat', cls: 'hidden md:block md:bottom-0 md:right-[6%] md:w-[46%] md:-rotate-1', ratio: 'aspect-[4/3]' },
+  { src: '/photos/prog-hackathon.jpg', alt: 'Participants and mentors of 13Hacks 2026 gathered on stage at UC Berkeley', w: 1200, h: 800, caption: '13Hacks · Jan 2026', cls: 'md:left-0 md:top-2.5 md:w-[56%] md:-rotate-2', ratio: 'aspect-[4/3] md:aspect-[4/5]' },
+  { src: '/photos/hero.jpg', alt: 'A large group of Sikh students posing on a lawn under autumn trees at an Inter-SSA Conference', w: 2400, h: 1600, caption: 'Inter-SSA Conference', cls: 'hidden md:block md:right-0 md:top-0 md:w-[44%] md:rotate-[2.5deg]', ratio: 'aspect-square' },
+  { src: '/photos/prog-leadership-retreat.jpg', alt: 'SSA leaders cheering together outside a wooden lodge at a USM Leadership Retreat', w: 1600, h: 1066, caption: 'Leadership Retreat', cls: 'hidden md:block md:bottom-0 md:right-[6%] md:w-[46%] md:-rotate-1', ratio: 'aspect-[4/3]' },
 ];
 
 const stats = [
@@ -164,13 +165,20 @@ export default async function Home() {
           </div>
 
           <div className="relative md:h-[460px]" role="group" aria-label="Photos from USM events">
-            {prints.map((p) => (
+            {prints.map((p, i) => (
               <figure
                 key={p.src}
                 className={`relative m-0 -rotate-[1.5deg] bg-white px-2.5 pt-2.5 shadow-[0_18px_40px_rgba(0,0,0,.35)] md:absolute ${p.cls}`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.src} alt={p.alt} className={`block w-full object-cover ${p.ratio}`} loading="eager" />
+                <Image
+                  src={p.src}
+                  alt={p.alt}
+                  width={p.w}
+                  height={p.h}
+                  sizes="(min-width: 768px) 320px, 100vw"
+                  priority={i === 0}
+                  className={`block w-full object-cover ${p.ratio}`}
+                />
                 <figcaption className="px-0.5 pb-2.5 pt-2 font-serif text-lg font-semibold italic text-ink">{p.caption}</figcaption>
               </figure>
             ))}
