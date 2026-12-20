@@ -44,10 +44,10 @@ export default function UpdatePagePanel({ slug }: { slug: string }) {
   }
 
   return (
-    <section aria-labelledby="update-page-heading" className="rounded-2xl border-2 border-gold bg-white p-6">
-      <p className="font-display text-[11px] uppercase tracking-widest text-brand">Chapter leaders only</p>
+    <section aria-labelledby="update-page-heading" className="rounded-panel border-2 border-gold bg-white p-6">
+      <p className="font-display text-[11px] text-brand">Chapter leaders only</p>
       <h2 id="update-page-heading" className="mt-1 font-display text-xl font-bold text-teal">Update this page</h2>
-      <p className="mt-2 text-sm text-teal-ink/70">Describe what you want changed in plain language. For example: &ldquo;Add Simran as our new treasurer&rdquo; or &ldquo;We now meet Thursdays at 7.&rdquo;</p>
+      <p className="mt-2 text-sm text-muted">Describe what you want changed in plain language. For example: &ldquo;Add Simran as our new treasurer&rdquo; or &ldquo;We now meet Thursdays at 7.&rdquo;</p>
       <form onSubmit={send} className="mt-4 space-y-3">
         <label htmlFor="page-update" className="sr-only">What should change?</label>
         <textarea id="page-update" rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} className={inputCls} placeholder="What would you like to change?" />
@@ -58,8 +58,8 @@ export default function UpdatePagePanel({ slug }: { slug: string }) {
         <ul className="mt-5 space-y-2 border-t border-teal/10 pt-4">
           {changes.map((c) => (
             <li key={c.id} className="flex items-start justify-between gap-3 text-sm">
-              <span className="text-teal-ink/80">{(c.notes ?? '').length > 90 ? `${(c.notes ?? '').slice(0, 90)}…` : c.notes}</span>
-              <span className="shrink-0 rounded-full bg-mist px-2.5 py-0.5 text-xs font-semibold capitalize text-teal">{statusOf(c.approved)}</span>
+              <span className="text-ink">{(c.notes ?? '').length > 90 ? `${(c.notes ?? '').slice(0, 90)}…` : c.notes}</span>
+              <span className="shrink-0 rounded-btn bg-mist px-2.5 py-0.5 text-xs font-semibold capitalize text-teal">{statusOf(c.approved)}</span>
             </li>
           ))}
         </ul>

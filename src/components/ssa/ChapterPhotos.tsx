@@ -35,10 +35,10 @@ export default function ChapterPhotos({
       {wrapped ? (
         <Link
           href={`/ssas/${c.slug}/wrapped`}
-          className={`block rounded-2xl bg-teal p-5 text-white transition-colors hover:bg-teal-ink ${photos.length ? 'mt-4' : ''}`}
+          className={`block rounded-panel bg-teal p-5 text-white transition-colors hover:bg-teal-ink ${photos.length ? 'mt-4' : ''}`}
         >
-          <div className="text-[11px] uppercase tracking-widest text-gold">{wrapped.school_year} Wrapped</div>
-          <div className="mt-1 font-display text-lg font-bold">See the year in numbers →</div>
+          <div className="text-[11px] text-gold">{wrapped.school_year} Wrapped</div>
+          <div className="mt-1 font-display text-lg font-bold">See the year in numbers</div>
         </Link>
       ) : null}
     </section>

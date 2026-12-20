@@ -26,12 +26,12 @@ export default function ReviewActions({ id, status }: { id: string; status: stri
     <div className="flex flex-wrap items-center gap-2">
       {status === 'pending' && (
         <>
-          <button type="button" disabled={busy} onClick={() => act('approve')} className="rounded-full bg-teal px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">Approve</button>
-          <button type="button" disabled={busy} onClick={() => act('reject')} className="rounded-full border border-teal/20 px-3 py-1.5 text-xs font-semibold text-teal disabled:opacity-60">Reject</button>
+          <button type="button" disabled={busy} onClick={() => act('approve')} className="rounded-btn bg-teal px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">Approve</button>
+          <button type="button" disabled={busy} onClick={() => act('reject')} className="rounded-btn border border-teal/20 px-3 py-1.5 text-xs font-semibold text-teal disabled:opacity-60">Reject</button>
         </>
       )}
       {status === 'applied' && (
-        <button type="button" disabled={busy} onClick={() => act('revert')} className="rounded-full border border-amber-500/40 px-3 py-1.5 text-xs font-semibold text-amber-800 disabled:opacity-60">Revert</button>
+        <button type="button" disabled={busy} onClick={() => act('revert')} className="rounded-btn border border-amber-500/40 px-3 py-1.5 text-xs font-semibold text-amber-800 disabled:opacity-60">Revert</button>
       )}
       {err && <span className="text-xs text-red-700">{err}</span>}
     </div>

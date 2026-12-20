@@ -9,6 +9,7 @@ import { supabasePublic } from '@/lib/supabase-public';
 import { SSA_PUBLIC_COLUMNS } from '@/lib/ssa-columns';
 import type { SSA, Wrapped } from '@/lib/types';
 import { ssaFallbacks } from '@/lib/ssa-fallback';
+import { ArrowRight } from '@/components/icons';
 
 export const revalidate = 300;
 
@@ -73,7 +74,7 @@ export default async function WrappedPage({ params }: { params: { slug: string }
         </FadeUp>
 
         {w.biggest_moment && (
-          <FadeUp className="rounded-3xl bg-teal p-8 text-center">
+          <FadeUp className="rounded-panel bg-teal p-8 text-center">
             <p className="font-display tracking-widest uppercase text-gold text-xs mb-3">
               Biggest moment
             </p>
@@ -85,7 +86,7 @@ export default async function WrappedPage({ params }: { params: { slug: string }
           <FadeUp className="grid grid-cols-2 gap-3">
             {photos.slice(0, 6).map((url, i) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={i} src={url} alt={`${s.name} — ${w.school_year} highlight ${i + 1}`} className="aspect-square object-cover rounded-2xl" />
+              <img key={i} src={url} alt={`${s.name} — ${w.school_year} highlight ${i + 1}`} className="aspect-square object-cover rounded-panel" />
             ))}
           </FadeUp>
         )}
@@ -105,7 +106,7 @@ export default async function WrappedPage({ params }: { params: { slug: string }
             One chapter in a network of 40+ SSAs.
           </p>
           <Link href={`/ssas/${s.slug}`} className="inline-block text-gold font-semibold underline underline-offset-4">
-            Visit {s.name} →
+            Visit {s.name} <ArrowRight className="inline h-4 w-4" />
           </Link>
         </FadeUp>
       </div>

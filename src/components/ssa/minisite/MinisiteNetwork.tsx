@@ -2,6 +2,7 @@ import Link from 'next/link';
 import FadeUp from '@/components/FadeUp';
 import type { Chapter } from '@/lib/chapters';
 import { mainOriginForChapterRequest, usmHref } from '@/lib/chapter-request';
+import { ArrowRight } from '@/components/icons';
 
 const PROGRAMS = [
   { title: '13Hacks', body: 'The Sikh hackathon', href: '/programs/hackathon' },
@@ -31,7 +32,7 @@ export default function MinisiteNetwork({ chapter: c, nearby }: { chapter: Chapt
                 <li key={n.slug}>
                   <Link
                     href={usmHref(`/ssas/${n.slug}`, origin)}
-                    className="flex items-center gap-3 rounded-2xl border border-sc-primary/10 px-4 py-3 transition-colors hover:border-sc-primary/30"
+                    className="flex items-center gap-3 rounded-panel border border-sc-primary/10 px-4 py-3 transition-colors hover:border-sc-primary/30"
                   >
                     <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal text-xs font-bold text-gold">
                       {n.initials}
@@ -57,13 +58,13 @@ export default function MinisiteNetwork({ chapter: c, nearby }: { chapter: Chapt
               <li key={p.href}>
                 <Link
                   href={usmHref(p.href, origin)}
-                  className="flex items-center justify-between gap-3 rounded-2xl bg-sc-primary/[0.04] px-4 py-3 transition-colors hover:bg-sc-primary/[0.08]"
+                  className="flex items-center justify-between gap-3 rounded-panel bg-sc-primary/[0.04] px-4 py-3 transition-colors hover:bg-sc-primary/[0.08]"
                 >
                   <span>
                     <span className="block font-semibold text-sc-primary">{p.title}</span>
                     <span className="block text-sm text-stone-500">{p.body}</span>
                   </span>
-                  <span aria-hidden className="text-stone-400">→</span>
+                  <ArrowRight className="h-4 w-4 text-stone-400" />
                 </Link>
               </li>
             ))}

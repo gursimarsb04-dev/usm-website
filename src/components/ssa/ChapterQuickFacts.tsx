@@ -16,11 +16,11 @@ export default function ChapterQuickFacts({ chapter: c }: { chapter: Chapter }) 
   if (!facts.length) return null;
 
   return (
-    <section className="rounded-2xl border border-teal/10 bg-white/80 px-4 py-3">
+    <section className="rounded-panel border border-teal/10 bg-white/80 px-4 py-3">
       <dl className="grid gap-3" style={{ gridTemplateColumns: `repeat(${Math.min(facts.length, 3)}, minmax(0, 1fr))` }}>
         {facts.map((f) => (
           <div key={f.label} className="min-w-0 text-center">
-            <dt className="text-[10px] font-semibold uppercase tracking-widest text-teal-soft">{f.label}</dt>
+            <dt className="text-[10px] font-semibold text-teal-soft">{f.label}</dt>
             <dd className="mt-0.5 truncate font-display text-sm font-semibold text-teal-ink">{f.value}</dd>
           </div>
         ))}

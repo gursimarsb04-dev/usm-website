@@ -31,7 +31,7 @@ export default async function MyWorkPage() {
     <>
       <PageHeader eyebrow={ctx.role === 'director' ? 'Staff' : 'Sevadaar'} title="My work" description="Assigned grants, tasks, and help requests." />
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <Panel title="Grants" href="/portal/grants" hrefLabel="All grants →">
+        <Panel title="Grants" href="/portal/grants" hrefLabel="All grants">
           {!grants.data.length ? (
             <EmptyState title="No grants assigned" body="When a director assigns you a grant, it appears here." actionLabel="Browse grants" actionHref="/portal/grants" />
           ) : (

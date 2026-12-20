@@ -21,7 +21,7 @@ export default async function GrantsPage() {
         description="Create, assign, and move opportunities through Draft Zero."
         actions={
           ctx.role === 'director' ? (
-            <Link href="/portal/grants/new" className="rounded-full bg-teal px-4 py-2 text-sm font-semibold text-white">
+            <Link href="/portal/grants/new" className="rounded-btn bg-teal px-4 py-2 text-sm font-semibold text-white">
               New grant
             </Link>
           ) : undefined

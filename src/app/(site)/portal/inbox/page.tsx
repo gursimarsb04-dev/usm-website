@@ -55,7 +55,7 @@ export default async function InboxPage() {
       <PageHeader eyebrow="Director" title="Inbox" description="Things waiting on you — approvals, help, deadlines, and overdue work." />
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {queues.map((q) => (
-          <div key={q.key} className="rounded-2xl border border-teal/10 bg-white px-4 py-3">
+          <div key={q.key} className="rounded-panel border border-teal/10 bg-white px-4 py-3">
             <p className="font-display text-sm font-bold text-teal">{q.title}</p>
           </div>
         ))}

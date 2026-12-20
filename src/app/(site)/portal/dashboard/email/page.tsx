@@ -47,7 +47,7 @@ export default function EmailBlastPage() {
         )}
         <button
           onClick={() => { setState('idle'); setSubject(''); setMessage(''); }}
-          className="mt-6 rounded-full bg-teal text-white px-8 py-3 font-display font-semibold hover:bg-teal-ink transition-colors">
+          className="mt-6 rounded-btn bg-teal text-white px-8 py-3 font-display font-semibold hover:bg-teal-ink transition-colors">
           Send another
         </button>
         <div className="mt-4">
@@ -61,8 +61,7 @@ export default function EmailBlastPage() {
 
   return (
     <div className="mx-auto max-w-xl px-5 py-14">
-      <Link href="/portal/dashboard" className="text-sm text-teal-soft underline underline-offset-4">
-        ← Back to dashboard
+      <Link href="/portal/dashboard" className="text-sm text-teal-soft underline underline-offset-4">Back to dashboard
       </Link>
       <h1 className="font-display text-3xl font-bold text-teal mt-4">Email your community</h1>
       <p className="text-sm text-teal-soft mt-1">
