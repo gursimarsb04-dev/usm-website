@@ -34,7 +34,7 @@ const MENTOR_MAIL = 'mailto:info@unitedsikhmovement.org?subject=Becoming%20a%20U
 // Local photos already published on the site. Captions name only what is
 // known about each photo; years are left off where the album date isn't confirmed.
 const prints = [
-  { src: '/photos/prog-hackathon.jpg', alt: 'Participants and mentors of 13Hacks 2026 gathered on stage at UC Berkeley', w: 1200, h: 800, caption: '13Hacks · Jan 2026', cls: 'md:left-0 md:top-2.5 md:w-[56%] md:-rotate-2', ratio: 'aspect-[4/3] md:aspect-[4/5]' },
+  { src: '/photos/prog-hackathon.jpg', alt: 'Participants and mentors of 13Hacks 2026 gathered on stage at UC Berkeley', w: 1200, h: 800, caption: '13Hacks · Jan 2027', cls: 'md:left-0 md:top-2.5 md:w-[56%] md:-rotate-2', ratio: 'aspect-[4/3] md:aspect-[4/5]' },
   { src: '/photos/hero.jpg', alt: 'A large group of Sikh students posing on a lawn under autumn trees at an Inter-SSA Conference', w: 2400, h: 1600, caption: 'Inter-SSA Conference', cls: 'hidden md:block md:right-0 md:top-0 md:w-[44%] md:rotate-[2.5deg]', ratio: 'aspect-square' },
   { src: '/photos/prog-leadership-retreat.jpg', alt: 'SSA leaders cheering together outside a wooden lodge at a USM Leadership Retreat', w: 1600, h: 1066, caption: 'Leadership Retreat', cls: 'hidden md:block md:bottom-0 md:right-[6%] md:w-[46%] md:-rotate-1', ratio: 'aspect-[4/3]' },
 ];
@@ -286,9 +286,9 @@ export default async function Home() {
         <div className="mt-8 grid items-start gap-7 md:grid-cols-[1.3fr_1fr] md:gap-14">
           <figure className="m-0">
             <blockquote className="m-0 font-serif text-[28px] font-medium italic leading-tight text-navy md:text-[38px]">
-              “SSA leaders leave with institutional knowledge, real relationships, and a shared sense of purpose.”
+              “Ever since Camp Kudrat my life has changed. I started doing Kirtan Sohila before sleeping and let go of my anxiety pills. When my parents saw the change in me, they also started following the Sikh path.”
             </blockquote>
-            <figcaption className="mt-4 text-sm text-muted">From USM&apos;s Leadership Retreat description</figcaption>
+            <figcaption className="mt-4 text-sm text-muted">Camp Kudrat attendee</figcaption>
           </figure>
           <dl className="m-0 border-t border-ink">
             {voices.map((v) => (
