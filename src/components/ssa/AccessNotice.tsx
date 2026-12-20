@@ -29,17 +29,17 @@ export default function AccessNotice({ state }: { state: Blocked }) {
     <div className="mx-auto max-w-xl px-5 py-20 text-center">
       <span className="inline-block h-3 w-3 rotate-45 bg-gold/70" aria-hidden />
       <h1 className="mt-4 font-display text-2xl font-bold text-teal">{c.title}</h1>
-      <p className="mt-3 leading-relaxed text-teal-ink/70">{c.body}</p>
+      <p className="mt-3 leading-relaxed text-muted">{c.body}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         {state.status === 'signed-out' && (
-          <Link href={LOGIN_HREF} className="rounded-full bg-teal px-6 py-3 font-display font-semibold text-white hover:bg-teal-ink">
+          <Link href={LOGIN_HREF} className="rounded-btn bg-teal px-6 py-3 font-display font-semibold text-white hover:bg-teal-ink">
             Sign in
           </Link>
         )}
-        <Link href="/contact" className="rounded-full border-2 border-teal px-6 py-3 font-display font-semibold text-teal hover:bg-teal hover:text-white">
+        <Link href="/contact" className="rounded-btn border-2 border-teal px-6 py-3 font-display font-semibold text-teal hover:bg-teal hover:text-white">
           Contact USM
         </Link>
-        <Link href="/" className="rounded-full px-6 py-3 font-semibold text-teal-soft underline decoration-gold underline-offset-4">
+        <Link href="/" className="rounded-btn px-6 py-3 font-semibold text-teal-soft underline decoration-gold underline-offset-4">
           Back to home
         </Link>
       </div>

@@ -7,17 +7,17 @@ export default function ChapterLayout({ children }: { children: React.ReactNode 
 
   return (
     <div className="group/chapter flex min-h-screen flex-col bg-sand">
-      <header className="border-b border-teal/10 bg-white/80 backdrop-blur-sm">
+      <header className="border-b border-rule bg-white/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-lg items-center justify-between px-5 py-2.5 group-has-[[data-minisite]]/chapter:max-w-wrap sm:group-has-[[data-minisite]]/chapter:px-8">
           <Link
             href={usmHref('/', mainOrigin)}
-            className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-teal/70 transition-colors hover:text-teal"
+            className="font-display text-sm font-semibold text-navy transition-colors hover:text-brand"
           >
             United Sikh Movement
           </Link>
           <Link
             href={usmHref('/ssas', mainOrigin)}
-            className="text-xs font-semibold text-teal-soft transition-colors hover:text-teal"
+            className="text-sm font-semibold text-brand transition-colors hover:text-brand-hover"
           >
             Find an SSA
           </Link>

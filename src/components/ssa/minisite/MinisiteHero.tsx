@@ -67,12 +67,12 @@ export default function MinisiteHero({
             <img
               src={d.logo_url || c.image!}
               alt={`${c.displayName} logo`}
-              className="h-16 w-16 rounded-2xl object-cover ring-2 ring-sc-secondary sm:h-20 sm:w-20"
+              className="h-16 w-16 rounded-panel object-cover ring-2 ring-sc-secondary sm:h-20 sm:w-20"
             />
           ) : (
             <div
               aria-hidden
-              className="grid h-16 w-16 place-items-center rounded-2xl bg-sc-secondary sm:h-20 sm:w-20"
+              className="grid h-16 w-16 place-items-center rounded-panel bg-sc-secondary sm:h-20 sm:w-20"
             >
               <span className={`font-display font-bold tracking-tight text-sc-on-secondary ${c.initials.length > 3 ? 'text-base sm:text-lg' : 'text-xl sm:text-2xl'}`}>
                 {c.initials}

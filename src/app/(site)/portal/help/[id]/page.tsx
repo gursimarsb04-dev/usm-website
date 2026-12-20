@@ -24,7 +24,7 @@ export default async function HelpDetailPage({ params }: { params: { id: string 
 
   return (
     <>
-      <Link href="/portal/help" className="text-xs font-semibold text-teal-soft">← All requests</Link>
+      <Link href="/portal/help" className="text-xs font-semibold text-teal-soft">All requests</Link>
       <div className="mt-3" />
       <PageHeader
         eyebrow={req.category}

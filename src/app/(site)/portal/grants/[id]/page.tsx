@@ -27,8 +27,7 @@ export default async function GrantDetailPage({ params }: { params: { id: string
 
   return (
     <>
-      <Link href="/portal/grants" className="text-xs font-semibold text-teal-soft hover:text-brand">
-        ← All grants
+      <Link href="/portal/grants" className="text-xs font-semibold text-teal-soft hover:text-brand">All grants
       </Link>
       <div className="mt-3" />
       <PageHeader

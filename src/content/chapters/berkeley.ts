@@ -26,7 +26,7 @@ export const berkeley: ChapterMinisiteContent = {
     location: 'Krutch Theater, Clark Kerr Campus',
     blurb:
       'USM’s Sikh hackathon returns to Berkeley for a second year: a weekend of building with mentors from across tech.',
-    cta: { label: 'Learn more', href: '/programs/hackathon' },
+    cta: { label: 'About 13Hacks', href: '/programs/hackathon' },
     note: 'Applications close Dec 24',
   },
   pillars: [

@@ -5,7 +5,7 @@ export default function DataNotice({ errors, what }: { errors: (string | null | 
   return (
     <div role="status" className="mb-6 rounded-xl border border-gold-deep/40 bg-gold/20 px-4 py-3 text-sm text-teal-ink">
       <p className="font-semibold">Some {what ?? 'data'} could not be loaded.</p>
-      <p className="mt-0.5 text-xs text-teal-ink/70">
+      <p className="mt-0.5 text-xs text-muted">
         The Director/Sevadaar tables (migration 011) may not be applied yet, or your role cannot read them.
         {' '}Details: {Array.from(new Set(real)).join(' · ')}
       </p>

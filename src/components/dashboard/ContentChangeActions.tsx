@@ -36,7 +36,7 @@ export default function ContentChangeActions({ id }: { id: string }) {
           type="button"
           disabled={busy !== null}
           onClick={() => decide('approve')}
-          className="rounded-full bg-teal px-4 py-1.5 text-xs font-semibold text-white hover:bg-teal-ink disabled:opacity-50"
+          className="rounded-btn bg-teal px-4 py-1.5 text-xs font-semibold text-white hover:bg-teal-ink disabled:opacity-50"
         >
           {busy === 'approve' ? 'Approving…' : 'Approve'}
         </button>
@@ -44,7 +44,7 @@ export default function ContentChangeActions({ id }: { id: string }) {
           type="button"
           disabled={busy !== null}
           onClick={() => decide('reject')}
-          className="rounded-full border-2 border-teal px-4 py-1 text-xs font-semibold text-teal hover:bg-teal hover:text-white disabled:opacity-50"
+          className="rounded-btn border-2 border-teal px-4 py-1 text-xs font-semibold text-teal hover:bg-teal hover:text-white disabled:opacity-50"
         >
           {busy === 'reject' ? 'Rejecting…' : 'Reject'}
         </button>

@@ -19,7 +19,7 @@ type Grant = {
 };
 
 const input = 'mt-1 w-full rounded-xl border border-teal/20 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30';
-const label = 'block text-xs font-semibold uppercase tracking-wider text-teal-soft';
+const label = 'block text-xs font-semibold text-teal-soft';
 
 export default function GrantForm({
   grant,
@@ -77,7 +77,7 @@ export default function GrantForm({
   }
 
   return (
-    <form onSubmit={save} className="space-y-4 rounded-2xl border border-teal/10 bg-white p-5">
+    <form onSubmit={save} className="space-y-4 rounded-panel border border-teal/10 bg-white p-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={label} htmlFor="title">Title</label>
@@ -158,7 +158,7 @@ export default function GrantForm({
       <button
         type="submit"
         disabled={busy}
-        className="rounded-full bg-teal px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+        className="rounded-btn bg-teal px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
       >
         {busy ? 'Saving…' : grant?.id ? 'Save grant' : 'Create grant'}
       </button>

@@ -43,8 +43,8 @@ export default function ChapterEvents({
       <h2 className="font-display text-xl font-bold text-teal">Next up</h2>
 
       {upcoming.length === 0 ? (
-        <div className="mt-3 rounded-2xl border border-dashed border-teal/20 bg-white/60 px-5 py-6 text-center">
-          <p className="text-teal-ink/80">No events posted yet.</p>
+        <div className="mt-3 rounded-panel border border-dashed border-teal/20 bg-white/60 px-5 py-6 text-center">
+          <p className="text-ink">No events posted yet.</p>
           {c.instagram ? (
             <a
               href={c.instagram.url}
@@ -64,11 +64,11 @@ export default function ChapterEvents({
             const { day, mon, time } = fmtDay(e.starts_at);
             const external = e.registration_url && !e.registration_url.startsWith('/');
             return (
-              <li key={e.id} className="rounded-2xl border border-teal/10 bg-white p-4 shadow-sm">
+              <li key={e.id} className="rounded-panel border border-teal/10 bg-white p-4 shadow-sm">
                 <div className="flex gap-3">
                   <div className="w-12 shrink-0 rounded-xl bg-mist py-1.5 text-center">
                     <div className="font-display text-xl font-bold leading-none text-teal">{day}</div>
-                    <div className="mt-0.5 text-[10px] uppercase tracking-widest text-teal-soft">{mon}</div>
+                    <div className="mt-0.5 text-[10px] text-teal-soft">{mon}</div>
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="font-display font-semibold text-teal-ink">{e.title}</div>

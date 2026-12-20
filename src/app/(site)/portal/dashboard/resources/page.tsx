@@ -20,13 +20,13 @@ export default async function LeaderResources() {
       <h1 className="font-display text-3xl font-bold text-teal">Leader toolkit</h1>
       {categories.map((cat) => (
         <div key={cat} className="mt-8">
-          <h2 className="font-display text-xs uppercase tracking-[0.25em] text-brand mb-3">{cat}</h2>
+          <h2 className="font-display text-xs text-brand mb-3">{cat}</h2>
           <div className="space-y-2">
             {gated.filter((r) => r.category === cat).map((r, i) => (
               <a key={i} href={r.fileUrl || r.externalUrl || '#'} target="_blank" rel="noreferrer"
                 className="block rounded-xl bg-white border border-teal/10 p-4 hover:border-gold transition-colors">
                 <div className="font-semibold text-teal-ink">{r.title}</div>
-                {r.description && <div className="text-sm text-teal-ink/70">{r.description}</div>}
+                {r.description && <div className="text-sm text-muted">{r.description}</div>}
               </a>
             ))}
           </div>

@@ -13,7 +13,7 @@ export default function ChapterAbout({ chapter: c }: { chapter: Chapter }) {
     return (
       <section>
         <h2 className="font-display text-xl font-bold text-teal">About</h2>
-        <p className="mt-3 leading-relaxed text-teal-ink/80">{WHAT_IS_SSA}</p>
+        <p className="mt-3 leading-relaxed text-ink">{WHAT_IS_SSA}</p>
       </section>
     );
   }
@@ -23,13 +23,13 @@ export default function ChapterAbout({ chapter: c }: { chapter: Chapter }) {
       <h2 className="font-display text-xl font-bold text-teal">About</h2>
 
       {ownAbout ? (
-        <p className="mt-3 whitespace-pre-line leading-relaxed text-teal-ink/85">{ownAbout}</p>
+        <p className="mt-3 whitespace-pre-line leading-relaxed text-ink">{ownAbout}</p>
       ) : null}
 
       {!ownAbout &&
         research.map((a) => (
           <div key={a.sourceUrl + a.text.slice(0, 24)} className="mt-3">
-            <p className="leading-relaxed text-teal-ink/85">{a.text}</p>
+            <p className="leading-relaxed text-ink">{a.text}</p>
             <p className="mt-1.5 text-xs text-teal-soft">
               Source:{' '}
               <a href={a.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-teal">
@@ -41,7 +41,7 @@ export default function ChapterAbout({ chapter: c }: { chapter: Chapter }) {
 
       {!ownAbout && !research.length && c.bio ? (
         <div className="mt-3">
-          <p className="whitespace-pre-line leading-relaxed text-teal-ink/85">{c.bio}</p>
+          <p className="whitespace-pre-line leading-relaxed text-ink">{c.bio}</p>
           {c.instagram ? (
             <p className="mt-1.5 text-xs text-teal-soft">
               From Instagram{' '}

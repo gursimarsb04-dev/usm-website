@@ -15,9 +15,9 @@ export default function ChaptersClient({ chapters }: { chapters: any[] }) {
   }
 
   return (
-    <div className="mt-6 overflow-x-auto rounded-2xl border border-teal/10 bg-white">
+    <div className="mt-6 overflow-x-auto rounded-panel border border-teal/10 bg-white">
       <table className="min-w-full text-left text-sm">
-        <thead className="border-b border-teal/10 text-xs uppercase tracking-wider text-teal-soft">
+        <thead className="border-b border-teal/10 text-xs text-teal-soft">
           <tr>
             <th className="px-4 py-3">Chapter</th>
             <th className="px-4 py-3">Network</th>
