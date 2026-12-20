@@ -13,7 +13,8 @@
 
 import { supabasePublic } from '@/lib/supabase-public';
 import { SSA_PUBLIC_COLUMNS } from '@/lib/ssa-columns';
-import { eventsCatalog, registerHref } from '@/lib/events-catalog';
+import { registerHref } from '@/lib/events-catalog';
+import { getDisplayCatalog } from '@/lib/cms';
 import { regionForState, type Region } from '@/lib/regions';
 
 export type CalendarEvent = {
@@ -44,6 +45,8 @@ type EventRow = {
   registration_url: string | null;
   type?: string | null;
   status?: string | null;
+  /** Migration 018: national catalog rows, listed below from the catalog instead. */
+  show_in_catalog?: boolean | null;
   ssa_id: string | null;
   ssas: { name: string | null; slug: string | null; state: string | null } | null;
 };
@@ -86,7 +89,7 @@ export async function getUpcomingCalendarEvents(): Promise<CalendarEvent[]> {
     // Hide events awaiting admin approval. Done in JS (not a .neq query) so this
     // keeps working before migration 005 adds the `status` column — a row with
     // no status reads undefined and is treated as approved.
-    .filter((e) => e.status !== 'pending')
+    .filter((e) => e.status !== 'pending' && e.show_in_catalog !== true && !!e.starts_at)
     .map((e) => ({
     id: e.id,
     title: e.title,
@@ -104,7 +107,7 @@ export async function getUpcomingCalendarEvents(): Promise<CalendarEvent[]> {
   // National catalog events that have a real date and haven't passed. These are
   // USM-run, so they carry no chapter/region. registerHref points at the bespoke
   // landing page (e.g. /retreat) when one exists, else the generic register route.
-  const fromCatalog: CalendarEvent[] = eventsCatalog
+  const fromCatalog: CalendarEvent[] = (await getDisplayCatalog())
     .filter((e) => e.startsAt && new Date(e.startsAt).getTime() >= now)
     .map((e) => ({
       id: `catalog:${e.slug}`,

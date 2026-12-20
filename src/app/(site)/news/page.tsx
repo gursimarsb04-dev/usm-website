@@ -5,7 +5,7 @@ import { urlFor } from '@/lib/sanity';
 import { getAllPosts } from '@/lib/blog';
 import NewsList from './NewsList';
 
-export const revalidate = 600;
+export const revalidate = 60;
 export const metadata = {
   title: 'Blog',
   description:

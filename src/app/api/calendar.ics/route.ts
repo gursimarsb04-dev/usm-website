@@ -1,5 +1,5 @@
 import { supabasePublic } from '@/lib/supabase-public';
-import { eventsCatalog } from '@/lib/events-catalog';
+import { getDisplayCatalog } from '@/lib/cms';
 
 // iCalendar feed of USM events — subscribe once and USM stays in your calendar.
 // Merges the Supabase `events` table with the static registration catalog.
@@ -92,6 +92,8 @@ export async function GET(req: Request) {
     for (const e of data ?? []) {
       if (!e.starts_at) continue;
       if (e.is_current === false) continue;
+      // Migration 018 catalog rows are added below from the catalog, once.
+      if (e.show_in_catalog === true) continue;
       items.push({
         uid: `event-${e.id}@unitedsikhmovement.org`,
         title: e.title,
@@ -112,7 +114,7 @@ export async function GET(req: Request) {
   // wrong date or none at all. An event with no confirmed date simply doesn't
   // belong in a calendar yet.
   if (!ssaSlug) {
-    for (const c of eventsCatalog) {
+    for (const c of await getDisplayCatalog()) {
       if (!c.startsAt) continue;
       const start = new Date(c.startsAt);
       if (Number.isNaN(start.getTime())) continue;
