@@ -40,8 +40,8 @@ export default function MinisiteJoin({ chapter: c }: { chapter: Chapter }) {
 
         <ol className="mt-10 grid gap-4 md:grid-cols-3">
           {steps.map((s, i) => (
-            <FadeUp key={s.title} delay={i * 80}>
-              <li className="flex h-full flex-col rounded-panel bg-sc-on-primary/[0.07] p-6 ring-1 ring-sc-on-primary/10">
+            <li key={s.title}>
+              <FadeUp delay={i * 80} className="flex h-full flex-col rounded-panel bg-sc-on-primary/[0.07] p-6 ring-1 ring-sc-on-primary/10">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-sc-secondary font-display text-lg font-bold text-sc-on-secondary ring-1 ring-sc-primary/25">
                   {i + 1}
                 </span>
@@ -57,8 +57,8 @@ export default function MinisiteJoin({ chapter: c }: { chapter: Chapter }) {
                     {s.cta} <ExternalArrow className="inline h-4 w-4" />
                   </a>
                 ) : null}
-              </li>
-            </FadeUp>
+              </FadeUp>
+            </li>
           ))}
         </ol>
 

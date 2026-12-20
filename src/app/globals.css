@@ -24,6 +24,9 @@ html { scroll-behavior: smooth; }
 body {
   @apply bg-white text-ink font-body antialiased;
   caret-color: var(--brand);
+  /* Sideways reveal transforms start off-canvas; clip (not hidden) keeps the
+     sticky nav working while stopping a horizontal scrollbar on phones. */
+  overflow-x: clip;
 }
 
 h1, h2, h3, .display { @apply font-display; text-wrap: balance; }

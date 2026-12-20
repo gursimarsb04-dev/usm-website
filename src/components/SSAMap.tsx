@@ -8,7 +8,11 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { SSA } from '@/lib/types';
 
-const MapContainer = dynamic(() => import('react-leaflet').then(m => m.MapContainer), { ssr: false });
+// The placeholder keeps the map's height while the chunk loads (no layout shift).
+const MapContainer = dynamic(() => import('react-leaflet').then(m => m.MapContainer), {
+  ssr: false,
+  loading: () => <div className="ssa-map bg-brand-tint" />,
+});
 const TileLayer = dynamic(() => import('react-leaflet').then(m => m.TileLayer), { ssr: false });
 const CircleMarker = dynamic(() => import('react-leaflet').then(m => m.CircleMarker), { ssr: false });
 const Popup = dynamic(() => import('react-leaflet').then(m => m.Popup), { ssr: false });

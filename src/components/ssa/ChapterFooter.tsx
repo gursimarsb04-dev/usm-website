@@ -58,7 +58,7 @@ export default function ChapterFooter({
         ) : null}
 
         {!c.claimed ? (
-          <p className="mt-6 text-xs text-teal-soft/80">
+          <p className="mt-6 text-xs text-muted">
             <Link
               href={usmHref(`/login?chapter=${encodeURIComponent(c.slug)}`, mainOrigin)}
               className="underline underline-offset-2 hover:text-teal"
@@ -67,7 +67,7 @@ export default function ChapterFooter({
             </Link>
           </p>
         ) : (
-          <p className="mt-6 text-xs text-teal-soft/80">
+          <p className="mt-6 text-xs text-muted">
             <Link
               href={usmHref('/portal/chapter/my-page', mainOrigin)}
               className="underline underline-offset-2 hover:text-teal"
