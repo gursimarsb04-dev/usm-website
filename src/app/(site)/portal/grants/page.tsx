@@ -45,10 +45,15 @@ export default async function GrantsPage() {
                     {grantTitle(g)}
                   </Link>
                   <p className="text-xs text-teal-soft">
-                    {g.funder} · {fmtMoney(g.amount)} · due {fmtDate(g.deadline)}
+                    {g.funder} · {fmtMoney(g.amount)} · due{' '}
+                    {g.deadline ? fmtDate(g.deadline) : g.deadline_raw || '[Director to confirm]'}
                   </p>
                 </div>
-                <Badge tone="gold">{g.stage}</Badge>
+                <div className="flex flex-wrap gap-2">
+                  {g.is_placeholder && <Badge tone="neutral">placeholder</Badge>}
+                  {g.deadline_needs_review && <Badge tone="warn">deadline needs review</Badge>}
+                  <Badge tone="gold">{g.stage}</Badge>
+                </div>
               </li>
             ))}
           </ul>

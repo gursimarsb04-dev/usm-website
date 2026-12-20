@@ -23,6 +23,7 @@ import {
   updateCardBlocks,
 } from "./cards.ts";
 import { fileKind, ingestSlackFile, type SlackFile } from "./files.ts";
+import { grantsChannelId, handleGrantAction, permitted, publishHome } from "./grants.ts";
 import { generateCard, rewriteQuery, shortenTo250 } from "./llm.ts";
 import { describeRedactions, redactPII } from "./pii.ts";
 import { formatContext, retrieve, sourcesFor } from "./retrieval.ts";
@@ -92,6 +93,11 @@ function mayAct(userId: string): boolean {
 // deno-lint-ignore no-explicit-any
 async function handleEvent(payload: any) {
   const event = payload.event ?? {};
+  // App Home tab: directors get live counts, everyone else a short help view.
+  if (event.type === "app_home_opened") {
+    if (event.tab === "home" && event.user) await publishHome(String(event.user));
+    return;
+  }
   const bot = await botUserId(payload.authorizations?.[0]?.user_id ?? null);
   // Never react to bots (including ourselves): prevents reply loops.
   if (event.bot_id || event.bot_profile || (bot && event.user === bot)) return;
@@ -155,13 +161,15 @@ async function respond(event: any, bot: string | null) {
     ]);
 
     // Decide the workflow and a good search query.
+    // In #grants, anything the router doesn't place is a grants request.
+    const fallback: Workflow = channel === grantsChannelId() ? "grants" : "answer";
     const routed = routeWorkflow(question);
     let searchQuery = question;
-    let workflow: Workflow = routed ?? (history.length && tracked?.last_workflow ? tracked.last_workflow : "answer");
+    let workflow: Workflow = routed ?? (history.length && tracked?.last_workflow ? tracked.last_workflow : fallback);
     if (history.length && isReferential(question)) {
       const rw = await rewriteQuery(history, question, tracked?.last_workflow ?? null);
       searchQuery = rw.query;
-      workflow = routed ?? rw.workflow ?? tracked?.last_workflow ?? "answer";
+      workflow = routed ?? rw.workflow ?? tracked?.last_workflow ?? fallback;
       console.log("rewrote query:", JSON.stringify(question), "->", JSON.stringify(searchQuery), "workflow:", workflow);
     }
 
@@ -307,10 +315,14 @@ async function handleBlockActions(payload: any) {
   if (!channel || !messageTs || !userId) return;
   if (!(await claimOnce("action:" + channel + ":" + messageTs + ":" + actionId + ":" + userId + ":" + action.action_ts))) return;
 
-  if (!mayAct(userId)) {
-    await postEphemeral(channel, userId, threadTs, "Only USM directors can use this button.");
+  // #grants buttons carry a grant id, not a saved-output id: handle them before getOutput.
+  if (String(actionId).startsWith("grant_")) {
+    await handleGrantAction({ action, actionId, userId, channel, messageTs, threadTs, blocks, mayAct });
     return;
   }
+
+  // Outside #grants every button is director-gated, as before. In #grants, Shorten to 250 is open to members.
+  if (!(await permitted({ actionId, channel, userId, threadTs, mayAct }))) return;
   const output = await getOutput(String(action.value ?? ""));
   if (!output) {
     await postEphemeral(channel, userId, threadTs, "I couldn't find that draft any more. Ask me to regenerate it.");

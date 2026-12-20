@@ -6,6 +6,7 @@ import type { PortalRole } from '@/lib/portal';
 type NavItem = { href: string; label: string; match?: 'exact' | 'prefix' };
 
 const DIRECTOR_NAV: NavItem[] = [
+  { href: '/portal/command', label: 'Command' },
   { href: '/portal/inbox', label: 'Inbox' },
   { href: '/portal/grants', label: 'Grants' },
   { href: '/portal/projects', label: 'Projects' },
