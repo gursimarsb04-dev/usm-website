@@ -5,7 +5,7 @@
 Run in the Supabase SQL Editor, or with `supabase db push`.
 
 1. **Migrations**, in this order. `007` has to run before `002`, because `002` grants column access on columns that `007` adds.
-   `001` -> `007` -> `002` -> `003` -> `004` -> `005` -> `006` -> `008` -> `009` -> `010` -> `011` -> `012` -> `013` -> `014` -> `015` -> `016` -> `017`
+   `001` -> `007` -> `002` -> `003` -> `004` -> `005` -> `006` -> `008` -> `009` -> `010` -> `011` -> `012` -> `013` -> `014` -> `015` -> `016` -> `017` -> `018` -> `019`
    - `011` — roles, content tables, grants CRM, audit log, RLS
    - `012` — `year` + `is_current` on content tables; public RLS requires `is_current`
    - `013` — portal v1: ssa_id guard, approved-only event reads, apply/revert, inbox views, resources, site_settings
@@ -64,3 +64,52 @@ Secrets used: `ANTHROPIC_API_KEY`, `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `S
 - `SLACK_DIRECTOR_USER_IDS`: comma-separated Slack user IDs allowed to press Save / Approve / Flag. Unset means anyone in the workspace.
 
 Slack app needs: bot events `app_mention`, `message.channels` (plus `message.groups` / `message.im` for private channels and DMs), Interactivity on the same URL, and scopes `chat:write`, `reactions:write`, `files:read`, `channels:history` (plus `groups:history` / `im:history`).
+
+## Slack rhythms: `functions/second-brain-rhythms` + `019`
+
+Three scheduled posts in Slack, from pg_cron through pg_net:
+
+| Job | When (America/New_York) | Cron (UTC) | Run key |
+|-----|-------------------------|------------|---------|
+| `leadership_pulse` | Mondays 9:00 AM | `0 13,14 * * 1` | `leadership_pulse:<Monday date>` |
+| `event_countdown` | Daily 9:00 AM | `0 13,14 * * *` | `event_countdown:<event id>:<milestone>d` |
+| `freshness_sweeper` | Wednesdays 10:00 AM | `0 14,15 * * 3` | `freshness_sweeper:<Wednesday date>` |
+
+- **How it runs.** Each job fires at both UTC hours, which covers EDT and EST. The function checks the New York clock: the run inside the window posts, and the other returns `skipped`. `slack_rhythm_runs` logs every run. Its unique index on `run_key` where `status = 'sent'` means one post per key.
+- **Leadership Pulse** covers:
+  - 7-day intake counts against the prior 7 days, for `ssa_applications`, `support_requests`, `registrations`, `network_signups`, `program_interest` and `affiliation_requests`, plus `newsletter_subscribers` and `form_responses` when they exist
+  - staged website update counts, and up to 5 pending summaries
+  - Second Brain cards generated and saved, and open review flags
+  - events in the next 30 days, with pending ones marked
+- **Event Countdown** posts at 30, 14, 7, 3 and 1 New York calendar days before an event.
+  - Eligible events are current, not rejected and not archived: approved events, pending national events (no chapter), and `show_in_catalog` rows.
+  - If a day is missed, the milestone still posts late, with the real number of days left. Each milestone posts once.
+  - The same title on the same day counts once.
+- **Freshness Sweeper** is read-only. It lists:
+  - Unknown-currency sources, grouped by `notion_database`
+  - open review flags
+  - Current sources older than 180 days, aged by `captured_at`, else `updated_at`, else `last_synced_at`
+- **Privacy.** Posts carry counts and categories only. Free text (event titles and locations, staged summaries, source titles) is PII-scrubbed and has every email removed. Braindump sources are shown as "Braindump capture", not by title. A failed query shows "unavailable", never 0.
+- **Auth.** The `x-cron-secret` header must equal `CRON_SECRET` (constant-time compare). The function returns 503 when the secret is unset and 401 on a mismatch.
+- **Query params.**
+  - `?job=` picks one job. Without it, the function runs every job that is due.
+  - `?dry_run=true` returns the Block Kit JSON and posts nothing.
+  - `?force=true` ignores the time window. Dedup still applies.
+
+Secrets: `CRON_SECRET` and `SLACK_RHYTHMS_CHANNEL_ID`, which falls back to `SLACK_BRAINDUMP_CHANNEL_ID`. `SLACK_BOT_TOKEN` is shared with the bot. `SITE_URL` is optional (default `https://unitedsikhmovement.org`) and is used for relative registration links.
+Vault (read by `public.invoke_slack_rhythm`): `project_url` and `cron_secret`, where `cron_secret` has the same value as `CRON_SECRET`.
+
+Deploy:
+1. Apply `019`.
+2. Set the secrets: `supabase secrets set CRON_SECRET=... SLACK_RHYTHMS_CHANNEL_ID=...`
+3. Deploy the function: `supabase functions deploy second-brain-rhythms --no-verify-jwt`
+4. Add the two Vault entries.
+5. Verify the jobs: `select jobname, schedule from cron.job where jobname like 'slack_rhythm_%'`
+
+The full checklist is at the bottom of `migrations/019_slack_rhythms_cron.sql`.
+
+Dry run:
+
+```bash
+curl -s -X POST "https://gbbppehxwtbfmxvjlada.supabase.co/functions/v1/second-brain-rhythms?job=leadership_pulse&dry_run=true" -H "x-cron-secret: $CRON_SECRET"
+```
