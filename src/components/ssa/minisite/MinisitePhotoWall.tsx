@@ -3,6 +3,7 @@ import FadeUp from '@/components/FadeUp';
 import type { Chapter } from '@/lib/chapters';
 import type { ChapterMinisiteContent } from '@/lib/chapter-minisite';
 import type { Wrapped } from '@/lib/types';
+import { ArrowRight, ExternalArrow } from '@/components/icons';
 
 export default function MinisitePhotoWall({
   chapter: c,
@@ -37,7 +38,7 @@ export default function MinisitePhotoWall({
         <div className={`mt-8 grid gap-4 ${items.length === 1 ? '' : 'sm:grid-cols-2'} ${items.length > 2 ? 'lg:grid-cols-3' : ''}`}>
           {items.map((p, i) => (
             <FadeUp key={p.key} delay={i * 80}>
-              <figure className="group relative overflow-hidden rounded-3xl">
+              <figure className="group relative overflow-hidden rounded-panel">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={p.src}
@@ -64,7 +65,7 @@ export default function MinisitePhotoWall({
               href={a.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between gap-4 rounded-2xl border border-sc-primary/10 px-5 py-4 transition-colors hover:border-sc-primary/30"
+              className="flex items-center justify-between gap-4 rounded-panel border border-sc-primary/10 px-5 py-4 transition-colors hover:border-sc-primary/30"
             >
               {a.cover ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -74,19 +75,19 @@ export default function MinisitePhotoWall({
                 <span className="block font-display font-semibold text-sc-primary">{a.title}</span>
                 <span className="block text-sm text-stone-500">{a.count ? `${a.count} photos on Flickr` : 'Full album on Flickr'}</span>
               </span>
-              <span aria-hidden className="text-stone-400">↗</span>
+              <ExternalArrow className="h-4 w-4 text-stone-400" />
             </a>
           ))}
           {wrapped ? (
             <Link
               href={`/ssas/${c.slug}/wrapped`}
-              className="flex items-center justify-between gap-4 rounded-2xl bg-sc-primary px-5 py-4 text-sc-on-primary"
+              className="flex items-center justify-between gap-4 rounded-panel bg-sc-primary px-5 py-4 text-sc-on-primary"
             >
               <span>
                 <span className="block text-xs uppercase tracking-widest text-sc-secondary">{wrapped.school_year} Wrapped</span>
                 <span className="block font-display font-semibold">See the year in numbers</span>
               </span>
-              <span aria-hidden className="text-sc-secondary">→</span>
+              <ArrowRight className="h-4 w-4 text-sc-secondary" />
             </Link>
           ) : null}
         </div>

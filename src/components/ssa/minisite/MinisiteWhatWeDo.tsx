@@ -49,7 +49,7 @@ export default function MinisiteWhatWeDo({
       {pillars.length ? (
         <div className="mt-6 grid gap-4">
           {pillars.map((p) => (
-            <div key={p.title} className="flex gap-4 rounded-2xl border border-sc-primary/10 p-5">
+            <div key={p.title} className="flex gap-4 rounded-panel border border-sc-primary/10 p-5">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sc-primary text-sc-on-primary">
                 <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   {ICONS[p.pillar]}

@@ -37,15 +37,15 @@ export default function ChapterEditBar({
       <div className="mx-auto flex max-w-lg flex-wrap items-center justify-between gap-3 px-5 py-2 text-sm">
         <p className="font-semibold">{mode === 'leader' ? 'You lead this chapter' : 'Director view'}</p>
         <div className="flex flex-wrap gap-2">
-          <Link href={href('/portal/chapter/my-page')} className="rounded-full bg-gold px-3 py-1 text-xs font-semibold text-teal-ink">
+          <Link href={href('/portal/chapter/my-page')} className="rounded-btn bg-gold px-3 py-1 text-xs font-semibold text-teal-ink">
             Edit page
           </Link>
-          <Link href={href('/portal/chapter/events')} className="rounded-full border border-white/30 px-3 py-1 text-xs font-semibold">
+          <Link href={href('/portal/chapter/events')} className="rounded-btn border border-white/30 px-3 py-1 text-xs font-semibold">
             Events
           </Link>
           <Link
             href={href(mode === 'director' ? '/portal/chapters' : '/portal/chapter')}
-            className="rounded-full border border-white/30 px-3 py-1 text-xs font-semibold"
+            className="rounded-btn border border-white/30 px-3 py-1 text-xs font-semibold"
           >
             Portal
           </Link>

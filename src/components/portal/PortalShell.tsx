@@ -11,6 +11,7 @@ const DIRECTOR_NAV: NavItem[] = [
   { href: '/portal/projects', label: 'Projects' },
   { href: '/portal/chapters', label: 'Chapters' },
   { href: '/portal/help', label: 'Help' },
+  { href: '/portal/signups', label: 'Sign-ups' },
   { href: '/portal/review', label: 'Review' },
   { href: '/portal/resources', label: 'Resources' },
   { href: '/portal/settings', label: 'Settings' },
@@ -71,7 +72,7 @@ export default function PortalShell({
             <Link href="/" className="hover:text-gold">
               Public site
             </Link>
-            <Link href="/logout" className="rounded-full border border-white/20 px-3 py-1 hover:border-gold hover:text-gold">
+            <Link href="/logout" className="rounded-btn border border-white/20 px-3 py-1 hover:border-gold hover:text-gold">
               Sign out
             </Link>
           </div>
@@ -85,7 +86,7 @@ export default function PortalShell({
                   key={item.href}
                   href={item.href}
                   aria-current={on ? 'page' : undefined}
-                  className={`rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap ${
+                  className={`rounded-btn px-3 py-1.5 text-sm font-semibold whitespace-nowrap ${
                     on ? 'bg-gold text-teal-ink' : 'text-white/80 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -106,7 +107,7 @@ export default function PortalShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
+                  className={`rounded-btn px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
                     on ? 'bg-teal text-white' : 'text-teal hover:bg-mist'
                   }`}
                 >

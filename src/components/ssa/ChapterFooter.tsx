@@ -14,7 +14,7 @@ export default function ChapterFooter({
   return (
     <footer className="border-t border-teal/10 bg-white/50 px-5 py-8">
       <div className="mx-auto max-w-lg text-center">
-        <p className="text-sm text-teal-ink/70">
+        <p className="text-sm text-muted">
           {c.displayName} is an independent student organization at {c.school}.
         </p>
         <p className="mt-2">
@@ -28,7 +28,7 @@ export default function ChapterFooter({
 
         {nearby.length > 0 ? (
           <details className="mt-5 text-left">
-            <summary className="cursor-pointer list-none text-center text-xs font-semibold uppercase tracking-widest text-teal-soft hover:text-teal [&::-webkit-details-marker]:hidden">
+            <summary className="cursor-pointer list-none text-center text-xs font-semibold text-teal-soft hover:text-teal [&::-webkit-details-marker]:hidden">
               Nearby SSAs
             </summary>
             <ul className="mt-3 space-y-1.5">
@@ -51,7 +51,7 @@ export default function ChapterFooter({
             </ul>
             <div className="mt-2 text-center">
               <Link href={usmHref('/ssas', mainOrigin)} className="text-xs font-semibold text-teal hover:text-brand">
-                See the full map →
+                See the full map
               </Link>
             </div>
           </details>

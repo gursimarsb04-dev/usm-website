@@ -28,12 +28,12 @@ export default function ChapterHero({ chapter: c }: { chapter: Chapter }) {
             <img
               src={d.logo_url || c.image!}
               alt={`${c.displayName} logo`}
-              className="h-24 w-24 rounded-3xl object-cover shadow-lg ring-4 ring-sand"
+              className="h-24 w-24 rounded-panel object-cover shadow-lg ring-4 ring-sand"
             />
           ) : (
             <div
               aria-hidden
-              className="grid h-24 w-24 place-items-center rounded-3xl bg-gradient-to-br from-gold to-gold-deep shadow-lg ring-4 ring-sand"
+              className="grid h-24 w-24 place-items-center rounded-panel bg-gradient-to-br from-gold to-gold-deep shadow-lg ring-4 ring-sand"
             >
               <span className="font-display text-3xl font-bold tracking-tight text-teal-ink">{c.initials}</span>
             </div>

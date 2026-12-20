@@ -92,7 +92,7 @@ export default function PageEditor() {
 
         <p className={sectionHeader}>Members only page</p>
         <label className="text-sm">Members-only content
-          <span className="ml-2 text-xs bg-teal/10 text-teal rounded-full px-2 py-0.5">Only visible to affiliated members</span>
+          <span className="ml-2 text-xs bg-teal/10 text-teal rounded-btn px-2 py-0.5">Only visible to affiliated members</span>
           <textarea name="members_content" rows={8} defaultValue={ssa.members_content ?? ''} className={input}
             placeholder={'Internal resources, meeting notes, GroupMe links, Discord invite, etc.'} /></label>
 

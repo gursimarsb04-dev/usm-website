@@ -27,7 +27,7 @@ export default function ChangePinForm() {
   }
 
   return (
-    <div className="mt-10 rounded-2xl bg-white border border-teal/10 p-6">
+    <div className="mt-10 rounded-panel bg-white border border-teal/10 p-6">
       <h2 className="font-display font-semibold text-teal-ink">Change PIN</h2>
       <p className="text-sm text-teal-soft mt-1">Update your 4-digit login PIN.</p>
       <form onSubmit={handleSubmit} className="mt-4 flex gap-3 items-start">
@@ -38,7 +38,7 @@ export default function ChangePinForm() {
           className="rounded-xl border border-teal/20 px-4 py-3 text-sm w-40 focus:outline-none focus:ring-2 focus:ring-teal/30"
         />
         <button disabled={state === 'loading'}
-          className="rounded-full bg-teal text-white px-5 py-3 text-sm font-display font-semibold hover:bg-teal-ink transition-colors disabled:opacity-60">
+          className="rounded-btn bg-teal text-white px-5 py-3 text-sm font-display font-semibold hover:bg-teal-ink transition-colors disabled:opacity-60">
           {state === 'loading' ? 'Saving…' : state === 'saved' ? 'Saved ✓' : 'Update'}
         </button>
       </form>
