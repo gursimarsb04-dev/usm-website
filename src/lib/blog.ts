@@ -1,9 +1,15 @@
-// Blog post loading: Sanity posts merged with the in-repo articles and drafts.
+// Blog post loading: Sanity posts merged with DB posts (migration 018), the
+// in-repo articles and drafts.
 //
-// Precedence on a slug collision: Sanity > draft (preview only) > repo post.
-// Sanity wins so an editor can take over any post; a draft wins over the repo
-// post it is meant to replace (e.g. the refreshed /news/sikh-scholarships), but
-// only where drafts are visible.
+// Precedence on a slug collision: Sanity > DB published post > draft (preview
+// only) > repo post. Sanity wins so an editor can take over any post; a draft
+// wins over the repo post it is meant to replace (e.g. the refreshed
+// /news/sikh-scholarships), but only where drafts are visible.
+//
+// When `blog_posts` returns rows, the DB is the source of published posts (so a
+// director can unpublish one by archiving its row) and the repo only supplies
+// preview drafts. When the DB can't supply posts (not configured, migration not
+// applied, error, empty), everything falls back to the repo exactly as before.
 //
 // Imported posts (src/lib/blog-drafts.ts) with draft: true are visible only on
 // non-production deployments (Vercel previews, local dev); on production they
@@ -12,8 +18,9 @@
 import { getNews, getNewsPost } from '@/lib/sanity';
 import { newsFallbacks, type NewsPost } from '@/lib/news-fallbacks';
 import { blogDrafts } from '@/lib/blog-drafts';
+import { getBlogPostsFromDb, type DbPost } from '@/lib/cms';
 
-export type BlogPost = NewsPost & { coverImage?: any; source: 'sanity' | 'repo' };
+export type BlogPost = NewsPost & { coverImage?: any; source: 'sanity' | 'db' | 'repo' };
 
 /** True everywhere except the production deployment. */
 export const SHOW_DRAFTS = process.env.VERCEL_ENV !== 'production';
@@ -32,6 +39,14 @@ function repoPosts(includeDrafts: boolean): BlogPost[] {
   ];
 }
 
+const fromDb = ({ rank: _rank, ...p }: DbPost): BlogPost => ({ ...p, source: 'db' });
+
+/** Preview-only drafts (blog-drafts.ts, draft: true) not shadowed by `taken`. */
+function previewDrafts(taken: Set<string>): BlogPost[] {
+  if (!SHOW_DRAFTS) return [];
+  return blogDrafts.filter((p) => p.draft && !taken.has(p.slug)).map((p) => ({ ...p, source: 'repo' as const }));
+}
+
 /**
  * All visible posts, newest first. Drafts only when `includeDrafts` is set AND
  * this isn't production; they sort first so they're easy to find in review.
@@ -42,6 +57,19 @@ export async function getAllPosts({ includeDrafts = false }: { includeDrafts?: b
     cms = ((await getNews(100)) ?? []).map((p: any) => ({ ...p, source: 'sanity' as const }));
   } catch {}
   const taken = new Set(cms.map((p) => p.slug));
+
+  const db = await getBlogPostsFromDb();
+  if (db) {
+    const dbPosts = db.filter((p) => !taken.has(p.slug));
+    dbPosts.forEach((p) => taken.add(p.slug));
+    const drafts = includeDrafts ? previewDrafts(taken).sort(byDateDesc) : [];
+    // Unranked posts (Sanity, new DB rows) newest first, then ranked DB posts in
+    // their sort_order: the seeded order reproduces today's /news exactly.
+    const unranked = [...cms, ...dbPosts.filter((p) => p.rank === null).map(fromDb)].sort(byDateDesc);
+    const ranked = dbPosts.filter((p) => p.rank !== null).map(fromDb);
+    return [...drafts, ...unranked, ...ranked];
+  }
+
   const all = [...cms, ...repoPosts(includeDrafts).filter((p) => !taken.has(p.slug))];
   // Stable sort: same-day posts keep their authored order.
   return all.sort((a, b) => (a.draft === b.draft ? byDateDesc(a, b) : a.draft ? -1 : 1));
@@ -52,6 +80,12 @@ export async function getPost(slug: string): Promise<BlogPost | null> {
     const p = await getNewsPost(slug);
     if (p) return { ...p, source: 'sanity' };
   } catch {}
+  const db = await getBlogPostsFromDb();
+  if (db) {
+    const hit = db.find((p) => p.slug === slug);
+    if (hit) return fromDb(hit);
+    return previewDrafts(new Set()).find((p) => p.slug === slug) ?? null;
+  }
   return repoPosts(true).find((p) => p.slug === slug) ?? null;
 }
 

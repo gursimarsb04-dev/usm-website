@@ -3,7 +3,8 @@ import Link from 'next/link';
 import FadeUp from '@/components/FadeUp';
 import Card from '@/components/Card';
 import { PageHeader, SectionHeading } from '@/components/Section';
-import { getActiveEvents, getAnnouncedEvents, getArchivedEvents, formatPrice, getCatalogEvent, registerHref } from '@/lib/events-catalog';
+import { getActiveEvents, getAnnouncedEvents, getArchivedEvents, formatPrice, registerHref } from '@/lib/events-catalog';
+import { getDisplayCatalog } from '@/lib/cms';
 import { buttonClass } from '@/components/Button';
 import { ArrowRight } from '@/components/icons';
 import { getUpcomingCalendarEvents, chapterOptions, typeOptions } from '@/lib/calendar';
@@ -13,7 +14,7 @@ import { pageMetadata } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
 import { calendarEventSchema } from '@/lib/schema';
 
-export const revalidate = 300;
+export const revalidate = 60;
 export const metadata = pageMetadata({
   path: '/events',
   title: 'Events',
@@ -22,15 +23,16 @@ export const metadata = pageMetadata({
 });
 
 export default async function Events() {
-  const events = await getUpcomingCalendarEvents();
-  const activeEvents = getActiveEvents();
-  const announced = getAnnouncedEvents();
-  const archivedEvents = getArchivedEvents();
+  const [events, catalog] = await Promise.all([getUpcomingCalendarEvents(), getDisplayCatalog()]);
+  const now = Date.now();
+  const activeEvents = getActiveEvents(now, catalog);
+  const announced = getAnnouncedEvents(now, catalog);
+  const archivedEvents = getArchivedEvents(now, catalog);
   const chapters = chapterOptions(events);
   const types = typeOptions(events);
   // One Event object per upcoming entry; catalog events use their richer data.
   const eventLd = events
-    .map((e) => calendarEventSchema(e, e.id.startsWith('catalog:') ? getCatalogEvent(e.id.slice(8)) : undefined))
+    .map((e) => calendarEventSchema(e, e.id.startsWith('catalog:') ? catalog.find((c) => c.slug === e.id.slice(8)) : undefined))
     .filter(Boolean) as object[];
 
   return (

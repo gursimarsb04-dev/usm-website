@@ -17,8 +17,9 @@ import { organizationSchema } from '@/lib/schema';
 import { CONFIRMED_CHAPTERS, getConfirmedChapters } from '@/lib/confirmed-chapters';
 import { chapterShareUrl } from '@/lib/subdomain';
 import { getNextFlagship } from '@/lib/events-catalog';
+import { getAnnouncementByPlacement, getDisplayCatalog } from '@/lib/cms';
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export const metadata = pageMetadata({
   path: '/',
@@ -129,7 +130,14 @@ export default async function Home() {
     return { slug: c.slug, label: c.label, school: r.school ?? r.name, city: [r.city, r.state].filter(Boolean).join(', '), href: chapterShareUrl({ slug: c.slug }) };
   });
 
-  const flagship = getNextFlagship(serverNow);
+  const [catalog, heroCaption] = await Promise.all([
+    getDisplayCatalog(),
+    getAnnouncementByPlacement('home_hero_caption'),
+  ]);
+  const flagship = getNextFlagship(serverNow, catalog);
+  // The first photo's caption is DB-editable (announcements, placement
+  // home_hero_caption); the in-code caption is the fallback.
+  const heroPrints = prints.map((p, i) => (i === 0 && heroCaption ? { ...p, caption: heroCaption.title } : p));
   const shortName = flagship?.title.replace(/\s+\d{4}$/, '') ?? '';
 
   return (
@@ -165,7 +173,7 @@ export default async function Home() {
           </div>
 
           <div className="relative md:h-[460px]" role="group" aria-label="Photos from USM events">
-            {prints.map((p, i) => (
+            {heroPrints.map((p, i) => (
               <figure
                 key={p.src}
                 className={`relative m-0 -rotate-[1.5deg] bg-white px-2.5 pt-2.5 shadow-[0_18px_40px_rgba(0,0,0,.35)] md:absolute ${p.cls}`}
