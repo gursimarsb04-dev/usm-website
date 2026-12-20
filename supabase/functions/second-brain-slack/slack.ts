@@ -237,6 +237,33 @@ export async function postCard(
   return lastTs ? { ok: true, ts: lastTs } : { ok: false, error: failed };
 }
 
+/**
+ * Upload an image into a thread (files.getUploadURLExternal -> POST bytes -> files.completeUploadExternal).
+ * Needs the files:write scope; returns { ok: false } (never throws) so callers fall back to the Drive link.
+ */
+export async function uploadImageToThread(
+  channel: string,
+  threadTs: string,
+  filename: string,
+  bytes: Uint8Array,
+  title: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const step1 = await slackRead("files.getUploadURLExternal", { filename, length: bytes.byteLength });
+  if (!step1.ok || !step1.upload_url || !step1.file_id) return { ok: false, error: step1.error ?? "no_upload_url" };
+  try {
+    const up = await fetch(String(step1.upload_url), { method: "POST", body: new Blob([bytes as Uint8Array<ArrayBuffer>]), headers: { "Content-Type": "application/octet-stream" } });
+    if (!up.ok) return { ok: false, error: "upload HTTP " + up.status };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  const done = await slackApi("files.completeUploadExternal", {
+    files: [{ id: step1.file_id, title: truncate(title, 200) }],
+    channel_id: channel,
+    thread_ts: threadTs,
+  });
+  return done.ok ? { ok: true } : { ok: false, error: done.error };
+}
+
 export async function postText(channel: string, threadTs: string, text: string) {
   return await slackApi("chat.postMessage", { channel, thread_ts: threadTs, text, unfurl_links: false });
 }

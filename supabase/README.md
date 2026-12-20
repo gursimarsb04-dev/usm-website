@@ -51,7 +51,10 @@ The Second Brain tables (`second_brain_sources`, `second_brain_chunks`) and `mat
 | `index.ts` | HTTP entry: Events API + Interactivity (`block_actions`), signature check, retry drop, `waitUntil` |
 | `slack.ts` | Web API calls, reactions, `conversations.replies` thread history, card posting with plain-text fallback |
 | `retrieval.ts` | Current + verified-first retrieval on `match_second_brain_chunks`; Outdated only for history questions |
-| `llm.ts` / `prompt.ts` | Claude calls (structured JSON), USM rules, the 4 director workflows |
+| `llm.ts` / `prompt.ts` | Claude calls (structured JSON), bounded tool loop (max 4 tool rounds, wall-clock budget), USM rules, the 4 director workflows |
+| `google.ts` / `tools.ts` | Read-only Google Drive + Sheets (service-account JWT via Web Crypto) and the tools the model can call: `search_drive`, `list_drive_folder`, `read_sheet`, `read_drive_doc`, `check_existing_grants`, plus Anthropic `web_search` for grant discovery |
+| `memory.ts` | Thread citation memory: each reply's exact numbered sources are stored in `second_brain_saved_outputs.metadata.source_map` and reloaded on threaded follow-ups, so `[7]` keeps meaning the same excerpt |
+| `grants.ts` | Grant-discovery detection and duplicate filtering against `public.grants` + Second Brain grant records |
 | `cards.ts` | Block Kit cards, buttons, Sources + Trust footer, help menu |
 | `files.ts` / `pii.ts` | #braindump .txt/.md/.pdf ingestion and PII redaction |
 | `brain.ts` | Shared with `second-brain-ingest` / `second-brain-search`. Keep the three copies identical |
@@ -61,9 +64,11 @@ Tests: `DENO_NO_PACKAGE_JSON=1 deno test --node-modules-dir=none -A supabase/fun
 
 Secrets used: `ANTHROPIC_API_KEY`, `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_BRAINDUMP_CHANNEL_ID`, `DIRECTOR_DASHBOARD_URL`. Optional:
 - `SECOND_BRAIN_DRAFT_MODEL` (default `claude-opus-5-5`), `SECOND_BRAIN_DRAFT_EFFORT` (default `medium`), `SECOND_BRAIN_FAST_MODEL` (default `claude-haiku-5-5`). If a model errors, calls fall back to `claude-haiku-4-5`.
+- `GOOGLE_SERVICE_ACCOUNT_JSON`: the full JSON key of a read-only Google Cloud service account. Unset means no Drive/Sheets tools (Notion search still works). Share Drive folders/sheets with the service account's email as Viewer.
+- `SECOND_BRAIN_TOOL_BUDGET_MS` (default `60000`): wall-clock budget for the tool phase of one reply; after it the model answers with what it has.
 - `SLACK_DIRECTOR_USER_IDS`: comma-separated Slack user IDs allowed to press Save / Approve / Flag. Unset means anyone in the workspace.
 
-Slack app needs: bot events `app_mention`, `message.channels` (plus `message.groups` / `message.im` for private channels and DMs), Interactivity on the same URL, and scopes `chat:write`, `reactions:write`, `files:read`, `channels:history` (plus `groups:history` / `im:history`).
+Slack app needs: bot events `app_mention`, `message.channels` (plus `message.groups` / `message.im` for private channels and DMs), Interactivity on the same URL, and scopes `chat:write`, `reactions:write`, `files:read`, `channels:history` (plus `groups:history` / `im:history`). Optional `files:write` lets the bot attach a preview of a Drive photo; without it the card still links to the photo in Drive.
 
 ## Slack rhythms: `functions/second-brain-rhythms` + `019`
 
