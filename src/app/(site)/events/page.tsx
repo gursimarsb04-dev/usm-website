@@ -7,13 +7,15 @@ import { getActiveEvents, getAnnouncedEvents, getArchivedEvents, formatPrice, ge
 import { buttonClass } from '@/components/Button';
 import { ArrowRight } from '@/components/icons';
 import { getUpcomingCalendarEvents, chapterOptions, typeOptions } from '@/lib/calendar';
+import { getCatalog } from '@/lib/events-db';
 import CalendarSubscribeButton from '@/components/CalendarSubscribeButton';
 import EventsExplorer from './EventsExplorer';
 import { pageMetadata } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
 import { calendarEventSchema } from '@/lib/schema';
 
-export const revalidate = 300;
+// Catalog events come from Supabase (src/lib/events-db.ts); re-check every minute.
+export const revalidate = 60;
 export const metadata = pageMetadata({
   path: '/events',
   title: 'Events',
@@ -22,15 +24,15 @@ export const metadata = pageMetadata({
 });
 
 export default async function Events() {
-  const events = await getUpcomingCalendarEvents();
-  const activeEvents = getActiveEvents();
-  const announced = getAnnouncedEvents();
-  const archivedEvents = getArchivedEvents();
+  const [events, catalog] = await Promise.all([getUpcomingCalendarEvents(), getCatalog()]);
+  const activeEvents = getActiveEvents(Date.now(), catalog);
+  const announced = getAnnouncedEvents(Date.now(), catalog);
+  const archivedEvents = getArchivedEvents(Date.now(), catalog);
   const chapters = chapterOptions(events);
   const types = typeOptions(events);
   // One Event object per upcoming entry; catalog events use their richer data.
   const eventLd = events
-    .map((e) => calendarEventSchema(e, e.id.startsWith('catalog:') ? getCatalogEvent(e.id.slice(8)) : undefined))
+    .map((e) => calendarEventSchema(e, e.id.startsWith('catalog:') ? getCatalogEvent(e.id.slice(8), catalog) : undefined))
     .filter(Boolean) as object[];
 
   return (

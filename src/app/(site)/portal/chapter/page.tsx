@@ -9,7 +9,7 @@ export default async function ChapterHomePage() {
   const ctx = await okPortal(['ssa_leader']);
   if (!ctx?.ssa) redirect('/portal');
 
-  const [{ data: events }, { data: help }, { data: announcements }, { data: page }] = await Promise.all([
+  const [{ data: events }, { data: help }, { data: announcementRows }, { data: page }] = await Promise.all([
     safeQuery(
       portalDb()
         .from('events')
@@ -31,11 +31,14 @@ export default async function ChapterHomePage() {
     safeQuery(
       portalDb()
         .from('announcements')
-        .select('id, title, body')
+        // '*' (not a column list) so this works before and after migration 018,
+        // which adds `placement`. Rows with a placement are site copy (e.g. the
+        // homepage caption), not announcements; they're filtered out below.
+        .select('*')
         .eq('published', true)
         .in('audience', ['public', 'ssa_leader'])
         .order('created_at', { ascending: false })
-        .limit(3)
+        .limit(10)
     ),
     safeQuery(
       portalDb()
@@ -45,6 +48,7 @@ export default async function ChapterHomePage() {
         .limit(1)
     ),
   ]);
+  const announcements = (announcementRows ?? []).filter((a: any) => !a.placement).slice(0, 3);
 
   const next = events[0] as any;
   const pageRow = page[0] as { join_url?: string | null; last_confirmed_at?: string | null; leaders?: unknown } | undefined;

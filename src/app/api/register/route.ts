@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getStripe } from '@/lib/stripe';
-import { getCatalogEvent, formatPrice, resolveTier, resolveDiscount, applyDiscount } from '@/lib/events-catalog';
+import { formatPrice, resolveTier, resolveDiscount, applyDiscount } from '@/lib/events-catalog';
+// Same list the pages show (Supabase catalog rows, else the hardcoded catalog),
+// so the price on the page is always the price charged here.
+import { getCatalogEventResolved } from '@/lib/events-db';
 import { CONTACT_EMAIL } from '@/lib/site';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 
@@ -41,7 +44,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Please enter a valid email.' }, { status: 400 });
   }
 
-  const event = getCatalogEvent(slug);
+  const event = await getCatalogEventResolved(slug);
   if (!event) {
     return NextResponse.json({ error: 'Unknown event.' }, { status: 404 });
   }

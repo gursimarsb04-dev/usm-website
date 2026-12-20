@@ -1,27 +1,28 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import FadeUp from '@/components/FadeUp';
-import { getCatalogEvent, formatPrice } from '@/lib/events-catalog';
+import { formatPrice } from '@/lib/events-catalog';
+import { getCatalogEventResolved } from '@/lib/events-db';
 import RegistrationForm from './RegistrationForm';
 import JsonLd from '@/components/JsonLd';
 import { catalogEventSchema } from '@/lib/schema';
 
-export function generateMetadata({ params }: { params: { slug: string } }) {
-  const event = getCatalogEvent(params.slug);
+export async function generateMetadata({ params }: { params: { slug: string } }) {
+  const event = await getCatalogEventResolved(params.slug);
   return {
     title: event ? `Register: ${event.title}` : 'Register',
     alternates: { canonical: `/events/${params.slug}/register` },
   };
 }
 
-export default function RegisterPage({
+export default async function RegisterPage({
   params,
   searchParams,
 }: {
   params: { slug: string };
   searchParams: { canceled?: string };
 }) {
-  const event = getCatalogEvent(params.slug);
+  const event = await getCatalogEventResolved(params.slug);
   if (!event) notFound();
 
   // Events with a bespoke registration page (e.g. the retreat's Google Form,

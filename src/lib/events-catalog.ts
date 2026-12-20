@@ -1,7 +1,12 @@
-// Server-side events catalog. Ticket prices live HERE (never trusted from the
-// client) so the registration API can re-validate the amount before charging.
-// When Supabase events are wired up, this can be replaced by a DB lookup that
-// returns the same shape — the API/form don't care where it comes from.
+// Server-side events catalog. Ticket prices live HERE or in the database
+// (never trusted from the client) so the registration API can re-validate the
+// amount before charging.
+//
+// `eventsCatalog` below is the hardcoded fallback. Pages and the API read the
+// live list through getCatalog() in src/lib/events-db.ts, which returns the
+// Supabase rows (events.show_in_catalog = true) when there are any and this
+// array otherwise. The list helpers take that list as an optional argument and
+// default to this array, so they behave exactly as before when called without it.
 
 // A dated pricing window (Early Bird / Regular / Late), or a flat rate with no
 // date window at all (e.g. a "no hotel" option available the whole time).
@@ -152,8 +157,8 @@ export const eventsCatalog: CatalogEvent[] = [
   },
 ];
 
-export function getCatalogEvent(slug: string): CatalogEvent | undefined {
-  return eventsCatalog.find((e) => e.slug === slug);
+export function getCatalogEvent(slug: string, list: CatalogEvent[] = eventsCatalog): CatalogEvent | undefined {
+  return list.find((e) => e.slug === slug);
 }
 
 /**
@@ -167,18 +172,18 @@ export function isPastEvent(e: CatalogEvent, now = Date.now()): boolean {
 }
 
 /** Events open for registration now, for the main Events page. */
-export function getActiveEvents(now = Date.now()): CatalogEvent[] {
-  return eventsCatalog.filter((e) => !e.archived && !e.notOpenYet && !isPastEvent(e, now));
+export function getActiveEvents(now = Date.now(), list: CatalogEvent[] = eventsCatalog): CatalogEvent[] {
+  return list.filter((e) => !e.archived && !e.notOpenYet && !isPastEvent(e, now));
 }
 
 /** Announced events whose registration hasn't opened yet. */
-export function getAnnouncedEvents(now = Date.now()): CatalogEvent[] {
-  return eventsCatalog.filter((e) => e.notOpenYet && !isPastEvent(e, now));
+export function getAnnouncedEvents(now = Date.now(), list: CatalogEvent[] = eventsCatalog): CatalogEvent[] {
+  return list.filter((e) => e.notOpenYet && !isPastEvent(e, now));
 }
 
 /** Past events and ones without a date yet, for /events/archive. */
-export function getArchivedEvents(now = Date.now()): CatalogEvent[] {
-  return eventsCatalog.filter((e) => !e.notOpenYet && (e.archived || isPastEvent(e, now)));
+export function getArchivedEvents(now = Date.now(), list: CatalogEvent[] = eventsCatalog): CatalogEvent[] {
+  return list.filter((e) => !e.notOpenYet && (e.archived || isPastEvent(e, now)));
 }
 
 /** Where a given event's CTA should point. */
@@ -188,9 +193,9 @@ export function registerHref(e: CatalogEvent): string {
 }
 
 /** The next flagship that hasn't ended, for the homepage countdown. */
-export function getNextFlagship(now = Date.now()): CatalogEvent | null {
+export function getNextFlagship(now = Date.now(), list: CatalogEvent[] = eventsCatalog): CatalogEvent | null {
   return (
-    eventsCatalog
+    list
       .filter((e) => e.flagship && e.startsAt && !isPastEvent(e, now))
       .sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!))[0] ?? null
   );

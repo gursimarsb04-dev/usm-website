@@ -3,7 +3,7 @@
 import JsonLd from '@/components/JsonLd';
 import EventRecap from '@/components/events/EventRecap';
 import { MediaConsent } from '@/components/events/Waivers';
-import { getCatalogEvent } from '@/lib/events-catalog';
+import { getCatalogEventResolved } from '@/lib/events-db';
 import { catalogEventSchema } from '@/lib/schema';
 import { pageMetadata } from '@/lib/seo';
 
@@ -18,8 +18,8 @@ export const metadata = pageMetadata({
   image: '/photos/prog-leadership-retreat.jpg',
 });
 
-export default function RetreatPage() {
-  const event = getCatalogEvent(SLUG);
+export default async function RetreatPage() {
+  const event = await getCatalogEventResolved(SLUG);
   const schema = event ? catalogEventSchema(event) : null;
 
   return (

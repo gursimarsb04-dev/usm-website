@@ -28,6 +28,9 @@ export type Announcement = Base & Orderable & {
   body: string | null;
   starts_at?: string | null;
   ends_at?: string | null;
+  /** A fixed spot on the site (e.g. 'home_hero_caption'), migration 018. */
+  placement?: string | null;
+  link_url?: string | null;
 };
 
 export type Faq = Base & Orderable & {
@@ -63,6 +66,8 @@ export type ContentEvent = Base & {
   archive_summary: string | null;
   type?: string | null;
   status?: string | null;
+  /** True for a USM national catalog event (migration 018). */
+  show_in_catalog?: boolean | null;
 };
 
 function bySortOrder<T extends Orderable>(rows: T[]): T[] {
@@ -112,12 +117,34 @@ export async function getAnnouncements(opts: { limit?: number } = {}): Promise<A
   const now = Date.now();
   const rows = await fetchRows<Announcement>('announcements', (q) => q.eq('is_current', true));
   const active = visible(rows).filter((a) => {
+    // Rows with a placement are site copy (e.g. the homepage caption), not news.
+    if (a.placement) return false;
     if (a.starts_at && new Date(a.starts_at).getTime() > now) return false;
     if (a.ends_at && new Date(a.ends_at).getTime() < now) return false;
     return true;
   });
   const sorted = active.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
   return opts.limit ? sorted.slice(0, opts.limit) : sorted;
+}
+
+/**
+ * The current announcement for a fixed spot on the site (e.g.
+ * 'home_hero_caption'), or null so the caller can use its hardcoded copy.
+ * Before migration 018 the column doesn't exist, the query errors, and this
+ * returns null. RLS already limits rows to published, current and in-window;
+ * the same checks run here too.
+ */
+export async function getAnnouncementByPlacement(placement: string): Promise<Announcement | null> {
+  const now = Date.now();
+  const rows = await fetchRows<Announcement>('announcements', (q) =>
+    q.eq('placement', placement).eq('is_current', true).order('updated_at', { ascending: false }).limit(5),
+  );
+  const live = visible(rows).filter((a) => {
+    if (a.starts_at && new Date(a.starts_at).getTime() > now) return false;
+    if (a.ends_at && new Date(a.ends_at).getTime() < now) return false;
+    return Boolean(a.title?.trim());
+  });
+  return live[0] ?? null;
 }
 
 export async function getFaqs(category?: string): Promise<Faq[]> {
@@ -165,7 +192,9 @@ export async function getEvents(
     return query.order('starts_at', { ascending: upcoming }).limit(limit);
   });
   // Hide pending; also tolerate missing is_current column pre-012 (eq may error → []).
-  return rows.filter((e) => e.status !== 'pending');
+  // National catalog rows (migration 018) are listed by the catalog itself,
+  // so they are skipped here to avoid showing an event twice.
+  return rows.filter((e) => e.status !== 'pending' && !e.show_in_catalog);
 }
 
 /** Chapters live in the `ssas` table (public columns only — never `pin`). */

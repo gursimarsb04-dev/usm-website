@@ -3,8 +3,9 @@
 // Two sources feed the calendar (see the exploration notes in the PR):
 //   1. Supabase `events` — every chapter's events + USM national events
 //      (ssa_id null = national). This is the live, growing source.
-//   2. The hardcoded `events-catalog.ts` — USM national ticketed events whose
-//      price lives server-side. Only the ones with a machine-readable `startsAt`
+//   2. The national events catalog — USM national ticketed events whose
+//      price lives server-side (Supabase rows with show_in_catalog, else the
+//      hardcoded `events-catalog.ts`; see src/lib/events-db.ts). Only the ones with a machine-readable `startsAt`
 //      can appear on a dated calendar.
 //
 // getUpcomingCalendarEvents() normalizes both into one CalendarEvent shape so
@@ -13,7 +14,8 @@
 
 import { supabasePublic } from '@/lib/supabase-public';
 import { SSA_PUBLIC_COLUMNS } from '@/lib/ssa-columns';
-import { eventsCatalog, registerHref } from '@/lib/events-catalog';
+import { registerHref } from '@/lib/events-catalog';
+import { getCatalog } from '@/lib/events-db';
 import { regionForState, type Region } from '@/lib/regions';
 
 export type CalendarEvent = {
@@ -44,6 +46,7 @@ type EventRow = {
   registration_url: string | null;
   type?: string | null;
   status?: string | null;
+  show_in_catalog?: boolean | null;
   ssa_id: string | null;
   ssas: { name: string | null; slug: string | null; state: string | null } | null;
 };
@@ -87,6 +90,9 @@ export async function getUpcomingCalendarEvents(): Promise<CalendarEvent[]> {
     // keeps working before migration 005 adds the `status` column — a row with
     // no status reads undefined and is treated as approved.
     .filter((e) => e.status !== 'pending')
+    // Catalog rows (migration 018) are added from the catalog below; skip them
+    // here so an event never shows twice. Undefined before the migration.
+    .filter((e) => !e.show_in_catalog)
     .map((e) => ({
     id: e.id,
     title: e.title,
@@ -104,7 +110,7 @@ export async function getUpcomingCalendarEvents(): Promise<CalendarEvent[]> {
   // National catalog events that have a real date and haven't passed. These are
   // USM-run, so they carry no chapter/region. registerHref points at the bespoke
   // landing page (e.g. /retreat) when one exists, else the generic register route.
-  const fromCatalog: CalendarEvent[] = eventsCatalog
+  const fromCatalog: CalendarEvent[] = (await getCatalog())
     .filter((e) => e.startsAt && new Date(e.startsAt).getTime() >= now)
     .map((e) => ({
       id: `catalog:${e.slug}`,

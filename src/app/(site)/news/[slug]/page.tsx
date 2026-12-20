@@ -11,7 +11,8 @@ import { programFallbacks } from '@/lib/program-fallbacks';
 import { faqSchema } from '@/lib/schema';
 import { SITE_URL } from '@/lib/site';
 
-export const revalidate = 600;
+// Posts can come from Supabase (src/lib/blog-db.ts); re-check every minute.
+export const revalidate = 60;
 
 function coverUrl(post: BlogPost, width = 1200): string | null {
   if (post.coverImage) return urlFor(post.coverImage).width(width).url();

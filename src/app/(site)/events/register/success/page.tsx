@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import FadeUp from '@/components/FadeUp';
-import { getCatalogEvent } from '@/lib/events-catalog';
+import { getCatalogEventResolved } from '@/lib/events-db';
 
 // A post-checkout confirmation: canonical for consistency, but never indexed.
 export const metadata = {
@@ -9,12 +9,12 @@ export const metadata = {
   robots: { index: false, follow: true },
 };
 
-export default function RegistrationSuccess({
+export default async function RegistrationSuccess({
   searchParams,
 }: {
   searchParams: { event?: string };
 }) {
-  const event = searchParams.event ? getCatalogEvent(searchParams.event) : undefined;
+  const event = searchParams.event ? await getCatalogEventResolved(searchParams.event) : undefined;
 
   return (
     <div className="mx-auto max-w-lg px-5 py-24 text-center">

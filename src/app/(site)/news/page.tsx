@@ -5,7 +5,8 @@ import { urlFor } from '@/lib/sanity';
 import { getAllPosts } from '@/lib/blog';
 import NewsList from './NewsList';
 
-export const revalidate = 600;
+// Posts can come from Supabase (src/lib/blog-db.ts); re-check every minute.
+export const revalidate = 60;
 export const metadata = {
   title: 'Blog',
   description:

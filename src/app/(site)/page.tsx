@@ -17,8 +17,11 @@ import { organizationSchema } from '@/lib/schema';
 import { CONFIRMED_CHAPTERS, getConfirmedChapters } from '@/lib/confirmed-chapters';
 import { chapterShareUrl } from '@/lib/subdomain';
 import { getNextFlagship } from '@/lib/events-catalog';
+import { getCatalog } from '@/lib/events-db';
+import { getAnnouncementByPlacement } from '@/lib/content';
 
-export const revalidate = 300;
+// Hero caption and countdown come from Supabase; re-check every minute.
+export const revalidate = 60;
 
 export const metadata = pageMetadata({
   path: '/',
@@ -33,6 +36,8 @@ const MENTOR_MAIL = 'mailto:info@unitedsikhmovement.org?subject=Becoming%20a%20U
 
 // Local photos already published on the site. Captions name only what is
 // known about each photo; years are left off where the album date isn't confirmed.
+// The first caption is editable: announcements row with placement
+// 'home_hero_caption' (migration 018). This value is the fallback.
 const prints = [
   { src: '/photos/prog-hackathon.jpg', alt: 'Participants and mentors of 13Hacks 2026 gathered on stage at UC Berkeley', w: 1200, h: 800, caption: '13Hacks · Jan 2027', cls: 'md:left-0 md:top-2.5 md:w-[56%] md:-rotate-2', ratio: 'aspect-[4/3] md:aspect-[4/5]' },
   { src: '/photos/hero.jpg', alt: 'A large group of Sikh students posing on a lawn under autumn trees at an Inter-SSA Conference', w: 2400, h: 1600, caption: 'Inter-SSA Conference', cls: 'hidden md:block md:right-0 md:top-0 md:w-[44%] md:rotate-[2.5deg]', ratio: 'aspect-square' },
@@ -129,7 +134,9 @@ export default async function Home() {
     return { slug: c.slug, label: c.label, school: r.school ?? r.name, city: [r.city, r.state].filter(Boolean).join(', '), href: chapterShareUrl({ slug: c.slug }) };
   });
 
-  const flagship = getNextFlagship(serverNow);
+  const [catalog, heroCaption] = await Promise.all([getCatalog(), getAnnouncementByPlacement('home_hero_caption')]);
+  const flagship = getNextFlagship(serverNow, catalog);
+  const heroPrints = heroCaption ? prints.map((p, i) => (i === 0 ? { ...p, caption: heroCaption.title } : p)) : prints;
   const shortName = flagship?.title.replace(/\s+\d{4}$/, '') ?? '';
 
   return (
@@ -165,7 +172,7 @@ export default async function Home() {
           </div>
 
           <div className="relative md:h-[460px]" role="group" aria-label="Photos from USM events">
-            {prints.map((p, i) => (
+            {heroPrints.map((p, i) => (
               <figure
                 key={p.src}
                 className={`relative m-0 -rotate-[1.5deg] bg-white px-2.5 pt-2.5 shadow-[0_18px_40px_rgba(0,0,0,.35)] md:absolute ${p.cls}`}
