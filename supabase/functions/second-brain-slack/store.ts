@@ -2,6 +2,7 @@
 // Every helper fails soft (logs and continues) so a missing table never takes the bot down mid-demo,
 // except where the caller needs the row (getOutput).
 import { adminClient } from "./brain.ts";
+import { type PriorReply, readSourceMap } from "./memory.ts";
 import type { Workflow } from "./text.ts";
 
 const memorySeen = new Map<string, number>();
@@ -212,4 +213,30 @@ export async function loadWebsiteCopy(limitChars = 9000): Promise<string> {
     text += (text ? "\n\n" : "") + piece;
   }
   return text;
+}
+
+/**
+ * The bot's most recent replies in a thread (newest first) with the exact numbered source map each one
+ * was generated from (metadata.source_map). Keyed by channel + thread_ts; each row carries its own
+ * slack_message_ts. Uses the existing second_brain_saved_outputs table (no migration needed).
+ */
+export async function loadThreadReplies(channel: string, threadTs: string, limit = 3): Promise<PriorReply[]> {
+  const { data, error } = await adminClient()
+    .from("second_brain_saved_outputs")
+    .select("title, content, slack_message_ts, metadata, created_at")
+    .eq("slack_channel", channel)
+    .eq("slack_thread_ts", threadTs)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.warn("loadThreadReplies failed:", error.message);
+    return [];
+  }
+  return (data ?? []).map((r) => ({
+    message_ts: r.slack_message_ts ?? null,
+    title: String(r.title ?? ""),
+    content: String(r.content ?? ""),
+    created_at: r.created_at,
+    sources: readSourceMap(r.metadata?.source_map),
+  }));
 }

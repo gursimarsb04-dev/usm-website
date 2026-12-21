@@ -3,21 +3,69 @@
 /** Slack rejects section text over 3,000 chars; stay under with headroom. */
 export const SECTION_LIMIT = 2900;
 
-/** Convert common Markdown that models emit into Slack mrkdwn. Leaves fenced code untouched. */
+/**
+ * Convert common Markdown that models emit into Slack mrkdwn, then un-glue headings/bullets that were
+ * run onto the previous sentence. Leaves fenced code untouched. Patterns use [ \t], never \s, so they
+ * can't swallow the newlines between paragraphs.
+ */
 export function toSlackMrkdwn(md: string): string {
   const parts = md.replace(/\r\n/g, "\n").split(/(```[\s\S]*?```)/g);
   return parts
     .map((p) => {
       if (p.startsWith("```")) return p;
-      return p
-        .replace(/^#{1,6}\s+(.+?)\s*#*\s*$/gm, (_m, h: string) => "*" + h.replace(/\*+/g, "").trim() + "*")
+      const converted = p
+        .replace(/^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/gm, (_m, h: string) => "*" + h.replace(/\*+/g, "").trim() + "*")
         .replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, "<$2|$1>")
         .replace(/\*\*([^*\n]+?)\*\*/g, "*$1*")
         .replace(/__([^_\n]+?)__/g, "_$1_")
-        .replace(/^(\s*)[-*]\s+/gm, "$1• ")
-        .replace(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/gm, "──────────");
+        .replace(/^([ \t]*)[-*][ \t]+/gm, "$1• ")
+        .replace(/^[ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*$/gm, "──────────");
+      return fixGluedHeadings(converted);
     })
-    .join("");
+    .join("")
+    .replace(/\n{3,}/g, "\n\n");
+}
+
+/**
+ * Repair text where a heading, bullet or numbered step was glued onto the end of the previous line,
+ * e.g. "[9].Step 2: Draft Zero", "[5].Next step:", "folder.Closest thing available:",
+ * "not held [1].What happened", "done. • next item". Slack links (<...>) and `code` are left alone.
+ */
+export function fixGluedHeadings(text: string): string {
+  const saved: string[] = [];
+  const protect = (m: string) => {
+    saved.push(m);
+    return "\uE000" + (saved.length - 1) + "\uE000";
+  };
+  let t = text.replace(/<[^<>\n]+>|`[^`\n]+`|https?:\/\/[^\s<>]+|\bwww\.[^\s<>]+/g, protect);
+
+  // 1. Sentence end / citation glued straight onto a capitalised word ("[9].Step 2", "folder.Closest",
+  //    "[1]What happened"). A heading-like remainder gets its own paragraph; prose just gets a space.
+  t = t.replace(/([a-z0-9\])"'’”*_][.!?]|\])(\*?[A-Z][a-z])/g, (m, a: string, b: string, offset: number, whole: string) => {
+    const rest = whole.slice(offset + a.length).split("\n")[0];
+    const heading = b.startsWith("*") || looksLikeHeading(rest);
+    if (a === "]") return heading ? a + "\n\n" + b : m;
+    return a + (heading ? "\n\n" : " ") + b;
+  });
+
+  // 2. Bold heading sitting at the end of a sentence's line: "...[5]. *Next steps*" -> own paragraph.
+  t = t.replace(/([.!?\]])[ \t]+(\*[A-Z][^*\n]{1,80}\*:?)[ \t]*(?=\n|$)/g, "$1\n\n$2");
+
+  // 3. Bullets and numbered steps run onto the previous line.
+  t = t.replace(/([^\n•])[ \t]+(•[ \t])/g, "$1\n$2");
+  t = t.replace(/([^\d\s][.!?]|\])[ \t]*(\d{1,2}[).][ \t]+\*?[A-Z])/g, "$1\n$2");
+
+  // 4. A bold heading line needs a blank line above it when it follows text.
+  t = t.replace(/([^\n])\n(\*[A-Z][^*\n]{1,80}\*:?[ \t]*\n)/g, "$1\n\n$2");
+
+  return t.replace(/\uE000(\d+)\uE000/g, (_m, i: string) => saved[Number(i)]);
+}
+
+/** Short title-ish line or "Label:" prefix: "Step 2: Draft Zero", "Next step:", "What happened". */
+function looksLikeHeading(line: string): boolean {
+  const s = line.replace(/\*/g, "").trim();
+  if (/^[A-Z][A-Za-z0-9'’ /&()-]{0,40}:/.test(s)) return true;
+  return s.length <= 48 && !/[.!?]$/.test(s) && s.split(/\s+/).length <= 7;
 }
 
 function hardSplit(line: string, max: number): string[] {

@@ -10,6 +10,10 @@
 // - Follow-ups in threads the bot is already in (slack_bot_threads) get answered without re-tagging.
 // - Short/referential follow-ups are rewritten into standalone search queries (fast Haiku call).
 // - #braindump: only TOP-LEVEL human messages (text and .txt/.md/.pdf files) are filed as braindumps.
+// Live data (v3)
+// - Bounded tool loop: read-only Google Drive / Sheets tools (if GOOGLE_SERVICE_ACCOUNT_JSON is set) and,
+//   for grant discovery, Anthropic web search + a check against USM's existing grants.
+// - Thread citation memory: each reply stores its exact numbered source map; follow-ups keep those numbers.
 // Cards
 // - Block Kit cards with workflow buttons and a Sources + Trust footer; long text auto-split under 3,000 chars.
 import { adminClient, ingestSource } from "./brain.ts";
@@ -23,10 +27,14 @@ import {
   updateCardBlocks,
 } from "./cards.ts";
 import { fileKind, ingestSlackFile, type SlackFile } from "./files.ts";
+import { googleConfigured } from "./google.ts";
+import { dedupeExisting, type ExistingGrant, formatExistingGrants, grantsFromRows, loadExistingGrants, wantsGrantDiscovery } from "./grant-discovery.ts";
 import { grantsChannelId, handleGrantAction, permitted, publishHome } from "./grants.ts";
 import { generateCard, rewriteQuery, shortenTo250 } from "./llm.ts";
+import { formatThreadMemory, maxIndex, offsetRows, type PriorReply, sourceMapFromRows, sourcesFromMap } from "./memory.ts";
 import { describeRedactions, redactPII } from "./pii.ts";
-import { formatContext, retrieve, sourcesFor } from "./retrieval.ts";
+import { formatContext, retrieve } from "./retrieval.ts";
+import { downloadDriveImage, ToolContext } from "./tools.ts";
 import {
   type Block,
   botUserId,
@@ -39,6 +47,7 @@ import {
   react,
   slackApi,
   unreact,
+  uploadImageToThread,
   verifySlack,
 } from "./slack.ts";
 import {
@@ -50,6 +59,7 @@ import {
   createStagedUpdate,
   getOutput,
   getTrackedThread,
+  loadThreadReplies,
   loadWebsiteCopy,
   setStagedMessageTs,
   trackThread,
@@ -155,9 +165,10 @@ async function respond(event: any, bot: string | null) {
     }
 
     const inThread = Boolean(event.thread_ts) && event.thread_ts !== event.ts;
-    const [history, tracked] = await Promise.all([
+    const [history, tracked, priorReplies] = await Promise.all([
       inThread ? fetchThreadHistory(channel, threadTs, ts, bot) : Promise.resolve([] as HistoryMessage[]),
       inThread ? getTrackedThread(channel, threadTs) : Promise.resolve(null),
+      inThread ? loadThreadReplies(channel, threadTs) : Promise.resolve([] as PriorReply[]),
     ]);
 
     // Decide the workflow and a good search query.
@@ -173,25 +184,48 @@ async function respond(event: any, bot: string | null) {
       console.log("rewrote query:", JSON.stringify(question), "->", JSON.stringify(searchQuery), "workflow:", workflow);
     }
 
-    const [retrieval, websiteCopy] = await Promise.all([
+    // Live grant discovery: web search + the existing-grant check (skip what USM already applied to).
+    const discovery = (workflow === "grants" || routed === null) && wantsGrantDiscovery(question);
+    if (discovery) workflow = "grants";
+
+    const [retrieval, websiteCopy, pipelineGrants] = await Promise.all([
       retrieve(searchQuery, workflow),
       workflow === "website" ? loadWebsiteCopy() : Promise.resolve(""),
+      discovery ? loadExistingGrants() : Promise.resolve([] as ExistingGrant[]),
     ]);
 
-    const raw = await generateCard({
+    // Thread citation memory: the latest reply's numbered sources keep their numbers; new excerpts follow.
+    const prior = priorReplies[0]?.sources ?? [];
+    const rows = offsetRows(retrieval.rows, maxIndex(prior));
+    const newEntries = sourceMapFromRows(rows);
+    const existingGrants = discovery ? dedupeExisting([...pipelineGrants, ...grantsFromRows(rows)]) : [];
+    const ctx = new ToolContext(Math.max(maxIndex(prior), maxIndex(newEntries)) + 1, existingGrants);
+
+    const gen = await generateCard({
       history,
       question,
       userId: event.user ?? null,
-      contextText: formatContext(retrieval.rows),
+      contextText: formatContext(rows),
       websiteCopy,
       workflowHint: workflow,
       historical: retrieval.historical,
+      threadMemory: formatThreadMemory(priorReplies, question),
+      existingGrants: discovery ? formatExistingGrants(existingGrants) : undefined,
+      tools: { drive: googleConfigured(), web: discovery, grantCheck: discovery, ctx },
     });
+    const raw = gen.card;
+    for (const w of gen.webSources.slice(0, 8)) {
+      raw.sources_used.push(ctx.addSource({ title: w.title, url: w.url, snippet: "", kind: "web" }));
+    }
+    if (ctx.calls.length) console.log("tool calls:", JSON.stringify(ctx.calls));
     // Output-side PII pass (belt and braces on top of the prompt rules).
     raw.body = redactPII(raw.body).text;
     raw.website_change.proposed_copy = redactPII(raw.website_change.proposed_copy).text;
 
-    const sources = sourcesFor(retrieval.rows, raw.sources_used);
+    const cited = new Set(raw.sources_used);
+    // Stored with the reply so a later "where did you get that?" resolves against exactly these excerpts.
+    const sourceMap = [...prior.filter((e) => cited.has(e.index)), ...newEntries, ...ctx.sources];
+    const sources = sourcesFromMap([...newEntries, ...prior, ...ctx.sources], raw.sources_used);
     const preview = buildCard(raw, sources, null);
     const outputId = await createOutput({
       category: categoryFor(raw.workflow),
@@ -201,7 +235,14 @@ async function respond(event: any, bot: string | null) {
       slack_channel: channel,
       slack_thread_ts: threadTs,
       sources,
-      metadata: { workflow: raw.workflow, search_query: searchQuery, needs_confirm: preview.needsConfirm, ad_set: raw.workflow === "ads" ? raw.ad_set : undefined },
+      metadata: {
+        workflow: raw.workflow,
+        search_query: searchQuery,
+        needs_confirm: preview.needsConfirm,
+        ad_set: raw.workflow === "ads" ? raw.ad_set : undefined,
+        source_map: sourceMap,
+        tool_calls: ctx.calls.length ? ctx.calls : undefined,
+      },
     });
 
     let stagedId: string | null = null;
@@ -227,12 +268,29 @@ async function respond(event: any, bot: string | null) {
     if (!posted.ok) throw new Error("could not post reply: " + posted.error);
     if (outputId && posted.ts) await updateOutput(outputId, { slack_message_ts: posted.ts });
     if (stagedId && posted.ts) await setStagedMessageTs(stagedId, posted.ts);
+    if (raw.drive_image_file_id) await attachDriveImage(channel, threadTs, raw.drive_image_file_id, ctx);
     await trackThread(channel, threadTs, raw.workflow);
     await finishReaction(channel, ts, true);
   } catch (e) {
     console.error("respond failed:", (e as Error).stack ?? (e as Error).message);
     await postText(channel, threadTs, "⚠️ Sorry, I hit an error generating that. Please try again in a moment. (Logged for the tech team.)");
     await finishReaction(channel, ts, false);
+  }
+}
+
+/** Upload a preview of a Drive photo the tools actually returned. The card already has the Drive link. */
+async function attachDriveImage(channel: string, threadTs: string, fileId: string, ctx: ToolContext) {
+  if (!ctx.images.has(fileId)) {
+    console.warn("drive_image_file_id not among tool results; skipping preview:", fileId);
+    return;
+  }
+  try {
+    const img = await downloadDriveImage(fileId);
+    const name = redactPII(img.file.name).text;
+    const up = await uploadImageToThread(channel, threadTs, name, img.bytes, name);
+    if (!up.ok) console.warn("image preview upload skipped (Drive link stays in the card):", up.error);
+  } catch (e) {
+    console.warn("image preview failed (Drive link stays in the card):", (e as Error).message);
   }
 }
 
@@ -412,7 +470,12 @@ async function handleBlockActions(payload: any) {
           slack_channel: channel,
           slack_thread_ts: threadTs,
           sources: output.sources ?? [],
-          metadata: { workflow: workflow === "event" ? "answer" : workflow, shortened_from: output.id, words: short.words },
+          metadata: {
+            workflow: workflow === "event" ? "answer" : workflow,
+            shortened_from: output.id,
+            words: short.words,
+            source_map: output.metadata?.source_map,
+          },
           parent_output_id: output.id,
         });
         const posted = await postCard(channel, threadTs, buildShortCard(short.title, short.body, short.words, output.sources ?? [], childId, workflow), short.title);

@@ -57,13 +57,26 @@ function header(text: string): Block {
 
 function sourceLink(s: SourceRef): string {
   const t = truncate(s.title.replace(/[<>|]/g, " "), 60);
-  const marker = s.trust_level === "braindump" ? " (unverified)" : s.currency !== "Current" ? " (" + s.currency + ")" : "";
+  const marker = s.trust_level === "braindump"
+    ? " (unverified)"
+    : s.trust_level === "google_live"
+    ? " (live Drive)"
+    : s.trust_level === "web"
+    ? " (web)"
+    : s.currency !== "Current"
+    ? " (" + s.currency + ")"
+    : "";
   return (s.url ? "<" + s.url + "|" + t + ">" : t) + marker;
 }
 
 export function trustStatus(sources: SourceRef[], contentNeedsConfirm: boolean): { ok: boolean; label: string } {
   if (!sources.length) return { ok: false, label: "⚠️ No Second Brain source found · Contains " + DIRECTOR_TO_CONFIRM + " items" };
-  const allVetted = sources.every((s) => (s.trust_level === "verified" || s.trust_level === "reviewed") && s.currency === "Current");
+  if (sources.some((s) => s.trust_level === "web")) return { ok: false, label: "⚠️ Includes live web results · verify deadlines and amounts on the funder's site" + (contentNeedsConfirm ? " · Contains " + DIRECTOR_TO_CONFIRM + " items" : "") };
+  // Live Google Sheets/Drive reads are USM's own records, read at answer time: treated like verified.
+  // Web pages are third-party and keep the card at "check before use".
+  const allVetted = sources.every((s) =>
+    s.trust_level === "google_live" || ((s.trust_level === "verified" || s.trust_level === "reviewed") && s.currency === "Current")
+  );
   if (allVetted && !contentNeedsConfirm) return { ok: true, label: "✅ Verified (Current)" };
   if (!allVetted) return { ok: false, label: "⚠️ Uses unverified or non-Current sources · Contains " + DIRECTOR_TO_CONFIRM + " items" };
   return { ok: false, label: "⚠️ Contains " + DIRECTOR_TO_CONFIRM + " items" };

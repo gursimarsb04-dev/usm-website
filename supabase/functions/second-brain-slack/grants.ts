@@ -4,6 +4,7 @@
 import { adminClient } from "./brain.ts";
 import { buildCard } from "./cards.ts";
 import { generateCard } from "./llm.ts";
+import { sourceMapFromRows } from "./memory.ts";
 import { redactPII } from "./pii.ts";
 import { formatContext, retrieve, sourcesFor } from "./retrieval.ts";
 import { type Block, postCard, postEphemeral, postText, react, slackApi, unreact } from "./slack.ts";
@@ -183,7 +184,7 @@ async function draftLoi(ctx: ActionCtx, grant: GrantRow) {
     const searchQuery = "USM Nonprofit Master Narrative Grant Boilerplate SOP letter of inquiry LOI " + [grant.funder, grant.notion_kind]
       .filter(Boolean).join(" ");
     const retrieval = await retrieve(searchQuery, "grants");
-    const raw = await generateCard({
+    const { card: raw } = await generateCard({
       history: [],
       question,
       userId: ctx.userId,
@@ -204,7 +205,8 @@ async function draftLoi(ctx: ActionCtx, grant: GrantRow) {
       slack_channel: ctx.channel,
       slack_thread_ts: ctx.threadTs,
       sources,
-      metadata: { workflow: "grants", grant_id: grant.id, kind: "loi", needs_confirm: preview.needsConfirm },
+      // source_map: thread citation memory, so follow-ups on this LOI resolve [n] against these excerpts.
+      metadata: { workflow: "grants", grant_id: grant.id, kind: "loi", needs_confirm: preview.needsConfirm, source_map: sourceMapFromRows(retrieval.rows) },
     });
     const card = buildCard(raw, sources, outputId);
     const posted = await postCard(ctx.channel, ctx.threadTs, card.blocks, raw.title);

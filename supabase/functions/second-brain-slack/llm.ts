@@ -4,6 +4,7 @@
 // with structured output -> claude-haiku-4-5 with JSON-in-text. So a model/feature issue degrades, not breaks.
 import Anthropic from "npm:@anthropic-ai/sdk@1.23.0";
 import {
+  capabilitiesNote,
   CARD_SCHEMA,
   type CardOutput,
   REWRITE_SCHEMA,
@@ -13,6 +14,7 @@ import {
   SYSTEM_PROMPT,
 } from "./prompt.ts";
 import type { HistoryMessage } from "./slack.ts";
+import { DRIVE_TOOLS, executeTool, GRANT_CHECK_TOOL, type ToolContext, WEB_SEARCH_TOOL } from "./tools.ts";
 import { truncate, wordCount, type Workflow, WORKFLOWS } from "./text.ts";
 
 export const DRAFT_MODEL = Deno.env.get("SECOND_BRAIN_DRAFT_MODEL") ?? "claude-opus-5-5";
@@ -167,7 +169,17 @@ export async function rewriteQuery(
   }
 }
 
-export async function generateCard(args: {
+export interface ToolOptions {
+  /** Live Google Drive / Sheets tools (needs GOOGLE_SERVICE_ACCOUNT_JSON). */
+  drive: boolean;
+  /** Anthropic server-side web search (grant discovery). */
+  web: boolean;
+  /** check_existing_grants (grant discovery). */
+  grantCheck: boolean;
+  ctx: ToolContext;
+}
+
+export interface GenerateArgs {
   history: HistoryMessage[];
   question: string;
   userId: string | null;
@@ -175,13 +187,35 @@ export async function generateCard(args: {
   websiteCopy: string;
   workflowHint: Workflow;
   historical: boolean;
-}): Promise<CardOutput> {
-  const parts = [
-    "SECOND BRAIN EXCERPTS (cite by number):",
-    args.contextText,
-  ];
+  /** THREAD SOURCE MEMORY block (exact sources behind earlier replies in this thread). */
+  threadMemory?: string;
+  /** EXISTING USM GRANTS block (grant discovery only). */
+  existingGrants?: string;
+  tools?: ToolOptions;
+}
+
+export interface GeneratedCard {
+  card: CardOutput;
+  /** Web pages the final answer links to (from web_search results). */
+  webSources: { url: string; title: string }[];
+}
+
+export function buildUserTurn(args: GenerateArgs, liveToolsUnavailable = false): string {
+  const parts: string[] = [];
+  if (args.threadMemory) parts.push(args.threadMemory, "");
+  parts.push("SECOND BRAIN EXCERPTS (cite by number):", args.contextText);
   if (args.workflowHint === "website") {
     parts.push("", "LIVE WEBSITE COPY (published, current rows from the site database):", args.websiteCopy || "(none found: use [Director to confirm current copy])");
+  }
+  if (args.existingGrants) parts.push("", "EXISTING USM GRANTS (already in the pipeline: do not recommend these as new):", args.existingGrants);
+  const t = args.tools;
+  parts.push("", capabilitiesNote({
+    drive: Boolean(t?.drive) && !liveToolsUnavailable,
+    web: Boolean(t?.web) && !liveToolsUnavailable,
+    grantCheck: Boolean(t?.grantCheck) && !liveToolsUnavailable,
+  }));
+  if (liveToolsUnavailable && t?.ctx.transcript.length) {
+    parts.push("", "LIVE TOOL RESULTS ALREADY GATHERED FOR THIS MESSAGE (cite by their SOURCE number):", truncate(t.ctx.transcript.join("\n\n"), 20_000));
   }
   parts.push(
     "",
@@ -191,16 +225,132 @@ export async function generateCard(args: {
     "Latest message" + (args.userId ? " from <@" + args.userId + ">" : "") + ":",
     args.question,
   );
+  return parts.join("\n");
+}
+
+export async function generateCard(args: GenerateArgs): Promise<GeneratedCard> {
   const isDraft = args.workflowHint !== "answer";
+  const t = args.tools;
+  const effort: Effort = isDraft ? DRAFT_EFFORT : (t && (t.drive || t.web) ? "medium" : "low");
+  if (t && (t.drive || t.web || t.grantCheck)) {
+    try {
+      return await generateWithTools(args, t, effort, true);
+    } catch (e) {
+      // A 400 here most likely means this tool mix will not combine with output_config.format:
+      // keep the tools and ask for the JSON in the system prompt instead.
+      if (e instanceof Anthropic.BadRequestError) {
+        console.error("tool loop rejected (HTTP 400), retrying with JSON-in-text:", e.message);
+        try {
+          return await generateWithTools(args, t, effort, false);
+        } catch (e2) {
+          console.error("tool loop (JSON-in-text) failed, falling back to single-shot:", (e2 as Error).message);
+        }
+      } else {
+        console.error("tool loop failed, falling back to single-shot:", (e as Error).message);
+      }
+    }
+  }
   const out = await callJson<CardOutput>({
     model: DRAFT_MODEL,
     system: SYSTEM_PROMPT,
-    messages: withFinalUser(args.history, parts.join("\n")),
+    messages: withFinalUser(args.history, buildUserTurn(args, Boolean(t))),
     schema: CARD_SCHEMA,
     maxTokens: 16000,
-    effort: isDraft ? DRAFT_EFFORT : "low",
+    effort,
   }, "generateCard");
-  return normalizeCard(out, args.workflowHint);
+  return { card: normalizeCard(out, args.workflowHint), webSources: [] };
+}
+
+const JSON_IN_TEXT = "\n\nWhen you have finished using tools, your final message must be ONLY one JSON object (no prose, no code fences) that matches this JSON Schema:\n";
+
+/** Max rounds of client tool execution per reply. */
+export const MAX_TOOL_ROUNDS = 4;
+/** Wall-clock budget for the tool phase; after it, the model is told to answer with what it has. */
+const TOOL_BUDGET_MS = Number(Deno.env.get("SECOND_BRAIN_TOOL_BUDGET_MS") ?? 60_000);
+const MAX_PAUSE_RESUMES = 3;
+
+const BUDGET_SPENT = "Tool budget for this Slack reply is used up. Do not call more tools: write the final answer now from what you already have, " +
+  "and mark anything you could not check as [Director to confirm] (say which sheet/tab you checked).";
+
+/**
+ * Bounded Anthropic tool-use loop. The final answer still comes back as CARD_SCHEMA JSON (structured output).
+ * Each assistant response is appended unchanged (keeps thinking blocks valid); the tools list never changes
+ * between rounds; pause_turn (server-side web search) is resumed without an extra user turn.
+ */
+async function generateWithTools(args: GenerateArgs, opts: ToolOptions, effort: Effort, structured: boolean): Promise<GeneratedCard> {
+  const ctx = opts.ctx;
+  // deno-lint-ignore no-explicit-any
+  const tools: any[] = [];
+  if (opts.drive) tools.push(...DRIVE_TOOLS);
+  if (opts.grantCheck) tools.push(GRANT_CHECK_TOOL);
+  if (opts.web) tools.push(WEB_SEARCH_TOOL);
+  const clientTools = new Set(tools.filter((x) => !x.type).map((x) => x.name as string));
+
+  // deno-lint-ignore no-explicit-any
+  const messages: any[] = withFinalUser(args.history, buildUserTurn(args));
+  const deadline = Date.now() + TOOL_BUDGET_MS;
+  const webResults = new Map<string, string>();
+  let rounds = 0;
+  let resumes = 0;
+  const c = anthropic();
+  const started = Date.now();
+
+  for (let guard = 0; guard < MAX_TOOL_ROUNDS + MAX_PAUSE_RESUMES + 2; guard++) {
+    // deno-lint-ignore no-explicit-any
+    const params: any = {
+      model: DRAFT_MODEL,
+      max_tokens: 16000,
+      output_config: structured ? { effort, format: { type: "json_schema", schema: CARD_SCHEMA } } : { effort },
+      system: structured ? SYSTEM_PROMPT : SYSTEM_PROMPT + JSON_IN_TEXT + JSON.stringify(CARD_SCHEMA),
+      tools,
+      messages,
+    };
+    // deno-lint-ignore no-explicit-any
+    const resp: any = SERVER_FALLBACK_MODELS.test(DRAFT_MODEL)
+      ? await c.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
+      : await c.messages.create(params);
+    collectWebResults(resp.content, webResults);
+
+    if (resp.stop_reason === "pause_turn") {
+      if (++resumes > MAX_PAUSE_RESUMES) throw new Error("turn still paused after " + MAX_PAUSE_RESUMES + " resumes");
+      messages.push({ role: "assistant", content: resp.content });
+      continue;
+    }
+    if (resp.stop_reason === "tool_use") {
+      // deno-lint-ignore no-explicit-any
+      const uses = resp.content.filter((b: any) => b.type === "tool_use");
+      messages.push({ role: "assistant", content: resp.content });
+      rounds++;
+      if (rounds > MAX_TOOL_ROUNDS + 1) throw new Error("model kept calling tools after the budget nudge");
+      const spent = rounds > MAX_TOOL_ROUNDS || Date.now() > deadline;
+      const results = await Promise.all(
+        // deno-lint-ignore no-explicit-any
+        uses.map(async (u: any) => {
+          if (spent) return { type: "tool_result", tool_use_id: u.id, content: BUDGET_SPENT, is_error: true };
+          if (!clientTools.has(u.name)) return { type: "tool_result", tool_use_id: u.id, content: "Unknown tool " + u.name, is_error: true };
+          const r = await executeTool(u.name, (u.input ?? {}) as Record<string, unknown>, ctx);
+          ctx.transcript.push(r.content.slice(0, 6000));
+          return { type: "tool_result", tool_use_id: u.id, content: r.content, ...(r.isError ? { is_error: true } : {}) };
+        }),
+      );
+      messages.push({ role: "user", content: results });
+      console.log("tool round", rounds, uses.map((u: { name: string }) => u.name).join(","), spent ? "(budget spent)" : "");
+      continue;
+    }
+    const out = normalizeCard(parseJson<CardOutput>(readText(resp)), args.workflowHint);
+    const webSources = [...webResults].filter(([url]) => out.body.includes(url)).map(([url, title]) => ({ url, title }));
+    console.log("generateCard (tools) ok in", Date.now() - started, "ms;", rounds, "tool rounds;", ctx.calls.length, "client calls;", webResults.size, "web results");
+    return { card: out, webSources };
+  }
+  throw new Error("tool loop exceeded its round limit");
+}
+
+// deno-lint-ignore no-explicit-any
+function collectWebResults(content: any[], into: Map<string, string>) {
+  for (const b of content ?? []) {
+    if (b?.type !== "web_search_tool_result" || !Array.isArray(b.content)) continue; // error results are objects
+    for (const r of b.content) if (r?.url) into.set(String(r.url), String(r.title ?? r.url));
+  }
 }
 
 function normalizeCard(o: Partial<CardOutput>, hint: Workflow): CardOutput {
@@ -213,6 +363,7 @@ function normalizeCard(o: Partial<CardOutput>, hint: Workflow): CardOutput {
     body: String(o.body ?? "").trim(),
     sources_used: Array.isArray(o.sources_used) ? o.sources_used.map(Number).filter(Number.isInteger) : [],
     needs_director_confirmation: Boolean(o.needs_director_confirmation),
+    drive_image_file_id: String(o.drive_image_file_id ?? "").replace(/[^A-Za-z0-9_-]/g, ""),
     website_change: {
       target_page: String(wc.target_page ?? ""),
       target_section: String(wc.target_section ?? ""),
