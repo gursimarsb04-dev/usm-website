@@ -7,7 +7,13 @@
 // every email address (organization ones included), phone numbers, SSNs, street addresses and donor amounts.
 import { redactPII } from "../second-brain-slack/pii.ts";
 
-export const JOBS = ["leadership_pulse", "event_countdown", "freshness_sweeper"] as const;
+export const JOBS = [
+  "leadership_pulse",
+  "event_countdown",
+  "freshness_sweeper",
+  "grants_deadline_countdown",
+  "grants_weekly_digest",
+] as const;
 export type Job = typeof JOBS[number];
 
 export function isJob(v: unknown): v is Job {
@@ -57,7 +63,7 @@ export function etParts(d: Date): EtParts {
 }
 
 /** Whole days since 1970-01-01 for a YYYY-MM-DD calendar date. */
-function dayNumber(ymd: string): number {
+export function dayNumber(ymd: string): number {
   const [y, m, d] = ymd.split("-").map(Number);
   return Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
 }
@@ -83,6 +89,8 @@ export const WINDOWS: Record<Job, { weekday: number | null; hour: number; label:
   leadership_pulse: { weekday: 1, hour: 9, label: "Mondays 9:00 AM ET" },
   event_countdown: { weekday: null, hour: 9, label: "Daily 9:00 AM ET" },
   freshness_sweeper: { weekday: 3, hour: 10, label: "Wednesdays 10:00 AM ET" },
+  grants_deadline_countdown: { weekday: null, hour: 9, label: "Daily 9:00 AM ET" },
+  grants_weekly_digest: { weekday: 1, hour: 10, label: "Mondays 10:00 AM ET" },
 };
 
 /** True when `now` is inside the job's New York hour (cron fires at :00 for both possible UTC offsets). */
