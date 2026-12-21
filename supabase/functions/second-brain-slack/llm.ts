@@ -14,7 +14,7 @@ import {
   SYSTEM_PROMPT,
 } from "./prompt.ts";
 import type { HistoryMessage } from "./slack.ts";
-import { DRIVE_TOOLS, executeTool, GRANT_CHECK_TOOL, type ToolContext, WEB_SEARCH_TOOL } from "./tools.ts";
+import { driveTools, executeTool, GRANT_CHECK_TOOL, type KnownSheet, type ToolContext, WEB_SEARCH_TOOL } from "./tools.ts";
 import { truncate, wordCount, type Workflow, WORKFLOWS } from "./text.ts";
 
 export const DRAFT_MODEL = Deno.env.get("SECOND_BRAIN_DRAFT_MODEL") ?? "claude-opus-5-5";
@@ -176,6 +176,8 @@ export interface ToolOptions {
   web: boolean;
   /** check_existing_grants (grant discovery). */
   grantCheck: boolean;
+  /** Spreadsheets named in the Drive tool descriptions (org_sources). */
+  knownSheets?: KnownSheet[];
   ctx: ToolContext;
 }
 
@@ -281,7 +283,7 @@ async function generateWithTools(args: GenerateArgs, opts: ToolOptions, effort: 
   const ctx = opts.ctx;
   // deno-lint-ignore no-explicit-any
   const tools: any[] = [];
-  if (opts.drive) tools.push(...DRIVE_TOOLS);
+  if (opts.drive) tools.push(...driveTools(opts.knownSheets ?? []));
   if (opts.grantCheck) tools.push(GRANT_CHECK_TOOL);
   if (opts.web) tools.push(WEB_SEARCH_TOOL);
   const clientTools = new Set(tools.filter((x) => !x.type).map((x) => x.name as string));

@@ -1,0 +1,195 @@
+// usm-metrics: daily Google Sheets sync + validator (migration 021).
+//
+// For every active org_sources row of kind 'sheet' it reads the current tabs, validates them against the
+// row's config (required columns, numeric cells), upserts the sheet metrics into metric_snapshots
+// (students_reached, events_this_term, active_chapters), writes one sync_runs row per source, and posts
+// ONE plain message to #leadership-pulse listing tab › row › column for any new problem. An unchanged
+// set of problems is not re-posted. Messages never contain a cell value (the SSA sheet holds PII).
+//
+// Called by pg_cron through public.invoke_usm_metrics('sheets') with header x-cron-secret.
+// Deploy with --no-verify-jwt: the cron secret is the only auth.
+//   ?dry_run=true   read, validate and compute; write nothing; return the alert text instead of posting
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.8";
+import { googleConfigured, quoteTab, readSheetMeta, readSheetValues } from "../_shared/google.ts";
+import { buildAlert, issuesHash, pickTabs, processSource, type SheetSource, type SourceResult, type TabValues } from "./sheets.ts";
+
+function env(name: string): string {
+  return (Deno.env.get(name) ?? "").trim();
+}
+
+function adminKey(): string {
+  try {
+    const secrets = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}") as Record<string, string>;
+    return secrets["default"] ?? Object.values(secrets)[0] ?? env("SUPABASE_SERVICE_ROLE_KEY");
+  } catch {
+    return env("SUPABASE_SERVICE_ROLE_KEY");
+  }
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  const ea = new TextEncoder().encode(a);
+  const eb = new TextEncoder().encode(b);
+  let diff = ea.length ^ eb.length;
+  const n = Math.max(ea.length, eb.length);
+  for (let i = 0; i < n; i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
+  return diff === 0;
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body, null, 2), { status, headers: { "Content-Type": "application/json" } });
+}
+
+/** #leadership-pulse. The pulse itself posts to SLACK_RHYTHMS_CHANNEL_ID, so fall back to that. */
+function alertChannel(): string | null {
+  return env("SLACK_LEADERSHIP_PULSE_CHANNEL_ID") || env("SLACK_RHYTHMS_CHANNEL_ID") || null;
+}
+
+async function postText(channel: string, text: string): Promise<{ ok: boolean; error?: string }> {
+  const token = env("SLACK_BOT_TOKEN");
+  if (!token) return { ok: false, error: "no_token" };
+  try {
+    const res = await fetch("https://slack.com/api/chat.postMessage", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ channel, text, unfurl_links: false, unfurl_media: false }),
+    });
+    return await res.json().catch(() => ({ ok: false, error: "bad_json" }));
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
+
+const MAX_ROWS = 3000;
+
+async function readTabs(src: SheetSource, now: Date): Promise<TabValues[]> {
+  const meta = await readSheetMeta(src.external_id);
+  let titles = pickTabs(meta.tabs.map((t) => t.title), src.config.tab_rule, now);
+  // latest_year: newest tab, plus the one before it in case the newest has no responses yet.
+  if (src.config.tab_rule === "latest_year") titles = titles.slice(0, 2);
+  const out: TabValues[] = [];
+  for (const title of titles) {
+    const v = await readSheetValues(src.external_id, quoteTab(title) + "!A1:Z" + MAX_ROWS);
+    out.push({ title, startRow: v.startRow, values: v.values });
+  }
+  return out;
+}
+
+interface RunOutcome {
+  source: string;
+  status: "ok" | "warn" | "error";
+  rows: number;
+  tabs: string[];
+  issues: number;
+  new_issues: boolean;
+  metrics: number;
+  error?: string;
+}
+
+async function lastAlertedHash(sb: SupabaseClient, source: string): Promise<string | null> {
+  const { data } = await sb.from("sync_runs").select("issues_hash, alerted").eq("source_key", source)
+    .order("ran_at", { ascending: false }).limit(1);
+  // The most recent run's hash is what the channel last saw (it was alerted, or it matched the one before).
+  return (data?.[0]?.issues_hash as string | null) ?? null;
+}
+
+async function runSheets(sb: SupabaseClient, now: Date, dryRun: boolean) {
+  const { data: sources, error } = await sb.from("org_sources").select("key, name, external_id, config")
+    .eq("kind", "sheet").eq("active", true).order("key");
+  if (error) throw new Error("org_sources read failed: " + error.message);
+
+  const outcomes: RunOutcome[] = [];
+  const toAlert: SourceResult[] = [];
+  const pending: Array<{ row: Record<string, unknown> }> = [];
+
+  for (const s of (sources ?? []) as SheetSource[]) {
+    let result: SourceResult;
+    try {
+      result = processSource(s, await readTabs(s, now));
+    } catch (e) {
+      const msg = (e as Error).message.slice(0, 300);
+      outcomes.push({ source: s.key, status: "error", rows: 0, tabs: [], issues: 0, new_issues: false, metrics: 0, error: msg });
+      pending.push({ row: { source_key: s.key, status: "error", rows_synced: 0, errors: [{ tab: null, row: null, column: null, problem: msg }], detail: {} } });
+      continue;
+    }
+    const hash = await issuesHash(result.issues);
+    const isNew = hash !== null && hash !== await lastAlertedHash(sb, s.key);
+    if (isNew) toAlert.push(result);
+
+    if (!dryRun && result.metrics.length) {
+      const { error: upErr } = await sb.from("metric_snapshots").upsert(
+        result.metrics.map((m) => ({ ...m, computed_at: now.toISOString() })),
+        { onConflict: "org_id,metric_key,period,dims" },
+      );
+      if (upErr) console.error("metric_snapshots upsert failed:", upErr.message);
+    }
+    outcomes.push({
+      source: s.key,
+      status: result.issues.length ? "warn" : "ok",
+      rows: result.rowsSynced,
+      tabs: result.tabsRead,
+      issues: result.issues.length,
+      new_issues: isNew,
+      metrics: result.metrics.length,
+    });
+    pending.push({
+      row: {
+        source_key: s.key,
+        status: result.issues.length ? "warn" : "ok",
+        rows_synced: result.rowsSynced,
+        errors: result.issues,
+        issues_hash: hash,
+        alerted: false,
+        detail: { tabs: result.tabsRead, metrics: result.metrics.map((m) => ({ key: m.metric_key, period: m.period, value: m.value })) },
+      },
+    });
+  }
+
+  const alert = buildAlert(toAlert);
+  let posted = false;
+  let postError: string | null = null;
+  if (alert && !dryRun) {
+    const ch = alertChannel();
+    if (!ch) postError = "No channel: set SLACK_LEADERSHIP_PULSE_CHANNEL_ID (or SLACK_RHYTHMS_CHANNEL_ID)";
+    else {
+      const r = await postText(ch, alert);
+      posted = r.ok;
+      if (!r.ok) postError = r.error ?? "post failed";
+    }
+  }
+
+  if (!dryRun) {
+    const alertedKeys = new Set(posted ? toAlert.map((r) => r.source) : []);
+    for (const p of pending) {
+      const row: Record<string, unknown> = { ...p.row, alerted: alertedKeys.has(String(p.row.source_key)) };
+      // If the post failed, forget the hash so tomorrow's run tries again.
+      if (!posted && toAlert.some((r) => r.source === row.source_key)) row.issues_hash = null;
+      const { error: insErr } = await sb.from("sync_runs").insert(row);
+      if (insErr) console.error("sync_runs insert failed:", insErr.message);
+    }
+  }
+
+  return { outcomes, alert, posted, post_error: postError };
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST" && req.method !== "GET") return json({ error: "Method not allowed" }, 405);
+  const secret = env("CRON_SECRET");
+  if (!secret) return json({ error: "CRON_SECRET not configured" }, 503);
+  if (!timingSafeEqual(req.headers.get("x-cron-secret") ?? "", secret)) return json({ error: "Unauthorized" }, 401);
+
+  const url = new URL(req.url);
+  const job = url.searchParams.get("job") ?? "sheets";
+  if (job !== "sheets") return json({ error: "Unknown job", jobs: ["sheets"] }, 400);
+  const dryRun = ["1", "true", "yes"].includes((url.searchParams.get("dry_run") ?? "").toLowerCase());
+
+  if (!env("SUPABASE_URL") || !adminKey()) return json({ error: "Supabase service credentials missing" }, 503);
+  if (!googleConfigured()) return json({ error: "GOOGLE_SERVICE_ACCOUNT_JSON not configured" }, 503);
+  const sb = createClient(env("SUPABASE_URL"), adminKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+
+  try {
+    return json({ status: "ok", dry_run: dryRun, ...await runSheets(sb, new Date(), dryRun) });
+  } catch (e) {
+    console.error("usm-metrics failed:", (e as Error).message);
+    return json({ status: "error", error: (e as Error).message }, 500);
+  }
+});

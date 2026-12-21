@@ -1,10 +1,13 @@
 // About. Copy is unchanged from before the refresh (the four pillars are
-// mission language; edits need director review). New: a timeline that uses
-// only verified dates.
+// mission language; edits need director review). The timeline, the four S's
+// and the mission are editable blocks in Supabase site_sections (migration 021),
+// changed only through the approvals queue; the in-repo copy in
+// src/lib/site-section-defaults.json is the fallback.
 import Link from 'next/link';
 import { buttonClass } from '@/components/Button';
 import { ArrowRight } from '@/components/icons';
 import { pageMetadata } from '@/lib/seo';
+import { getSection } from '@/lib/site-sections';
 
 export const metadata = pageMetadata({
   path: '/about',
@@ -14,22 +17,13 @@ export const metadata = pageMetadata({
 });
 export const revalidate = 300;
 
-const fourS = [
-  { s: 'Simran', body: 'Keeping Maharaj at the center. Prayer and reflection are what everything else stands on — the part that steadies you when the semester does not.' },
-  { s: 'Seva', body: 'Service without a scoreboard, from langar on your campus to work on the ground in Punjab. The work is the worship.' },
-  { s: 'Sangat', body: 'A community that holds you. You should not have to build it by yourself — so we built it together, and there is already a seat for you.' },
-  { s: 'Academics', body: 'Ambition rooted in identity. Mentorship, LSAT prep, hackathons, and career guidance — because chasing excellence is its own kind of seva.' },
-];
-
-// Verified dates only (DESIGN.md source list). Add a row only with a source.
-const timeline = [
-  { when: '2014', what: 'Founded by students bringing Southern California SSAs together.' },
-  { when: '2019', what: 'Incorporated as United Sikh Movement.' },
-  { when: 'Jan 2026', what: '13Hacks, the first Sikh hackathon in America, at UC Berkeley: 91 attendees and 26 mentors.' },
-  { when: 'Today', what: '40+ SSAs in the network.' },
-];
-
-export default function About() {
+// Timeline: verified dates only (DESIGN.md source list). Add a row only with a source.
+export default async function About() {
+  const [timeline, fourS, mission] = await Promise.all([
+    getSection('about/timeline'),
+    getSection('about/four_s'),
+    getSection('about/mission'),
+  ]);
   return (
     <>
       <section className="bg-navy text-white">
@@ -100,11 +94,7 @@ export default function About() {
         <div className="rounded-panel bg-navy p-8 text-white md:p-12">
           <h2 className="font-display text-lg font-semibold text-accent">Our mission</h2>
           <p className="mt-3 max-w-3xl font-serif text-2xl font-medium italic leading-snug md:text-[32px]">
-            We are here so no Sikh student has to pick between going far and
-            staying rooted. Through Gurmat-grounded leadership, mentorship
-            from Sikhs who have walked it, and programming built around what
-            students actually need, we are helping a generation carry their
-            Sikhi into every room they walk into.
+            {mission.text}
           </p>
         </div>
 

@@ -6,6 +6,7 @@
 //     -H "Content-Type: application/json" \
 //     -d '{"paths": ["/news/what-is-langar"]}'
 //
+// /about is accepted too (its timeline, four S's and mission live in site_sections).
 // With no body it refreshes /, /events, /events/archive, /news and every
 // /news/<slug>. Returns 503 while REVALIDATE_SECRET is unset, 401 on a wrong
 // secret. Only site paths are accepted; nothing here reads or writes data.
@@ -18,7 +19,7 @@ import { CMS_TAG } from '@/lib/cms';
 export const dynamic = 'force-dynamic';
 
 const DEFAULT_PATHS = ['/', '/events', '/events/archive', '/news'];
-const ALLOWED = /^\/(events(\/archive)?|news(\/[a-z0-9-]+)?)?$/;
+const ALLOWED = /^\/(about|events(\/archive)?|news(\/[a-z0-9-]+)?)?$/;
 
 function secretMatches(given: string, expected: string): boolean {
   const a = Buffer.from(given);
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
     }
     const bad = requested.filter((p) => typeof p !== 'string' || !ALLOWED.test(p));
     if (bad.length) {
-      return NextResponse.json({ error: 'Only /, /events, /events/archive and /news paths are allowed.', bad }, { status: 400 });
+      return NextResponse.json({ error: 'Only /, /about, /events, /events/archive and /news paths are allowed.', bad }, { status: 400 });
     }
     paths = requested as string[];
   }

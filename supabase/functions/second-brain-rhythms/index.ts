@@ -23,11 +23,15 @@ import {
   etMostRecentWeekday,
   etParts,
   type IntakeLine,
+  type MetricDefRow,
+  type MetricLine,
+  pickMetricLines,
   inWindow,
   isJob,
   type Job,
   JOBS,
   pulseRunKey,
+  type SnapshotRow,
   type SourceRow,
   staleSources,
   type StagedSummary,
@@ -246,6 +250,19 @@ async function loadEvents(sb: SupabaseClient): Promise<EventRow[] | null> {
   return (data ?? []) as EventRow[];
 }
 
+/** Headline numbers from metric_snapshots (migration 021). null when the tables are missing or the read failed. */
+async function loadMetricLines(sb: SupabaseClient, now: Date): Promise<MetricLine[] | null> {
+  const [defs, snaps] = await Promise.all([
+    sb.from("metric_definitions").select("key, label, unit, freshness_hours").eq("status", "approved"),
+    sb.from("metric_snapshots").select("metric_key, period, dims, value, computed_at").limit(2000),
+  ]);
+  if (defs.error || snaps.error) {
+    console.error("metrics read failed:", defs.error?.message ?? snaps.error?.message);
+    return null;
+  }
+  return pickMetricLines((defs.data ?? []) as MetricDefRow[], (snaps.data ?? []) as SnapshotRow[], now);
+}
+
 async function runPulse(sb: SupabaseClient, now: Date, dryRun: boolean): Promise<Outcome[]> {
   const d7 = new Date(now.getTime() - 7 * 86_400_000).toISOString();
   const d14 = new Date(now.getTime() - 14 * 86_400_000).toISOString();
@@ -279,12 +296,13 @@ async function runPulse(sb: SupabaseClient, now: Date, dryRun: boolean): Promise
     else console.error("staged items failed:", error.message);
   }
 
-  const all = await loadEvents(sb);
+  const [all, metrics] = await Promise.all([loadEvents(sb), loadMetricLines(sb, now)]);
   const events = all === null ? null : upcomingEvents(all, now, 30);
 
   const weekOf = etMostRecentWeekday(now, 1);
   const msg = buildPulseBlocks({
     weekOf,
+    metrics,
     intake: intake.filter(Boolean),
     staged: { pending: pending.count, editRequested: editRequested.count, queued: queued.count, published: published.count, pendingItems },
     brain: { generated7d: generated7d.count, saved7d: saved7d.count, openFlags: openFlags.count },

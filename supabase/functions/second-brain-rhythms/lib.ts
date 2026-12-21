@@ -6,6 +6,7 @@
 // (event titles/locations, staged-update summaries, source titles) goes through scrub(), which removes
 // every email address (organization ones included), phone numbers, SSNs, street addresses and donor amounts.
 import { redactPII } from "../second-brain-slack/pii.ts";
+import { schoolYearOf, termForDate } from "../_shared/terms.ts";
 
 export const JOBS = [
   "leadership_pulse",
@@ -326,8 +327,88 @@ export interface StagedSummary {
   summary: string | null;
 }
 
+// ── Metrics (metric_snapshots, migration 021) ───────────────────────────────
+
+export interface MetricDefRow {
+  key: string;
+  label: string;
+  unit: string;
+  freshness_hours: number;
+}
+
+export interface SnapshotRow {
+  metric_key: string;
+  period: string;
+  dims: Record<string, unknown> | null;
+  value: number | string | null;
+  computed_at: string;
+}
+
+export interface MetricLine {
+  label: string;
+  unit: string;
+  period: string | null;
+  value: number | null;
+  computedAt: string | null;
+  stale: boolean;
+}
+
+/** Pulse order. Anything else approved shows after these. */
+export const PULSE_METRICS = [
+  "students_reached",
+  "events_this_term",
+  "active_chapters",
+  "grants_by_stage",
+  "grant_dollars_awarded",
+  "grant_deadlines_30d",
+  "open_form_submissions",
+  "approvals_waiting",
+  "mailchimp_list_size",
+] as const;
+
+/**
+ * One headline line per metric (dims = {} rows only). Term metrics show the current term, students reached
+ * the current school year; everything else its newest period. A missing row is "unavailable", never 0.
+ */
+export function pickMetricLines(defs: MetricDefRow[], snaps: SnapshotRow[], now: Date): MetricLine[] {
+  const term = termForDate(now);
+  const preferred: Record<string, string> = { events_this_term: term, students_reached: schoolYearOf(term) };
+  const order = (k: string) => {
+    const i = (PULSE_METRICS as readonly string[]).indexOf(k);
+    return i < 0 ? 99 : i;
+  };
+  return [...defs].sort((a, b) => order(a.key) - order(b.key) || a.key.localeCompare(b.key)).map((d) => {
+    const rows = snaps.filter((s) => s.metric_key === d.key && (!s.dims || Object.keys(s.dims).length === 0));
+    const want = preferred[d.key];
+    const row = want
+      ? rows.find((r) => r.period === want)
+      : [...rows].sort((a, b) => b.period.localeCompare(a.period) || b.computed_at.localeCompare(a.computed_at))[0];
+    const value = row && row.value !== null && Number.isFinite(Number(row.value)) ? Number(row.value) : null;
+    const ageH = row ? (now.getTime() - new Date(row.computed_at).getTime()) / 3_600_000 : Infinity;
+    return {
+      label: d.label,
+      unit: d.unit,
+      period: row?.period ?? want ?? null,
+      value,
+      computedAt: row?.computed_at ?? null,
+      stale: Boolean(row) && ageH > d.freshness_hours,
+    };
+  });
+}
+
+const AS_OF = new Intl.DateTimeFormat("en-US", { timeZone: TZ, month: "short", day: "numeric" });
+
+export function fmtMetric(m: MetricLine): string {
+  const v = m.value === null ? "unavailable" : m.unit === "usd" ? "$" + Math.round(m.value).toLocaleString("en-US") : m.value.toLocaleString("en-US");
+  const period = m.period && m.period !== "all" ? ` (${m.period})` : "";
+  const stale = m.stale && m.computedAt ? ` _stale, as of ${AS_OF.format(new Date(m.computedAt))}_` : "";
+  return `• *${m.label}${period}:* ${v}${stale}`;
+}
+
 export interface PulseData {
   weekOf: string;
+  /** Headline numbers from metric_snapshots. null = query failed; omitted = section not shown. */
+  metrics?: MetricLine[] | null;
   intake: IntakeLine[];
   staged: { pending: Count; editRequested: Count; queued: Count; published: Count; pendingItems: StagedSummary[] | null };
   brain: { generated7d: Count; saved7d: Count; openFlags: Count };
@@ -337,6 +418,15 @@ export interface PulseData {
 
 export function buildPulseBlocks(d: PulseData): { text: string; blocks: Block[] } {
   const blocks: Block[] = [header(`Monday Leadership Pulse · week of ${d.weekOf}`)];
+
+  if (d.metrics !== undefined) {
+    const body = d.metrics === null
+      ? "_Unavailable_"
+      : d.metrics.length
+      ? d.metrics.map(fmtMetric).join("\n")
+      : "_No approved metrics yet._";
+    blocks.push(section(`*Key numbers*\n${body}`));
+  }
 
   const intake = d.intake.map((l) => `• *${l.label}:* ${fmtTrend(l.current, l.previous)}`).join("\n");
   blocks.push(section(`*Intake, last 7 days*\n${intake || "_No intake tables configured._"}`));

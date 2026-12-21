@@ -8,7 +8,6 @@ import {
   formatDriveFiles,
   formatSheetRead,
   googleConfigured,
-  KNOWN_SHEETS,
   listDriveFolder,
   MIME_FILTERS,
   type MimeFilter,
@@ -22,9 +21,22 @@ import { truncate } from "./text.ts";
 
 export const WEB_SEARCH_TOOL = { type: "web_search_20250305", name: "web_search", max_uses: 3 } as const;
 
-const knownSheets = KNOWN_SHEETS.map((s) => s.name + " (spreadsheet_id " + s.id + ": " + s.hint + ")").join("; ");
+/** A spreadsheet directors ask about often (an org_sources row of kind 'sheet', migration 021). */
+export interface KnownSheet {
+  name: string;
+  id: string;
+  hint: string | null;
+}
 
-export const DRIVE_TOOLS = [
+export function knownSheetsText(sheets: KnownSheet[]): string {
+  if (!sheets.length) return "none configured (search Drive by name instead)";
+  return sheets.map((s) => s.name + " (spreadsheet_id " + s.id + (s.hint ? ": " + s.hint : "") + ")").join("; ");
+}
+
+/** Drive/Sheets tool definitions. The known-sheet list comes from org_sources at request time. */
+export function driveTools(sheets: KnownSheet[]) {
+  const knownSheets = knownSheetsText(sheets);
+  return [
   {
     name: "search_drive",
     description: "Search USM's Google Drive (files and folders shared with the USM service account, including shared drives). " +
@@ -79,7 +91,8 @@ export const DRIVE_TOOLS = [
       properties: { file_id: { type: "string" } },
     },
   },
-] as const;
+  ] as const;
+}
 
 export const GRANT_CHECK_TOOL = {
   name: "check_existing_grants",

@@ -20,6 +20,7 @@ const DIRECTOR_NAV: NavItem[] = [
 
 const SEVADAAR_NAV: NavItem[] = [
   { href: '/portal/my-work', label: 'My work' },
+  { href: '/portal/review', label: 'Review' },
   { href: '/portal/grants', label: 'Grants' },
   { href: '/portal/resources', label: 'Resources' },
   { href: '/portal/settings', label: 'Settings' },

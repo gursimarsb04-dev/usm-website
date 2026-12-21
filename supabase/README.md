@@ -5,7 +5,7 @@
 Run in the Supabase SQL Editor, or with `supabase db push`.
 
 1. **Migrations**, in this order. `007` has to run before `002`, because `002` grants column access on columns that `007` adds.
-   `001` -> `007` -> `002` -> `003` -> `004` -> `005` -> `006` -> `008` -> `009` -> `010` -> `011` -> `012` -> `013` -> `014` -> `015` -> `016` -> `017` -> `018` -> `019` -> `020`
+   `001` -> `007` -> `002` -> `003` -> `004` -> `005` -> `006` -> `008` -> `009` -> `010` -> `011` -> `012` -> `013` -> `014` -> `015` -> `016` -> `017` -> `018` -> `019` -> `020` -> `021`
    - `011` — roles, content tables, grants CRM, audit log, RLS
    - `012` — `year` + `is_current` on content tables; public RLS requires `is_current`
    - `013` — portal v1: ssa_id guard, approved-only event reads, apply/revert, inbox views, resources, site_settings
@@ -148,3 +148,26 @@ curl -s -X POST "https://gbbppehxwtbfmxvjlada.supabase.co/functions/v1/second-br
 ```
 
 Slack app settings (manual): App Home -> turn on the **Home Tab**. Event Subscriptions -> Subscribe to bot events -> add `app_home_opened`, then save and reinstall if Slack asks.
+
+## Metrics, site sections and approvals (Stage 1): `021` + `functions/usm-metrics`
+
+- **`orgs`, `org_sources`.** Every new table has `org_id` (defaults to USM). The Sheets and the Notion grants data source are rows in `org_sources`, not constants: the Slack bot's "known sheets" list and the sheet validator both read it. Each sheet row's `config` holds header aliases, required columns and numeric columns, so a director can change them without a deploy.
+- **Metrics.** `metrics/manifest.json` lists every number (key, label, unit, source, audience, `public_safe`, freshness). SQL metrics have a view in `metrics/sql/<key>.sql`, copied verbatim into `021` (a Deno test checks this).
+  - `refresh_sql_metric_snapshots()` runs hourly (pg_cron `usm_metrics_refresh_sql`) and upserts `metric_snapshots`.
+  - Sheet metrics come from `usm-metrics` daily (pg_cron `usm_metrics_sheets`, 12:20 UTC): `students_reached` (Attendance per term, school year and calendar year), `events_this_term`, `active_chapters` (distinct schools in the newest SSA NETWORK YoY tab with responses).
+  - `public_metrics` is the only public view: approved and `public_safe` only, values under 5 suppressed.
+  - A failed or missing number is `null` ("unavailable"), never 0. The Monday pulse shows them under **Key numbers**, marked stale past `freshness_hours`.
+- **Sheet validator** (`usm-metrics`, `--no-verify-jwt`, header `x-cron-secret`, `?dry_run=true`). Reads this year's and last year's USM Events tabs and the newest SSA NETWORK YoY tab. Skips term headings, TOTAL and running-sum rows. Flags a missing required column or a non-numeric cell in a numeric column. Writes one `sync_runs` row per sheet and posts one plain message per run to `SLACK_LEADERSHIP_PULSE_CHANNEL_ID` (falls back to `SLACK_RHYTHMS_CHANNEL_ID`) as `sheet › tab › row › column: problem`. It never includes a cell value, and an unchanged set of problems is not re-posted.
+- **`site_sections`.** Editable website blocks, seeded from the code: `/about` timeline (incl. 13Hacks), four S's and mission; homepage stats, highlights and pillars. Anyone can read; only the approvals queue writes. The site falls back to `src/lib/site-section-defaults.json` if a row is missing or malformed. (`page_sections` from `011` is a separate, older table and is unchanged.)
+- **`approvals`: one queue** at `/portal/review` for `site_edit`, `content_change` and `staged_update`.
+  - `content_changes` and `staged_website_updates` keep working as before (portal routes, `apply_content_change`/`revert_content_change`, the Slack Approve button and `claimOnce` are unchanged). Triggers mirror each row into `approvals`.
+  - `request_site_edit` (staff) proposes; `decide_approval` (directors) applies, and the portal revalidates the page at once; `revert_approval` restores the exact previous content.
+  - **Sikhi review gate.** Content mentioning Gurbani/Gurmat terms or written in Gurmukhi, a Slack update flagged for Sikhi review, or an edit the requester ticks, gets `reviewer_role = 'sikhi'`. It cannot be applied (portal) or published (staged) until someone listed in `approval_reviewers` signs off. Directors add reviewers:
+    `insert into public.approval_reviewers (profile_id) values ('<profile uuid>');`
+- **Tests.** `scripts/db-test.sh` starts a throwaway local Postgres, applies every migration (and re-applies the newest), and runs `supabase/tests/*_test.sql` (RLS, approvals, metrics). Deno tests cover the sheet parser and validator, the pulse metrics, and the manifest/seed consistency.
+
+Setup: apply `021`; deploy `usm-metrics` and `second-brain-rhythms` with `--no-verify-jwt`; set `SLACK_LEADERSHIP_PULSE_CHANNEL_ID` (optional); share both Sheets with the service account (already done for the bot); add Sikhi reviewers. Vault secrets `project_url` and `cron_secret` are the ones `019` already uses.
+
+```bash
+curl -s -X POST "https://gbbppehxwtbfmxvjlada.supabase.co/functions/v1/usm-metrics?job=sheets&dry_run=true" -H "x-cron-secret: $CRON_SECRET"
+```

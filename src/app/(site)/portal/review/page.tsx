@@ -1,14 +1,48 @@
-
 import PageHeader from '@/components/dashboard/PageHeader';
 import Panel from '@/components/dashboard/Panel';
 import Badge from '@/components/dashboard/Badge';
 import EmptyState from '@/components/EmptyState';
-import ReviewActions from '@/components/portal/ReviewActions';
+import ApprovalActions from '@/components/portal/ApprovalActions';
 import { okPortal, portalDb, safeQuery } from '@/lib/portal';
 import { fmtDate } from '@/lib/dashboard';
 import { redirect } from 'next/navigation';
 
+// One queue for every change that needs a yes before it goes live (migration 021 `approvals`):
+// website block edits (site_edit), content_changes patches, and Slack-staged website updates.
+// Directors see everything; a named Sikhi reviewer sees the items waiting on their sign-off
+// (row-level security decides, not this page).
+
+interface ApprovalRow {
+  id: string;
+  kind: 'site_edit' | 'content_change' | 'staged_update';
+  target_ref: { id?: string } | null;
+  payload: Record<string, any>;
+  diff: { before?: unknown; after?: unknown } | null;
+  requested_by: string | null;
+  reviewer_role: 'director' | 'sikhi';
+  sikhi_signed_off_at: string | null;
+  status: string;
+  decided_at: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+
+const KIND_LABEL: Record<ApprovalRow['kind'], string> = {
+  site_edit: 'Website block',
+  content_change: 'Content change',
+  staged_update: 'Slack website update',
+};
+
+function title(a: ApprovalRow): string {
+  const p = a.payload ?? {};
+  if (a.kind === 'site_edit') return `${p.page_slug === 'home' ? 'Homepage' : '/' + p.page_slug} · ${p.section_key}`;
+  if (a.kind === 'content_change') return `${p.table_name}.${p.field_name}`;
+  return [p.page, p.section].filter(Boolean).join(' › ') + (p.summary ? ` — ${p.summary}` : '');
+}
+
 function preview(v: unknown) {
+  if (v === null || v === undefined) return '(nothing yet)';
+  if (typeof v === 'string') return v;
   try {
     return JSON.stringify(v, null, 2);
   } catch {
@@ -16,49 +50,63 @@ function preview(v: unknown) {
   }
 }
 
-export default async function ReviewPage({ searchParams }: { searchParams?: { focus?: string } }) {
-  const ctx = await okPortal(['director']);
-  if (!ctx) redirect('/portal');
+const needsSignoff = (a: ApprovalRow) => a.reviewer_role === 'sikhi' && !a.sikhi_signed_off_at;
 
-  const { data, error } = await safeQuery(
+export default async function ReviewPage({ searchParams }: { searchParams?: { focus?: string } }) {
+  const ctx = await okPortal(['director', 'sevadaar']);
+  if (!ctx) redirect('/portal');
+  const isDirector = ctx.role === 'director';
+
+  const { data, error } = await safeQuery<ApprovalRow>(
     portalDb()
-      .from('content_changes')
-      .select('*')
+      .from('approvals')
+      .select('id, kind, target_ref, payload, diff, requested_by, reviewer_role, sikhi_signed_off_at, status, decided_at, expires_at, created_at')
       .order('created_at', { ascending: false })
-      .limit(40)
+      .limit(80),
   );
 
-  const pending = data.filter((c: any) => c.status === 'pending' || c.approved == null);
-  const history = data.filter((c: any) => c.status !== 'pending' && c.approved != null);
+  const open = data.filter((a) => a.status === 'pending' || (a.status === 'approved' && needsSignoff(a)));
+  const history = data.filter((a) => !open.includes(a));
 
   return (
     <>
       <PageHeader
         eyebrow="Review"
-        title="Content changes"
-        description="AI proposals and chapter page-update requests. Approve applies the patch; applied rows can be reverted."
+        title="Approvals"
+        description="Website block edits, content changes and Slack-staged updates in one queue. Approve applies the change; applied website and content edits can be reverted. Gurbani and Sikhi content needs a named Sikhi reviewer's sign-off first."
       />
       {error && <p className="mt-4 text-sm text-amber-800">{error}</p>}
-      <Panel className="mt-6" title={`Pending (${pending.length})`}>
-        {!pending.length ? (
-          <EmptyState title="Nothing to review" body="When leaders or AI propose changes, they appear here." />
+      <Panel className="mt-6" title={`Waiting (${open.length})`}>
+        {!open.length ? (
+          <EmptyState title="Nothing to review" body="When someone proposes a change, it appears here." />
         ) : (
           <ul className="divide-y divide-teal/10">
-            {pending.map((c: any) => (
-              <li key={c.id} id={c.id} className={`py-4 ${searchParams?.focus === c.id ? 'bg-gold/10 -mx-4 px-4 rounded-xl' : ''}`}>
+            {open.map((a) => (
+              <li key={a.id} id={a.id} className={`py-4 ${searchParams?.focus && [a.id, a.target_ref?.id].includes(searchParams.focus) ? 'bg-gold/10 -mx-4 px-4 rounded-xl' : ''}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-semibold text-teal-ink">{c.table_name}.{c.field_name}</p>
-                    <p className="text-xs text-teal-soft">{fmtDate(c.created_at)} · source {c.source}{c.notes ? ` · ${c.notes}` : ''}</p>
+                    <p className="font-semibold text-teal-ink">{title(a)}</p>
+                    <p className="text-xs text-teal-soft">
+                      {fmtDate(a.created_at)} · {KIND_LABEL[a.kind]}
+                      {a.status === 'approved' ? ' · approved, waiting on sign-off to go live' : ''}
+                      {a.expires_at ? ` · expires ${fmtDate(a.expires_at)}` : ''}
+                    </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge tone={c.source === 'ai' ? 'gold' : 'neutral'}>{c.source}</Badge>
-                    <ReviewActions id={c.id} status={c.status || 'pending'} />
+                    {needsSignoff(a) && <Badge tone="warn">Sikhi review needed</Badge>}
+                    {a.reviewer_role === 'sikhi' && !needsSignoff(a) && <Badge tone="good">Sikhi review signed off</Badge>}
+                    <ApprovalActions id={a.id} kind={a.kind} status={a.status} isDirector={isDirector} needsSignoff={needsSignoff(a)} />
                   </div>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <pre className="overflow-auto rounded-xl bg-mist/70 p-3 text-[11px]">{preview(c.before_json)}</pre>
-                  <pre className="overflow-auto rounded-xl bg-mist/70 p-3 text-[11px]">{preview(c.after_json)}</pre>
+                  <div>
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-teal-soft">Now</p>
+                    <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-mist/70 p-3 text-[11px]">{preview(a.diff?.before)}</pre>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-teal-soft">Proposed</p>
+                    <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-mist/70 p-3 text-[11px]">{preview(a.diff?.after)}</pre>
+                  </div>
                 </div>
               </li>
             ))}
@@ -67,16 +115,18 @@ export default async function ReviewPage({ searchParams }: { searchParams?: { fo
       </Panel>
       <Panel className="mt-6" title="History">
         {!history.length ? (
-          <p className="text-sm text-teal-soft">Approved, rejected, applied, and reverted changes will list here.</p>
+          <p className="text-sm text-teal-soft">Approved, rejected, applied, reverted and expired items list here.</p>
         ) : (
           <ul className="divide-y divide-teal/10">
-            {history.slice(0, 20).map((c: any) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            {history.slice(0, 30).map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
-                  <p className="font-semibold">{c.table_name}.{c.field_name}</p>
-                  <p className="text-xs text-teal-soft">{c.status} · {fmtDate(c.applied_at || c.approved_at || c.created_at)}</p>
+                  <p className="font-semibold">{title(a)}</p>
+                  <p className="text-xs text-teal-soft">
+                    {KIND_LABEL[a.kind]} · {a.status} · {fmtDate(a.decided_at || a.created_at)}
+                  </p>
                 </div>
-                <ReviewActions id={c.id} status={c.status} />
+                <ApprovalActions id={a.id} kind={a.kind} status={a.status} isDirector={isDirector} needsSignoff={false} />
               </li>
             ))}
           </ul>
