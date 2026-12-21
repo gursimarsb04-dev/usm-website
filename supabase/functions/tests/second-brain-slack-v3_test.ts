@@ -16,7 +16,7 @@ import {
   parseServiceAccount,
   resetTokenCache,
 } from "../second-brain-slack/google.ts";
-import { filterDuplicateGrants, matchExistingGrant, normalizeFunder, wantsGrantDiscovery, type ExistingGrant } from "../second-brain-slack/grants.ts";
+import { filterDuplicateGrants, matchExistingGrant, normalizeFunder, wantsGrantDiscovery, type ExistingGrant } from "../second-brain-slack/grant-discovery.ts";
 import { buildUserTurn } from "../second-brain-slack/llm.ts";
 import {
   citedIndexes,

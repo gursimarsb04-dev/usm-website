@@ -16,7 +16,7 @@ import {
   readSheet,
   searchDrive,
 } from "./google.ts";
-import { type ExistingGrant, matchExistingGrant } from "./grants.ts";
+import { type ExistingGrant, matchExistingGrant } from "./grant-discovery.ts";
 import type { SourceMapEntry } from "./memory.ts";
 import { truncate } from "./text.ts";
 

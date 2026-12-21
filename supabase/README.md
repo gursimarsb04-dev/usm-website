@@ -5,7 +5,7 @@
 Run in the Supabase SQL Editor, or with `supabase db push`.
 
 1. **Migrations**, in this order. `007` has to run before `002`, because `002` grants column access on columns that `007` adds.
-   `001` -> `007` -> `002` -> `003` -> `004` -> `005` -> `006` -> `008` -> `009` -> `010` -> `011` -> `012` -> `013` -> `014` -> `015` -> `016` -> `017` -> `018` -> `019`
+   `001` -> `007` -> `002` -> `003` -> `004` -> `005` -> `006` -> `008` -> `009` -> `010` -> `011` -> `012` -> `013` -> `014` -> `015` -> `016` -> `017` -> `018` -> `019` -> `020`
    - `011` — roles, content tables, grants CRM, audit log, RLS
    - `012` — `year` + `is_current` on content tables; public RLS requires `is_current`
    - `013` — portal v1: ssa_id guard, approved-only event reads, apply/revert, inbox views, resources, site_settings
@@ -54,7 +54,7 @@ The Second Brain tables (`second_brain_sources`, `second_brain_chunks`) and `mat
 | `llm.ts` / `prompt.ts` | Claude calls (structured JSON), bounded tool loop (max 4 tool rounds, wall-clock budget), USM rules, the 4 director workflows |
 | `google.ts` / `tools.ts` | Read-only Google Drive + Sheets (service-account JWT via Web Crypto) and the tools the model can call: `search_drive`, `list_drive_folder`, `read_sheet`, `read_drive_doc`, `check_existing_grants`, plus Anthropic `web_search` for grant discovery |
 | `memory.ts` | Thread citation memory: each reply's exact numbered sources are stored in `second_brain_saved_outputs.metadata.source_map` and reloaded on threaded follow-ups, so `[7]` keeps meaning the same excerpt |
-| `grants.ts` | Grant-discovery detection and duplicate filtering against `public.grants` + Second Brain grant records |
+| `grant-discovery.ts` | Grant-discovery detection and duplicate filtering against `public.grants` + Second Brain grant records |
 | `cards.ts` | Block Kit cards, buttons, Sources + Trust footer, help menu |
 | `files.ts` / `pii.ts` | #braindump .txt/.md/.pdf ingestion and PII redaction |
 | `brain.ts` | Shared with `second-brain-ingest` / `second-brain-search`. Keep the three copies identical |
@@ -118,3 +118,33 @@ Dry run:
 ```bash
 curl -s -X POST "https://gbbppehxwtbfmxvjlada.supabase.co/functions/v1/second-brain-rhythms?job=leadership_pulse&dry_run=true" -H "x-cron-secret: $CRON_SECRET"
 ```
+
+## Grants command (Phase 1): `020` + `functions/second-brain-grants-sync`
+
+- **Notion -> Supabase sync** (`second-brain-grants-sync`, `--no-verify-jwt`, header `x-cron-secret`, `?dry_run=true`). Reads the Notion Grants data source `438ba3cd3947818497ac000bb112dd76` and upserts `public.grants` on dashless `notion_page_id`.
+  - It never reads `Owner`.
+  - It never deletes rows.
+  - It never overwrites a stage that was moved in the portal or Slack since `notion_last_synced_at`.
+  - Notes are written only when the row is first created.
+  - `deadline` comes from the Notion `Deadline` date, or from Notes wording with exactly one full month-day-year date. A year is never inferred. Other deadline wording goes to `deadline_raw` with `deadline_needs_review = true`.
+- **`#grants` jobs** in `second-brain-rhythms`: `grants_deadline_countdown` (daily, 9 AM ET) and `grants_weekly_digest` (Mondays, 10 AM ET). They post only to `SLACK_GRANTS_CHANNEL_ID`, with no fallback channel.
+- **Grant buttons** in `second-brain-slack`:
+  - Any member of `#grants` can use Draft LOI, Shorten to 250, Pull Portal Questions and Open in Portal.
+  - Directors only (`SLACK_DIRECTOR_USER_IDS`): Move Stage, Sync to Notion, Add to Pipeline, Skip, Checklist, Save to Second Brain.
+  - Outside `#grants`, everything is director-only, as before.
+- **App Home** in `second-brain-slack`: directors see live counts, and everyone else sees a short help view.
+- **`/portal/command`**: a director-only command center that shows counts only.
+
+Secrets: `NOTION_API_KEY` (a Notion internal integration with read and update access to the Grants and Funders & Partners databases), `SLACK_GRANTS_CHANNEL_ID`, and `CRON_SECRET`.
+
+The full deploy checklist is at the bottom of `migrations/020_grants_command_phase1.sql`.
+
+Dry runs:
+
+```bash
+curl -s -X POST "https://gbbppehxwtbfmxvjlada.supabase.co/functions/v1/second-brain-grants-sync?dry_run=true" -H "x-cron-secret: $CRON_SECRET"
+curl -s -X POST "https://gbbppehxwtbfmxvjlada.supabase.co/functions/v1/second-brain-rhythms?job=grants_deadline_countdown&dry_run=true" -H "x-cron-secret: $CRON_SECRET"
+curl -s -X POST "https://gbbppehxwtbfmxvjlada.supabase.co/functions/v1/second-brain-rhythms?job=grants_weekly_digest&dry_run=true" -H "x-cron-secret: $CRON_SECRET"
+```
+
+Slack app settings (manual): App Home -> turn on the **Home Tab**. Event Subscriptions -> Subscribe to bot events -> add `app_home_opened`, then save and reinstall if Slack asks.

@@ -1,4 +1,7 @@
 // second-brain-rhythms: scheduled Slack posts for the USM Second Brain.
+// Jobs leadership_pulse, event_countdown and freshness_sweeper post to SLACK_RHYTHMS_CHANNEL_ID
+// (fallback SLACK_BRAINDUMP_CHANNEL_ID). grants_deadline_countdown and grants_weekly_digest (020)
+// post only to SLACK_GRANTS_CHANNEL_ID.
 //
 // Called by pg_cron through public.invoke_slack_rhythm() (migration 019) with header x-cron-secret.
 // Deploy with --no-verify-jwt: the cron secret is the only auth.
@@ -31,6 +34,8 @@ import {
   sweeperRunKey,
   upcomingEvents,
 } from "./lib.ts";
+import { buildGrantCountdown, buildGrantDigest } from "../_shared/grant-cards.ts";
+import { grantCountdownsDue, grantDigestRunKey, type GrantRow } from "../_shared/grants.ts";
 
 // ── env + plumbing (self-contained; the brain.ts copies stay untouched) ─────
 
@@ -71,6 +76,10 @@ function json(body: unknown, status = 200): Response {
 
 function channelId(): string | null {
   return env("SLACK_RHYTHMS_CHANNEL_ID") || env("SLACK_BRAINDUMP_CHANNEL_ID") || null;
+}
+
+function grantsChannelId(): string | null {
+  return env("SLACK_GRANTS_CHANNEL_ID") || null;
 }
 
 function siteUrl(): string {
@@ -154,7 +163,7 @@ async function deliver(
   job: Job,
   runKey: string,
   msg: { text: string; blocks: Block[] },
-  opts: { dryRun: boolean; detail: Record<string, unknown> },
+  opts: { dryRun: boolean; detail: Record<string, unknown>; grantsOnly?: boolean },
 ): Promise<Outcome> {
   if (opts.dryRun) {
     await logRun(sb, { job, run_key: runKey, status: "dry_run", dry_run: true, detail: opts.detail });
@@ -169,9 +178,12 @@ async function deliver(
     await logRun(sb, { job, run_key: runKey, status: "skipped", detail: { ...opts.detail, reason: "already_sent" } });
     return { job, run_key: runKey, status: "skipped", reason: "already_sent" };
   }
-  const channel = channelId();
+  // Grants jobs post only to #grants: no fallback to another channel.
+  const channel = opts.grantsOnly ? grantsChannelId() : channelId();
   if (!channel) {
-    const err = "No channel: set SLACK_RHYTHMS_CHANNEL_ID (or SLACK_BRAINDUMP_CHANNEL_ID)";
+    const err = opts.grantsOnly
+      ? "No channel: set SLACK_GRANTS_CHANNEL_ID (grants jobs never fall back to another channel)"
+      : "No channel: set SLACK_RHYTHMS_CHANNEL_ID (or SLACK_BRAINDUMP_CHANNEL_ID)";
     await logRun(sb, { job, run_key: runKey, status: "error", error: err, detail: opts.detail });
     return { job, run_key: runKey, status: "error", error: err };
   }
@@ -365,16 +377,77 @@ async function runSweeper(sb: SupabaseClient, now: Date, dryRun: boolean): Promi
 
 type SweeperFlags = Array<{ flag_type: string | null; source_titles: string[] | null; created_at: string | null }> | null;
 
+// ── grants jobs (#grants only) ──────────────────────────────────────────────
+
+const GRANT_COLS = "id, title, funder, amount, amount_note, currency, deadline, deadline_raw, deadline_needs_review, decision_date, " +
+  "report_due, stage, notion_url, notion_page_id, notion_kind, pipeline_decision, is_placeholder, is_example, draft_zero_checklist, " +
+  "slack_channel, slack_thread_ts";
+
+async function loadGrants(sb: SupabaseClient): Promise<GrantRow[] | null> {
+  const { data, error } = await sb.from("grants").select(GRANT_COLS).order("deadline", { ascending: true, nullsFirst: false }).limit(1000);
+  if (error) {
+    console.error("grants query failed:", error.code, error.message);
+    return null;
+  }
+  return (data ?? []) as unknown as GrantRow[];
+}
+
+async function runGrantsCountdown(sb: SupabaseClient, now: Date, dryRun: boolean): Promise<Outcome[]> {
+  const job: Job = "grants_deadline_countdown";
+  const grants = await loadGrants(sb);
+  if (grants === null) {
+    const key = `${job}:${etParts(now).date}:query_failed`;
+    await logRun(sb, { job, run_key: key, status: "error", error: "grants query failed", dry_run: dryRun });
+    return [{ job, run_key: key, status: "error", error: "grants query failed" }];
+  }
+  const due = grantCountdownsDue(grants, now);
+  if (!due.length) {
+    const key = `${job}:${etParts(now).date}:none`;
+    await logRun(sb, { job, run_key: key, status: "skipped", dry_run: dryRun, detail: { reason: "no milestones due" } });
+    return [{ job, run_key: key, status: "skipped", reason: "no milestones due" }];
+  }
+  const out: Outcome[] = [];
+  for (const c of due) {
+    const r = await deliver(sb, job, c.runKey, buildGrantCountdown(c), {
+      dryRun,
+      grantsOnly: true,
+      detail: { grant_id: c.grant.id, kind: c.kind, milestone: c.milestone, days_left: c.daysLeft, date: c.date },
+    });
+    if (r.status === "sent" && r.slack_message_ts) {
+      const { error } = await sb.from("grants")
+        .update({ slack_channel: grantsChannelId(), slack_thread_ts: r.slack_message_ts })
+        .eq("id", c.grant.id);
+      if (error) console.warn("grants slack thread update failed:", error.message);
+    }
+    out.push(r);
+  }
+  return out;
+}
+
+async function runGrantsDigest(sb: SupabaseClient, now: Date, dryRun: boolean): Promise<Outcome[]> {
+  const grants = await loadGrants(sb);
+  const weekOf = etMostRecentWeekday(now, 1);
+  const msg = buildGrantDigest({ weekOf, now, grants });
+  return [await deliver(sb, "grants_weekly_digest", grantDigestRunKey(now), msg, {
+    dryRun,
+    grantsOnly: true,
+    detail: { week_of: weekOf, grants: grants?.filter((g) => !g.is_placeholder).length ?? null, blocks: msg.blocks.length },
+  })];
+}
+
 const RUNNERS: Record<Job, (sb: SupabaseClient, now: Date, dryRun: boolean) => Promise<Outcome[]>> = {
   leadership_pulse: runPulse,
   event_countdown: runCountdown,
   freshness_sweeper: runSweeper,
+  grants_deadline_countdown: runGrantsCountdown,
+  grants_weekly_digest: runGrantsDigest,
 };
 
 function runKeyFor(job: Job, now: Date): string {
   if (job === "leadership_pulse") return pulseRunKey(now);
   if (job === "freshness_sweeper") return sweeperRunKey(now);
-  return `event_countdown:${etParts(now).date}`;
+  if (job === "grants_weekly_digest") return grantDigestRunKey(now);
+  return `${job}:${etParts(now).date}`;
 }
 
 // ── HTTP entry ──────────────────────────────────────────────────────────────
