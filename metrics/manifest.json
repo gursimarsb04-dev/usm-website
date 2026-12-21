@@ -1,0 +1,14 @@
+{
+  "$comment": "One row per metric. SQL metrics have a view in metrics/sql/<key>.sql, copied verbatim into migration 021 (a test checks this). Sheet metrics are computed by the usm-metrics Edge Function. Every number in a dashboard or Slack digest should come from one of these keys.",
+  "metrics": [
+    { "key": "grants_by_stage", "label": "Grants by stage", "unit": "count", "source_kind": "sql", "view": "metric_grants_by_stage", "audience": "director", "public_safe": false, "freshness_hours": 2 },
+    { "key": "grant_dollars_awarded", "label": "Grant dollars awarded", "unit": "usd", "source_kind": "sql", "view": "metric_grant_dollars_awarded", "audience": "director", "public_safe": false, "freshness_hours": 2 },
+    { "key": "grant_deadlines_30d", "label": "Grant deadlines in the next 30 days", "unit": "count", "source_kind": "sql", "view": "metric_grant_deadlines_30d", "audience": "director", "public_safe": false, "freshness_hours": 2 },
+    { "key": "open_form_submissions", "label": "Open form submissions", "unit": "count", "source_kind": "sql", "view": "metric_open_form_submissions", "audience": "director", "public_safe": false, "freshness_hours": 2 },
+    { "key": "approvals_waiting", "label": "Approvals waiting", "unit": "count", "source_kind": "sql", "view": "metric_approvals_waiting", "audience": "director", "public_safe": false, "freshness_hours": 2 },
+    { "key": "mailchimp_list_size", "label": "Mailchimp list size", "unit": "count", "source_kind": "sql", "view": "metric_mailchimp_list_size", "audience": "director", "public_safe": false, "freshness_hours": 26 },
+    { "key": "students_reached", "label": "Students reached at USM events", "unit": "people", "source_kind": "sheet", "source_key": "usm_events", "audience": "public", "public_safe": true, "freshness_hours": 26 },
+    { "key": "events_this_term", "label": "Events this term", "unit": "count", "source_kind": "sheet", "source_key": "usm_events", "audience": "public", "public_safe": true, "freshness_hours": 26 },
+    { "key": "active_chapters", "label": "Active chapters", "unit": "count", "source_kind": "sheet", "source_key": "ssa_network_yoy", "audience": "public", "public_safe": true, "freshness_hours": 26 }
+  ]
+}

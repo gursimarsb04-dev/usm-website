@@ -3,6 +3,7 @@
 // except where the caller needs the row (getOutput).
 import { adminClient } from "./brain.ts";
 import { type PriorReply, readSourceMap } from "./memory.ts";
+import type { KnownSheet } from "./tools.ts";
 import type { Workflow } from "./text.ts";
 
 const memorySeen = new Map<string, number>();
@@ -239,4 +240,23 @@ export async function loadThreadReplies(channel: string, threadTs: string, limit
     created_at: r.created_at,
     sources: readSourceMap(r.metadata?.source_map),
   }));
+}
+
+let knownSheetsCache: { at: number; sheets: KnownSheet[] } | null = null;
+
+/**
+ * Spreadsheets the bot names in its Drive tool descriptions: active org_sources rows of kind 'sheet'
+ * (migration 021). Cached for 10 minutes per instance; an empty list if the table is missing.
+ */
+export async function loadKnownSheets(): Promise<KnownSheet[]> {
+  if (knownSheetsCache && Date.now() - knownSheetsCache.at < 10 * 60_000) return knownSheetsCache.sheets;
+  const { data, error } = await adminClient()
+    .from("org_sources").select("name, external_id, hint").eq("kind", "sheet").eq("active", true).order("name");
+  if (error) {
+    console.warn("org_sources read failed:", error.message);
+    return [];
+  }
+  const sheets = (data ?? []).map((r) => ({ name: String(r.name), id: String(r.external_id), hint: r.hint ? String(r.hint) : null }));
+  knownSheetsCache = { at: Date.now(), sheets };
+  return sheets;
 }

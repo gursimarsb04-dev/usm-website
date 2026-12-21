@@ -1,0 +1,37 @@
+{
+  "about": {
+    "timeline": [
+      { "when": "2014", "what": "Founded by students bringing Southern California SSAs together." },
+      { "when": "2019", "what": "Incorporated as United Sikh Movement." },
+      { "when": "Jan 2026", "what": "13Hacks, the first Sikh hackathon in America, at UC Berkeley: 91 attendees and 26 mentors." },
+      { "when": "Today", "what": "40+ SSAs in the network." }
+    ],
+    "four_s": [
+      { "s": "Simran", "body": "Keeping Maharaj at the center. Prayer and reflection are what everything else stands on — the part that steadies you when the semester does not." },
+      { "s": "Seva", "body": "Service without a scoreboard, from langar on your campus to work on the ground in Punjab. The work is the worship." },
+      { "s": "Sangat", "body": "A community that holds you. You should not have to build it by yourself — so we built it together, and there is already a seat for you." },
+      { "s": "Academics", "body": "Ambition rooted in identity. Mentorship, LSAT prep, hackathons, and career guidance — because chasing excellence is its own kind of seva." }
+    ],
+    "mission": {
+      "text": "We are here so no Sikh student has to pick between going far and staying rooted. Through Gurmat-grounded leadership, mentorship from Sikhs who have walked it, and programming built around what students actually need, we are helping a generation carry their Sikhi into every room they walk into."
+    }
+  },
+  "home": {
+    "stats": [
+      { "value": "40+", "label": "SSAs in the network" },
+      { "value": "120+", "label": "Student leaders trained" },
+      { "value": "1,778", "label": "Event attendees, Fall 2025 and Spring 2026" },
+      { "value": "501(c)(3)", "label": "Fiscal sponsor for campus SSAs" }
+    ],
+    "highlights": [
+      { "value": "81%", "label": "Very Satisfied at the 2026 Inter-SSA Conference at USC", "source": "27 responses · Nov 2026" },
+      { "value": "9.7/10", "label": "Fall 2025 Leadership Retreat rating", "source": "9 responses · Sep 2025" },
+      { "value": "4.73/5", "label": "How 13Hacks 2026 hackers rated the weekend", "source": "12 responses · Sep–Oct 2026" }
+    ],
+    "pillars": [
+      { "name": "Sikhi development", "line": "Stay rooted while you grow.", "body": "Camp Kudrat, Gurbani workshops and study circles.", "proof": "100%", "proofNote": "of Camp Kudrat 2025 campers would recommend it · 31 responses" },
+      { "name": "Professional development", "line": "Learn from Sikhs who made it.", "body": "13Hacks, Safal Summit, LSAT Prep and case competitions.", "proof": "34", "proofNote": "LSAT Prep sign-ups from 30 schools in 2026" },
+      { "name": "SSA collective", "line": "40+ SSAs. One sangat.", "body": "Retreats, conferences and chapter support.", "proof": "9 of 9", "proofNote": "Fall 2025 retreat leaders left more confident leading their SSA" }
+    ]
+  }
+}

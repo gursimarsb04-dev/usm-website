@@ -60,6 +60,7 @@ import {
   getOutput,
   getTrackedThread,
   loadThreadReplies,
+  loadKnownSheets,
   loadWebsiteCopy,
   setStagedMessageTs,
   trackThread,
@@ -188,10 +189,12 @@ async function respond(event: any, bot: string | null) {
     const discovery = (workflow === "grants" || routed === null) && wantsGrantDiscovery(question);
     if (discovery) workflow = "grants";
 
-    const [retrieval, websiteCopy, pipelineGrants] = await Promise.all([
+    const drive = googleConfigured();
+    const [retrieval, websiteCopy, pipelineGrants, knownSheets] = await Promise.all([
       retrieve(searchQuery, workflow),
       workflow === "website" ? loadWebsiteCopy() : Promise.resolve(""),
       discovery ? loadExistingGrants() : Promise.resolve([] as ExistingGrant[]),
+      drive ? loadKnownSheets() : Promise.resolve([]),
     ]);
 
     // Thread citation memory: the latest reply's numbered sources keep their numbers; new excerpts follow.
@@ -211,7 +214,7 @@ async function respond(event: any, bot: string | null) {
       historical: retrieval.historical,
       threadMemory: formatThreadMemory(priorReplies, question),
       existingGrants: discovery ? formatExistingGrants(existingGrants) : undefined,
-      tools: { drive: googleConfigured(), web: discovery, grantCheck: discovery, ctx },
+      tools: { drive, web: discovery, grantCheck: discovery, knownSheets, ctx },
     });
     const raw = gen.card;
     for (const w of gen.webSources.slice(0, 8)) {

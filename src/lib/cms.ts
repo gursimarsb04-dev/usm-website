@@ -28,7 +28,7 @@ export const CMS_TAG = 'cms-content';
 // Anon client whose requests join Next's data cache for 60s under CMS_TAG, so
 // an edit shows within about a minute, or at once after /api/revalidate.
 // (Untagged, a cached response can outlive the page's own revalidation.)
-function cmsDb() {
+export function cmsDb() {
   return createClient(getSupabaseUrl()!, getSupabaseAnonKey()!, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {

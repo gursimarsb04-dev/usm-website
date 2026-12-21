@@ -18,6 +18,7 @@ import { CONFIRMED_CHAPTERS, getConfirmedChapters } from '@/lib/confirmed-chapte
 import { chapterShareUrl } from '@/lib/subdomain';
 import { getNextFlagship } from '@/lib/events-catalog';
 import { getAnnouncementByPlacement, getDisplayCatalog } from '@/lib/cms';
+import { getSection } from '@/lib/site-sections';
 
 export const revalidate = 60;
 
@@ -40,12 +41,8 @@ const prints = [
   { src: '/photos/prog-leadership-retreat.jpg', alt: 'SSA leaders cheering together outside a wooden lodge at a USM Leadership Retreat', w: 1600, h: 1066, caption: 'Leadership Retreat', cls: 'hidden md:block md:bottom-0 md:right-[6%] md:w-[46%] md:-rotate-1', ratio: 'aspect-[4/3]' },
 ];
 
-const stats = [
-  { value: '40+', label: 'SSAs in the network' },
-  { value: '120+', label: 'Student leaders trained' },
-  { value: '1,778', label: 'Event attendees, Fall 2025 and Spring 2026' },
-  { value: '501(c)(3)', label: 'Fiscal sponsor for campus SSAs' },
-];
+// Stats, pillars and highlights are editable blocks in Supabase site_sections
+// (migration 021), with src/lib/site-section-defaults.json as the fallback.
 
 const paths = [
   {
@@ -100,18 +97,6 @@ const paths = [
   },
 ];
 
-const pillars = [
-  { name: 'Sikhi development', line: 'Stay rooted while you grow.', body: 'Camp Kudrat, Gurbani workshops and study circles.', proof: '100%', proofNote: 'of Camp Kudrat 2025 campers would recommend it · 31 responses' },
-  { name: 'Professional development', line: 'Learn from Sikhs who made it.', body: '13Hacks, Safal Summit, LSAT Prep and case competitions.', proof: '34', proofNote: 'LSAT Prep sign-ups from 30 schools in 2026' },
-  { name: 'SSA collective', line: '40+ SSAs. One sangat.', body: 'Retreats, conferences and chapter support.', proof: '9 of 9', proofNote: 'Fall 2025 retreat leaders left more confident leading their SSA' },
-];
-
-const voices = [
-  { value: '81%', label: 'Very Satisfied at the 2026 Inter-SSA Conference at USC', source: '27 responses · Nov 2026' },
-  { value: '9.7/10', label: 'Fall 2025 Leadership Retreat rating', source: '9 responses · Sep 2025' },
-  { value: '4.73/5', label: 'How 13Hacks 2026 hackers rated the weekend', source: '12 responses · Sep–Oct 2026' },
-];
-
 const fmtRange = (a: string, b?: string) => {
   const o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' };
   const s = new Date(a).toLocaleDateString('en-US', o);
@@ -130,9 +115,12 @@ export default async function Home() {
     return { slug: c.slug, label: c.label, school: r.school ?? r.name, city: [r.city, r.state].filter(Boolean).join(', '), href: chapterShareUrl({ slug: c.slug }) };
   });
 
-  const [catalog, heroCaption] = await Promise.all([
+  const [catalog, heroCaption, stats, pillars, voices] = await Promise.all([
     getDisplayCatalog(),
     getAnnouncementByPlacement('home_hero_caption'),
+    getSection('home/stats'),
+    getSection('home/pillars'),
+    getSection('home/highlights'),
   ]);
   const flagship = getNextFlagship(serverNow, catalog);
   // The first photo's caption is DB-editable (announcements, placement
