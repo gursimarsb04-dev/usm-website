@@ -3,6 +3,7 @@
 // number was computed, a "Data" drawer with the rows and where they came from, and a CSV link.
 import Link from 'next/link';
 import Badge from './Badge';
+import RowActionButton from './RowActionButton';
 import { BarList, TrendLine, type Point } from './Chart';
 import {
   breakdown,
@@ -35,6 +36,7 @@ export default function DashboardRenderer({
   dimLabels = {},
   csvBase = '/api/portal/metrics',
   showLineage = true,
+  canAct = false,
   now = Date.now(),
 }: {
   spec: DashboardSpec;
@@ -43,6 +45,8 @@ export default function DashboardRenderer({
   /** null hides CSV links (public pages). */
   csvBase?: string | null;
   showLineage?: boolean;
+  /** Show row actions (gap_list fixes). Off on shared and public pages. */
+  canAct?: boolean;
   now?: number;
 }) {
   if (bundle.error) {
@@ -60,6 +64,7 @@ export default function DashboardRenderer({
           dimLabels={dimLabels}
           csvBase={csvBase}
           showLineage={showLineage}
+          canAct={canAct}
           now={now}
         />
       ))}
@@ -79,6 +84,7 @@ function WidgetPanel({
   dimLabels,
   csvBase,
   showLineage,
+  canAct,
   now,
 }: {
   w: Widget;
@@ -88,6 +94,7 @@ function WidgetPanel({
   dimLabels: DimLabels;
   csvBase: string | null;
   showLineage: boolean;
+  canAct: boolean;
   now: number;
 }) {
   const span = SPAN[w.span ?? (w.type === 'stat' ? 1 : 2)];
@@ -126,16 +133,24 @@ function WidgetPanel({
     if (w.type === 'table') list = [...list].sort((a, b) => (a.value ?? Infinity) - (b.value ?? Infinity));
     list = list.slice(0, w.limit ?? 12);
     shown = list;
-    const pts: Point[] = list.map((r) => ({ label: label(dimLabels, by, r.dims[by]), value: r.value, display: fmtValue(r.value, unit) }));
+    const pts: (Point & { key: string })[] = list.map((r) => ({ key: r.dims[by], label: label(dimLabels, by, r.dims[by]), value: r.value, display: fmtValue(r.value, unit) }));
     if (!pts.length) body = <p className="text-sm text-teal-soft">{w.type === 'gap_list' ? 'Nothing to fix.' : 'No rows.'}</p>;
     else if (w.type === 'bar') body = <BarList points={pts} />;
     else
       body = (
         <ul className="divide-y divide-teal/10 text-sm">
           {pts.map((p) => (
-            <li key={p.label} className="flex justify-between gap-3 py-1.5">
-              <span className="truncate">{p.label}</span>
-              <span className="font-semibold tabular-nums">{p.display}</span>
+            <li key={p.key} className="flex items-center justify-between gap-3 py-1.5">
+              {w.row_href ? (
+                <Link href={w.row_href.replace('{key}', encodeURIComponent(p.key))} className="truncate text-teal hover:underline">{p.label}</Link>
+              ) : (
+                <span className="truncate">{p.label}</span>
+              )}
+              {w.type === 'gap_list' ? (
+                canAct && w.action ? <RowActionButton action={w.action} id={p.key} /> : null
+              ) : (
+                <span className="font-semibold tabular-nums">{p.display}</span>
+              )}
             </li>
           ))}
         </ul>

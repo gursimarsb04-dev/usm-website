@@ -40,7 +40,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     if (key in body) patch[key] = str(body[key], key === 'notes' ? 4000 : 500) || null;
   }
   if ('amount' in body) patch.amount = body.amount === '' || body.amount == null ? null : Number(body.amount);
-  if ('owner_id' in body && ctx.role === 'director') patch.owner_id = str(body.owner_id, 64) || null;
+  if ('owner_id' in body && ctx.role === 'director') {
+    const owner = str(body.owner_id, 64);
+    patch.owner_id = owner === 'me' ? ctx.userId : owner || null;
+  }
   if ('draft_zero_checklist' in body && Array.isArray(body.draft_zero_checklist)) {
     patch.draft_zero_checklist = body.draft_zero_checklist;
   }
@@ -63,7 +66,23 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     return NextResponse.json(grant ?? data);
   }
 
+  // Sevadaars propose a stage move; a director approves it in Review (migration 025).
+  let stageProposed = false;
+  if ('stage' in body && ctx.role !== 'director') {
+    const stage = str(body.stage, 40);
+    if (stage && stage !== existing.stage) {
+      if (!STAGE_KEYS.has(stage)) return badRequest('Invalid stage');
+      const { error: propErr } = await portalDb().rpc('request_approval', {
+        p_kind: 'grant_stage',
+        p_payload: { grant_id: params.id, stage, summary: `Move "${existing.title}" to ${stage.replace(/_/g, ' ')}` },
+      });
+      if (propErr && propErr.code !== '23505') return badRequest(propErr.message);
+      stageProposed = true;
+    }
+  }
+
+  if (!Object.keys(patch).length) return NextResponse.json({ ...existing, stage_proposed: stageProposed });
   const { data, error: dbErr } = await portalDb().from('grants').update(patch).eq('id', params.id).select('*').single();
   if (dbErr) return badRequest(dbErr.message);
-  return NextResponse.json(data);
+  return NextResponse.json({ ...data, stage_proposed: stageProposed });
 }

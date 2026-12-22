@@ -6,11 +6,15 @@
 // ONE plain message to #leadership-pulse listing tab › row › column for any new problem. An unchanged
 // set of problems is not re-posted. Messages never contain a cell value (the SSA sheet holds PII).
 //
-// Called by pg_cron through public.invoke_usm_metrics('sheets') with header x-cron-secret.
+// ?job=alerts (migration 025): checks active alert_rules against metric_snapshots and posts one message
+// for rules that just started firing. Runs hourly after the SQL refresh.
+//
+// Called by pg_cron through public.invoke_usm_metrics('sheets' | 'alerts') with header x-cron-secret.
 // Deploy with --no-verify-jwt: the cron secret is the only auth.
 //   ?dry_run=true   read, validate and compute; write nothing; return the alert text instead of posting
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.8";
 import { googleConfigured, quoteTab, readSheetMeta, readSheetValues } from "../_shared/google.ts";
+import { buildAlertPost, evaluate, type AlertRule, type Snapshot } from "./alerts.ts";
 import { buildAlert, issuesHash, pickTabs, processSource, type SheetSource, type SourceResult, type TabValues } from "./sheets.ts";
 
 function env(name: string): string {
@@ -171,6 +175,48 @@ async function runSheets(sb: SupabaseClient, now: Date, dryRun: boolean) {
   return { outcomes, alert, posted, post_error: postError };
 }
 
+async function runAlerts(sb: SupabaseClient, now: Date, dryRun: boolean) {
+  const { data: rules, error } = await sb.from("alert_rules")
+    .select("id, name, metric_key, dims, op, threshold, message, href, last_firing").eq("active", true);
+  if (error) throw new Error("alert_rules read failed: " + error.message);
+  if (!rules?.length) return { rules: 0, firing: 0, alert: null, posted: false, post_error: null };
+  const keys = Array.from(new Set(rules.map((r) => r.metric_key as string)));
+  const [{ data: snaps, error: sErr }, { data: defs }] = await Promise.all([
+    sb.from("metric_snapshots").select("metric_key, period, dims, value, computed_at").in("metric_key", keys),
+    sb.from("metric_definitions").select("key, label").in("key", keys),
+  ]);
+  if (sErr) throw new Error("metric_snapshots read failed: " + sErr.message);
+  const evals = evaluate(rules as AlertRule[], (snaps ?? []) as Snapshot[]);
+  const labels = Object.fromEntries((defs ?? []).map((d) => [d.key as string, d.label as string]));
+  const alert = buildAlertPost(evals, labels, env("SITE_URL") || null);
+
+  let posted = false;
+  let postError: string | null = null;
+  if (alert && !dryRun) {
+    const ch = alertChannel();
+    if (!ch) postError = "No channel: set SLACK_LEADERSHIP_PULSE_CHANNEL_ID (or SLACK_RHYTHMS_CHANNEL_ID)";
+    else {
+      const r = await postText(ch, alert);
+      posted = r.ok;
+      if (!r.ok) postError = r.error ?? "post failed";
+    }
+  }
+  if (!dryRun) {
+    for (const e of evals) {
+      // If the post failed, keep last_firing false so the next run tries again.
+      const firing = e.notify && !posted ? false : e.firing;
+      const { error: uErr } = await sb.from("alert_rules").update({
+        last_firing: firing,
+        last_value: e.value,
+        last_checked_at: now.toISOString(),
+        ...(e.notify && posted ? { last_fired_at: now.toISOString() } : {}),
+      }).eq("id", e.rule.id);
+      if (uErr) console.error("alert_rules update failed:", uErr.message);
+    }
+  }
+  return { rules: rules.length, firing: evals.filter((e) => e.firing).length, alert, posted, post_error: postError };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST" && req.method !== "GET") return json({ error: "Method not allowed" }, 405);
   const secret = env("CRON_SECRET");
@@ -179,12 +225,20 @@ Deno.serve(async (req) => {
 
   const url = new URL(req.url);
   const job = url.searchParams.get("job") ?? "sheets";
-  if (job !== "sheets") return json({ error: "Unknown job", jobs: ["sheets"] }, 400);
+  if (job !== "sheets" && job !== "alerts") return json({ error: "Unknown job", jobs: ["sheets", "alerts"] }, 400);
   const dryRun = ["1", "true", "yes"].includes((url.searchParams.get("dry_run") ?? "").toLowerCase());
 
   if (!env("SUPABASE_URL") || !adminKey()) return json({ error: "Supabase service credentials missing" }, 503);
-  if (!googleConfigured()) return json({ error: "GOOGLE_SERVICE_ACCOUNT_JSON not configured" }, 503);
   const sb = createClient(env("SUPABASE_URL"), adminKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+  if (job === "alerts") {
+    try {
+      return json({ status: "ok", job, dry_run: dryRun, ...await runAlerts(sb, new Date(), dryRun) });
+    } catch (e) {
+      console.error("usm-metrics alerts failed:", (e as Error).message);
+      return json({ status: "error", error: (e as Error).message }, 500);
+    }
+  }
+  if (!googleConfigured()) return json({ error: "GOOGLE_SERVICE_ACCOUNT_JSON not configured" }, 503);
 
   try {
     return json({ status: "ok", dry_run: dryRun, ...await runSheets(sb, new Date(), dryRun) });

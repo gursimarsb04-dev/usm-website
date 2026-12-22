@@ -76,7 +76,7 @@ export default async function CommandPage() {
         title="Command center"
         description="Numbers from the metrics layer, each with its freshness and source. Open “Data” on any panel to see the rows behind it."
       />
-      <DashboardRenderer spec={OPS_DASHBOARD} bundle={bundle} dimLabels={labels} now={now.getTime()} />
+      <DashboardRenderer spec={OPS_DASHBOARD} bundle={bundle} dimLabels={labels} canAct now={now.getTime()} />
 
       {loadError || !data ? (
         <p className="mt-6 text-sm text-amber-800">Logs unavailable: {loadError ?? 'service credentials missing'}.</p>

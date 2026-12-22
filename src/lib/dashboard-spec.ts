@@ -6,6 +6,10 @@
 // Hand-rolled validator on purpose: no runtime dependency, and the same checks
 // can be mirrored in the Edge Functions (Deno) later.
 
+/** Inline fixes a gap_list row can offer. Each maps to an existing portal API. */
+export const ROW_ACTIONS = ['assign_grant_to_me'] as const;
+export type RowAction = (typeof ROW_ACTIONS)[number];
+
 export const WIDGET_TYPES = ['stat', 'trend', 'bar', 'table', 'list', 'gap_list'] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
@@ -28,6 +32,10 @@ export type Widget = {
   /** trend: how many periods to show. bar/list/table/gap_list: how many rows. */
   limit?: number;
   href?: string;
+  /** gap_list/list/table: link each row; "{key}" becomes that row's `by` value, e.g. "/portal/grants/{key}". */
+  row_href?: string;
+  /** gap_list: an inline fix per row for people allowed to act (see ROW_ACTIONS). */
+  action?: RowAction;
   /** Columns out of 4 on wide screens. */
   span?: 1 | 2 | 3 | 4;
 };
@@ -68,6 +76,13 @@ export function validateSpec(input: unknown, knownMetrics?: Iterable<string>): S
       if (w[k] !== undefined && !str(w[k], 200)) errors.push(`${at}.${k} must be short text`);
     }
     if (typeof w.href === 'string' && !w.href.startsWith('/')) errors.push(`${at}.href must be a site path`);
+    if (w.row_href !== undefined && !(typeof w.row_href === 'string' && /^\/[A-Za-z0-9/_?=&.-]*(\{key\}[A-Za-z0-9/_?=&.-]*)?$/.test(w.row_href) && w.row_href.length <= 200)) {
+      errors.push(`${at}.row_href must be a site path, optionally with {key}`);
+    }
+    if (w.action !== undefined && !(ROW_ACTIONS as readonly string[]).includes(w.action as string)) {
+      errors.push(`${at}.action must be one of ${ROW_ACTIONS.join(', ')}`);
+    }
+    if (w.action !== undefined && w.type !== 'gap_list') errors.push(`${at}.action only applies to gap_list`);
     if (w.grain !== undefined && !GRAINS.includes(w.grain as Grain)) errors.push(`${at}.grain must be one of ${GRAINS.join(', ')}`);
     if (w.by !== undefined && (typeof w.by !== 'string' || !KEY.test(w.by))) errors.push(`${at}.by must be a dims key`);
     if (w.where !== undefined) {
