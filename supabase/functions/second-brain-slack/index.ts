@@ -75,6 +75,7 @@ import {
   stripMentions,
   type Workflow,
 } from "./text.ts";
+import { agentRuntimeEnabled, handOff, STOPPED_NOTE } from "./agent-route.ts";
 
 /** Threads idle longer than this stop getting automatic (untagged) replies. */
 const TRACKED_THREAD_TTL_MS = 14 * 86400_000;
@@ -163,6 +164,17 @@ async function respond(event: any, bot: string | null) {
       await postText(channel, threadTs, "Ask me anything about USM, or say `help` to see the 4 director workflows.");
       await finishReaction(channel, ts, true);
       return;
+    }
+
+    // Managed Agents runtime (off unless AGENT_RUNTIME=managed; anything it declines comes back here).
+    if (agentRuntimeEnabled()) {
+      const route = await handOff({ channel, threadTs, ts, slackUser: String(event.user ?? ""), question });
+      if (route === "agent") return; // usm-agent posts the reply and swaps the reaction
+      if (route === "stopped") {
+        await postText(channel, threadTs, STOPPED_NOTE);
+        await finishReaction(channel, ts, true);
+        return;
+      }
     }
 
     const inThread = Boolean(event.thread_ts) && event.thread_ts !== event.ts;

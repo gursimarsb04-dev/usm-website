@@ -1,0 +1,8 @@
+# agent/environments/usm.yaml - the coworker runs no code; the environment only hosts the session.
+name: usm-coworker
+config:
+  type: cloud
+  networking:
+    type: limited
+    allow_package_managers: false
+    allow_mcp_servers: true

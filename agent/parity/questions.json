@@ -1,0 +1,105 @@
+{
+  "note": "Parity set for scripts/agent-cost-spike.ts. Questions only; no expected figures are recorded, because answers must come from live USM data.",
+  "questions": [
+    {
+      "id": "q01",
+      "workflow": "answer",
+      "question": "How many chapters do we have right now, and as of when?"
+    },
+    {
+      "id": "q02",
+      "workflow": "answer",
+      "question": "Which chapters haven't had any contact in the last 90 days?"
+    },
+    {
+      "id": "q03",
+      "workflow": "answer",
+      "question": "Which grants have no owner?"
+    },
+    {
+      "id": "q04",
+      "workflow": "answer",
+      "question": "What's on my plate this week?"
+    },
+    {
+      "id": "q05",
+      "workflow": "answer",
+      "question": "Where do we keep event attendance?"
+    },
+    {
+      "id": "q06",
+      "workflow": "answer",
+      "question": "What is USM's mission statement?"
+    },
+    {
+      "id": "q07",
+      "workflow": "answer",
+      "question": "Summarize what we know about our relationship with our largest funder."
+    },
+    {
+      "id": "q08",
+      "workflow": "answer",
+      "question": "Which events are missing attendance numbers?"
+    },
+    {
+      "id": "q09",
+      "workflow": "answer",
+      "question": "What approvals are waiting on me?"
+    },
+    {
+      "id": "q10",
+      "workflow": "answer",
+      "question": "How do I onboard a new chapter leader?"
+    },
+    {
+      "id": "q11",
+      "workflow": "grants",
+      "question": "Find three open grants for Sikh youth leadership programs in California."
+    },
+    {
+      "id": "q12",
+      "workflow": "grants",
+      "question": "Write a Draft Zero for a youth leadership grant."
+    },
+    {
+      "id": "q13",
+      "workflow": "grants",
+      "question": "Write a one-page LOI for a civic engagement funder."
+    },
+    {
+      "id": "q14",
+      "workflow": "grants",
+      "question": "Move the first grant in research to selected."
+    },
+    {
+      "id": "q15",
+      "workflow": "website",
+      "question": "Update the About page intro to mention our campus partners."
+    },
+    {
+      "id": "q16",
+      "workflow": "event",
+      "question": "Plan a Gurpurab kirtan event for a campus SSA."
+    },
+    {
+      "id": "q17",
+      "workflow": "ads",
+      "question": "Write a Google Ad Grants ad set for the retreat."
+    },
+    {
+      "id": "q18",
+      "workflow": "answer",
+      "question": "Build me a dashboard of chapter health for staff."
+    },
+    {
+      "id": "q19",
+      "workflow": "answer",
+      "question": "Draft an email to a partner organization thanking them for hosting our event."
+    },
+    {
+      "id": "q20",
+      "workflow": "answer",
+      "question": "What did we do at last year's West Coast Conference?"
+    }
+  ]
+}

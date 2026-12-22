@@ -25,6 +25,7 @@ export default async function AdminDashboard() {
     { href: '/portal/admin/ssas/new', label: 'Add New SSA', value: '+', sub: 'create chapter' },
     { href: '/portal/admin/handover', label: 'Handover', value: '⇄', sub: 'move work to a new person' },
     { href: '/portal/admin/alerts', label: 'Alerts', value: '!', sub: 'threshold messages to Slack' },
+    { href: '/portal/admin/agent', label: 'Agent', value: '✦', sub: 'AI runtime, budget, tools' },
   ];
 
   return (
