@@ -228,3 +228,21 @@ Tests: `scripts/db-test.sh` (adds `022_dashboards_test.sql`), `scripts/web-test.
 Apply for a grant, Onboard a chapter leader) with suggested offsets marked
 [Director to confirm]. A director reviews the steps, then publishes them in `/portal/playbooks`.
 Add `role_assignments` rows (for example `grant_lead`) so steps are assigned automatically.
+
+## People, organizations and pipelines (Phase 2b): `024`
+
+- **Records:** `people` and `organizations` carry an owner, tags, a pipeline stage, last contact and next step. `sensitivity` is `staff` (all staff) or `director` (directors and the owner).
+- **Private contact fields:** `person_private` holds email, phone, address and guardian details. RLS lets only directors and the record's owner read or write it. Notes are not the place for contact details.
+- **Links and timeline:** `relationships` types links (`funder_of`, `member_of`, `contact_for`, `works_at`, `mentor_of`, `partner_of`, `about`) between people, organizations, grants, events, projects and chapters. Timeline entries go in `activity` (023). Activity about director-only records is visible to directors only.
+- **Where things live:** `source_registry` maps each kind of information to the system that holds it. It is seeded from portal pages and `org_sources`. Owners are left blank for a director to fill in.
+- **Backfill:** `crm_backfill()` is idempotent and runs once in the migration; run it again after importing donors or grants.
+  - Grant funders become organizations (staff-visible), linked through `grants.organization_id` and `funder_of`.
+  - Foundation and corporate donors link to, or become, director-only organizations.
+  - Individual donors become director-only people, with email and phone copied to `person_private`.
+  - `donors` and `gifts` are unchanged.
+- **Duplicates and merges:**
+  - `find_duplicates(type)` matches on normalised name, and on website for organizations. For directors it also matches on email.
+  - `request_record_merge()` queues a `record_merge` approval.
+  - On approve, the approval's apply step moves links, timeline and grants, fills blank fields and combines tags. Revert restores both records exactly.
+- **New approval kinds:** the approvals `kind` check now also allows `record_change`, `dashboard`, `metric`, `grant_stage`, `email_draft` and `skill_change`. Later migrations add their apply and revert branches to `approval_apply()` and `approval_revert()`.
+- **Pages:** `/portal/people`, `/portal/orgs`, record pages with "What we know", a timeline, links and private contact details, and `/portal/pipelines` (relationships, grants and, for directors, donors; `?tag=` narrows to one pipeline such as sponsorships).
