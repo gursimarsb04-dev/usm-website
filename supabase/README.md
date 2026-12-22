@@ -246,3 +246,24 @@ Add `role_assignments` rows (for example `grant_lead`) so steps are assigned aut
   - On approve, the approval's apply step moves links, timeline and grants, fills blank fields and combines tags. Revert restores both records exactly.
 - **New approval kinds:** the approvals `kind` check now also allows `record_change`, `dashboard`, `metric`, `grant_stage`, `email_draft` and `skill_change`. Later migrations add their apply and revert branches to `approval_apply()` and `approval_revert()`.
 - **Pages:** `/portal/people`, `/portal/orgs`, record pages with "What we know", a timeline, links and private contact details, and `/portal/pipelines` (relationships, grants and, for directors, donors; `?tag=` narrows to one pipeline such as sponsorships).
+
+## Actions, alerts, builder and share links (Phase 2c): `025`
+
+- **Approvals:**
+  - `request_approval(kind, payload, sikhi)` lets staff propose a `record_change`, `grant_stage`, `metric`, `dashboard` or `email_draft`. The request is validated in the database, and only listed columns may change (`patchable_columns`).
+  - Each kind applies and reverts in SQL through `approval_apply()` and `approval_revert()`.
+  - Grant stage moves go through `move_grant_stage`, so the stage history is still written.
+  - An approved email draft is only cleared to send; a person still sends it.
+  - In the portal, sevadaars who change a grant's stage create a proposal.
+- **Gap metrics:** `gap_chapters_no_contact`, `gap_events_no_attendance` and `gap_grants_no_owner`, one row per item. They appear on `/portal/command` as gap lists with row links, plus "Assign to me" for directors.
+- **Alert rules:**
+  - `alert_rules` is checked hourly at :12 by `usm-metrics ?job=alerts`. A rule posts once when it starts firing, and missing numbers never fire.
+  - The four seeded rules are inactive. Turn them on at `/portal/admin/alerts`.
+- **Dashboards:**
+  - Build and preview at `/portal/dashboards/new`, then open at `/portal/d/[slug]`.
+  - Directors publish staff and director dashboards directly. Chapter, funder and public dashboards need a `dashboard` approval, with a Sikhi flag when it applies.
+  - Any edit puts a dashboard back to draft.
+- **Share links:**
+  - `share_links` stores only the token's SHA-256, with a maximum life of 180 days, revocation, and a view log.
+  - `/share/[token]` uses the service role through `open_share_link()` and shows only public_safe metrics or the metrics listed on the link. It has no CSV, lineage, row links or actions.
+- **Onboarding:** `/portal/start` gives a first-week checklist per role and lists `source_registry`.

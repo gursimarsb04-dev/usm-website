@@ -7,6 +7,7 @@ type NavItem = { href: string; label: string; match?: 'exact' | 'prefix' };
 
 const DIRECTOR_NAV: NavItem[] = [
   { href: '/portal/command', label: 'Command' },
+  { href: '/portal/dashboards', label: 'Dashboards' },
   { href: '/portal/me', label: 'My week' },
   { href: '/portal/inbox', label: 'Inbox' },
   { href: '/portal/grants', label: 'Grants' },
@@ -20,18 +21,21 @@ const DIRECTOR_NAV: NavItem[] = [
   { href: '/portal/review', label: 'Review' },
   { href: '/portal/admin', label: 'Admin' },
   { href: '/portal/resources', label: 'Resources' },
+  { href: '/portal/start', label: 'Start here' },
   { href: '/portal/settings', label: 'Settings' },
 ];
 
 const SEVADAAR_NAV: NavItem[] = [
   { href: '/portal/me', label: 'My week' },
   { href: '/portal/projects', label: 'Projects' },
+  { href: '/portal/dashboards', label: 'Dashboards' },
   { href: '/portal/playbooks', label: 'Playbooks' },
   { href: '/portal/review', label: 'Review' },
   { href: '/portal/grants', label: 'Grants' },
   { href: '/portal/people', label: 'People' },
   { href: '/portal/orgs', label: 'Orgs' },
   { href: '/portal/resources', label: 'Resources' },
+  { href: '/portal/start', label: 'Start here' },
   { href: '/portal/settings', label: 'Settings' },
 ];
 
@@ -45,6 +49,7 @@ const LEADER_TABS: NavItem[] = [
   { href: '/portal/chapter/wrapped', label: 'Wrapped' },
   { href: '/portal/chapter/help', label: 'Help' },
   { href: '/portal/chapter/resources', label: 'Resources' },
+  { href: '/portal/start', label: 'Start here' },
 ];
 
 function active(pathname: string, item: NavItem) {

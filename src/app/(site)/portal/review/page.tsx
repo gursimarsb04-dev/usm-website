@@ -34,6 +34,11 @@ const KIND_LABEL: Record<string, string> = {
   content_change: 'Content change',
   staged_update: 'Slack website update',
   record_merge: 'Record merge',
+  record_change: 'Record change',
+  grant_stage: 'Grant stage',
+  metric: 'Metric definition',
+  dashboard: 'Dashboard',
+  email_draft: 'Email draft',
 };
 const kindLabel = (k: string) => KIND_LABEL[k] ?? k.replace(/_/g, ' ');
 
@@ -78,7 +83,7 @@ export default async function ReviewPage({ searchParams }: { searchParams?: { fo
       <PageHeader
         eyebrow="Review"
         title="Approvals"
-        description="Website block edits, content changes and Slack-staged updates in one queue. Approve applies the change; applied website and content edits can be reverted. Gurbani and Sikhi content needs a named Sikhi reviewer's sign-off first."
+        description="Website edits, Slack-staged updates, record changes and merges, grant stages, metrics, dashboards and email drafts in one queue. Approve applies the change; applied website and content edits can be reverted. Gurbani and Sikhi content needs a named Sikhi reviewer's sign-off first."
       />
       {error && <p className="mt-4 text-sm text-amber-800">{error}</p>}
       <Panel className="mt-6" title={`Waiting (${open.length})`}>
@@ -91,6 +96,9 @@ export default async function ReviewPage({ searchParams }: { searchParams?: { fo
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold text-teal-ink">{title(a)}</p>
+                    {a.kind === 'dashboard' && a.payload?.slug && (
+                      <Link href={`/portal/d/${a.payload.slug}?preview=1`} className="text-xs font-semibold text-teal underline">Preview the dashboard</Link>
+                    )}
                     <p className="text-xs text-teal-soft">
                       {fmtDate(a.created_at)} · {kindLabel(a.kind)}
                       {a.status === 'approved' ? ' · approved, waiting on sign-off to go live' : ''}

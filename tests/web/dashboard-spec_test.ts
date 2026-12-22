@@ -96,3 +96,16 @@ Deno.test('CSV flattens dims and neutralises formulas', () => {
   assertEquals(lines[1], 'm,all,research,4,2026-12-01T00:00:00Z');
   assert(lines[2].includes(`"'=HYPERLINK(""x"")"`), lines[2]);
 });
+
+Deno.test('row_href and action are validated', () => {
+  const base = { version: 1, title: 'T', widgets: [] as unknown[] };
+  const ok = validateSpec({ ...base, widgets: [{ type: 'gap_list', metric: 'gap_grants_no_owner', by: 'grant_id', row_href: '/portal/grants/{key}', action: 'assign_grant_to_me' }] });
+  assertEquals(ok.ok, true);
+  const bad = validateSpec({ ...base, widgets: [{ type: 'stat', metric: 'x', row_href: 'https://evil.example/{key}', action: 'delete_all' }] });
+  assertEquals(bad.ok, false);
+  if (!bad.ok) assertEquals(bad.errors.length, 3);
+});
+
+Deno.test('built-in ops dashboard includes the gap lists', () => {
+  assertEquals(OPS_DASHBOARD.widgets.filter((w) => w.type === 'gap_list').length, 3);
+});

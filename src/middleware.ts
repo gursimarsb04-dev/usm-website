@@ -77,7 +77,7 @@ export async function middleware(req: NextRequest) {
   if (path === '/admin' || path.startsWith('/admin/')) {
     const rest = path.replace(/^\/admin(\/dashboard)?/, '');
     portalPath = rest.startsWith('/login') || rest.startsWith('/logout') ? '/portal' : '/portal/admin' + rest;
-  } else if (path.startsWith('/portal/dashboard')) {
+  } else if (path === '/portal/dashboard' || path.startsWith('/portal/dashboard/')) {
     const map: Record<string, string> = {
       '/portal/dashboard': '/portal/chapter',
       '/portal/dashboard/email': '/portal/chapter/email',

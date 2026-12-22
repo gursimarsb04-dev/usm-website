@@ -1,5 +1,5 @@
 {
-  "$comment": "One row per metric. SQL metrics have a view in metrics/sql/<key>.sql, copied verbatim into the migration that adds it (021, 022, ...) (a test checks this). Sheet metrics are computed by the usm-metrics Edge Function. Every number in a dashboard or Slack digest should come from one of these keys.",
+  "$comment": "One row per metric. SQL metrics have a view in metrics/sql/<key>.sql, copied verbatim into the migration that adds it (021, 022, 025, ...) (a test checks this). Sheet metrics are computed by the usm-metrics Edge Function. Every number in a dashboard or Slack digest should come from one of these keys.",
   "metrics": [
     {
       "key": "grants_by_stage",
@@ -107,6 +107,36 @@
       "unit": "usd",
       "source_kind": "sql",
       "view": "metric_donations_by_month",
+      "audience": "director",
+      "public_safe": false,
+      "freshness_hours": 2
+    },
+    {
+      "key": "gap_chapters_no_contact",
+      "label": "Chapters with no contact in 90 days",
+      "unit": "count",
+      "source_kind": "sql",
+      "view": "metric_gap_chapters_no_contact",
+      "audience": "director",
+      "public_safe": false,
+      "freshness_hours": 2
+    },
+    {
+      "key": "gap_events_no_attendance",
+      "label": "Past events with no attendance",
+      "unit": "count",
+      "source_kind": "sql",
+      "view": "metric_gap_events_no_attendance",
+      "audience": "director",
+      "public_safe": false,
+      "freshness_hours": 2
+    },
+    {
+      "key": "gap_grants_no_owner",
+      "label": "Open grants with no owner",
+      "unit": "count",
+      "source_kind": "sql",
+      "view": "metric_gap_grants_no_owner",
       "audience": "director",
       "public_safe": false,
       "freshness_hours": 2

@@ -16,14 +16,26 @@ const FORMS: Record<string, string> = {
 
 export async function opsDimLabels(): Promise<DimLabels> {
   const ssa: Record<string, string> = {};
-  try {
-    const { data } = await portalDb().from('ssas').select('id, name').limit(1000);
-    for (const r of (data ?? []) as { id: string; name: string }[]) ssa[r.id] = r.name;
-  } catch {
-    // Fall back to ids.
-  }
+  const grant: Record<string, string> = {};
+  const event: Record<string, string> = {};
+  const db = portalDb();
+  const fill = async (out: Record<string, string>, q: PromiseLike<{ data: unknown }>, col: string) => {
+    try {
+      const { data } = await q;
+      for (const r of (data ?? []) as Record<string, string>[]) out[r.id] = r[col];
+    } catch {
+      // Fall back to ids.
+    }
+  };
+  await Promise.all([
+    fill(ssa, db.from('ssas').select('id, name').limit(1000), 'name'),
+    fill(grant, db.from('grants').select('id, title').eq('is_example', false).limit(1000), 'title'),
+    fill(event, db.from('events').select('id, title').gte('starts_at', new Date(Date.now() - 200 * 86_400_000).toISOString()).limit(1000), 'title'),
+  ]);
   return {
     ssa_id: ssa,
+    grant_id: grant,
+    event_id: event,
     stage: Object.fromEntries(GRANT_STAGES.map((s) => [s.key, s.label])),
     form: FORMS,
   };
