@@ -107,6 +107,10 @@ Real grants/tasks stay **out of the repo**. Import locally via `scripts/import-i
 
 See [`docs/CONTENT_EDITING.md`](docs/CONTENT_EDITING.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/PHASE2.md`](docs/PHASE2.md).
 
+## AI coworker (Phase 3, off by default)
+
+The Slack bot can hand questions to a Claude Managed Agent that reads USM's data with the asker's own portal permissions and can only *propose* changes (they wait in Review). It stays off until a director sets the runtime to Managed in **Admin → Agent** and `AGENT_RUNTIME=managed` is set on `second-brain-slack`. Over 80% of the monthly budget it falls back to the current bot; at 100% it stops. Setup, the agent's Skills and the cost spike: [`agent/README.md`](agent/README.md).
+
 ## Scripts
 
 | Command | Purpose |
@@ -115,6 +119,9 @@ See [`docs/CONTENT_EDITING.md`](docs/CONTENT_EDITING.md), [`docs/ARCHITECTURE.md
 | `npm run build` | Production build |
 | `npm run lint` | Next lint |
 | `npx tsx scripts/import-internal.ts` | Import internal grants/tasks |
+| `scripts/db-test.sh` | Apply every migration to a local Postgres and run `supabase/tests` |
+| `scripts/web-test.sh` | Deno tests for `src/lib` (`tests/web`) |
+| `scripts/agent-cost-spike.ts` | Compare cost and accuracy of the legacy bot and the agent ([how](agent/README.md#cost-spike)) |
 
 ## Privacy
 
