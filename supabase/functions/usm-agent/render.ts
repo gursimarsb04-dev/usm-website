@@ -6,7 +6,13 @@ import type { Block } from "../second-brain-slack/slack.ts";
 import { splitForBlocks, toSlackMrkdwn } from "../second-brain-slack/text.ts";
 import type { TurnResult } from "./run.ts";
 
-export function agentBlocks(r: Pick<TurnResult, "status" | "text" | "toolCalls">, approvals: number, siteUrl: string | null): Block[] {
+export function agentBlocks(
+  r: Pick<TurnResult, "status" | "text" | "toolCalls">,
+  approvals: number,
+  siteUrl: string | null,
+  /** Slugs of dashboards the agent drafted in this run: linked for preview before approval. */
+  dashboards: string[] = [],
+): Block[] {
   const body = r.text
     ? toSlackMrkdwn(redactPII(r.text).text)
     : r.status === "timeout"
@@ -16,6 +22,12 @@ export function agentBlocks(r: Pick<TurnResult, "status" | "text" | "toolCalls">
     : "Something went wrong answering that. Try again in a minute.";
 
   const blocks: Block[] = splitForBlocks(body).map((t) => ({ type: "section", text: { type: "mrkdwn", text: t } }));
+  const site = siteUrl ? siteUrl.replace(/\/$/, "") : null;
+  const slugs = dashboards.filter((d) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(d)).slice(0, 5);
+  if (slugs.length) {
+    const links = slugs.map((d) => site ? "<" + site + "/portal/d/" + d + "?preview=1|Preview " + d + ">" : "/portal/d/" + d + "?preview=1");
+    blocks.push({ type: "section", text: { type: "mrkdwn", text: "*Draft dashboard" + (slugs.length > 1 ? "s" : "") + "*: " + links.join(" · ") + " (visible to you and directors until approved)" } });
+  }
   const notes = ["USM agent", r.toolCalls.length + " tool call" + (r.toolCalls.length === 1 ? "" : "s")];
   if (approvals > 0) {
     const review = siteUrl ? "<" + siteUrl.replace(/\/$/, "") + "/portal/review|Review queue>" : "the portal Review queue";

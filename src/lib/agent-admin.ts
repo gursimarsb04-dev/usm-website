@@ -22,6 +22,7 @@ export interface ConfigPatch {
   environment_id?: string | null;
   monthly_budget_cents?: number;
   per_run_cents?: number;
+  routine_profile_id?: string | null;
 }
 
 const dollarsToCents = (v: unknown): number | null => {
@@ -49,6 +50,11 @@ export function parseConfigPatch(b: Record<string, unknown>): Result<ConfigPatch
     if (!s) p[key] = null;
     else if (!new RegExp('^' + prefix + '[A-Za-z0-9]{6,64}$').test(s)) return { ok: false, error: `${key === 'agent_id' ? 'Agent' : 'Environment'} ID should look like ${prefix}…` };
     else p[key] = s;
+  }
+  if ('routine_profile_id' in b) {
+    const s = String(b.routine_profile_id ?? '').trim();
+    if (s && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return { ok: false, error: 'Pick a person for scheduled posts' };
+    p.routine_profile_id = s || null;
   }
   if ('monthly_budget' in b) {
     const c = dollarsToCents(b.monthly_budget);

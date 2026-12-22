@@ -23,7 +23,7 @@ export default async function AgentAdminPage() {
   const db = portalDb();
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
   const [configs, policies, people, runs, monthRuns] = await Promise.all([
-    safeQuery<ConfigRow>(db.from('agent_configs').select('scope, runtime, model, effort, agent_id, environment_id, monthly_budget_cents, per_run_cents').order('scope')),
+    safeQuery<ConfigRow>(db.from('agent_configs').select('scope, runtime, model, effort, agent_id, environment_id, monthly_budget_cents, per_run_cents, routine_profile_id').order('scope')),
     safeQuery<Policy>(db.from('agent_policies').select('tool, kind, mode, roles, daily_limit, description').order('kind').order('tool')),
     safeQuery<Person>(db.from('profiles').select('id, full_name, role, slack_user_id').in('role', ['director', 'usm_admin', 'sevadaar', 'ssa_leader']).order('full_name')),
     safeQuery<Run>(db.from('agent_runs').select('id, created_at, trigger, runtime, status, tool_count, approval_ids, cost_cents, latency_ms, question').order('created_at', { ascending: false }).limit(25)),
@@ -46,6 +46,7 @@ export default async function AgentAdminPage() {
   const b = budgetLine(spent, cap);
   const linked = people.data.filter((p) => p.slack_user_id).length;
   const overrides = configs.data.filter((c) => c.scope !== 'default');
+  const directors = people.data.filter((p) => p.role === 'director' || p.role === 'usm_admin').map((p) => ({ id: p.id, name: p.full_name || 'Unnamed' }));
 
   return (
     <>
@@ -65,16 +66,16 @@ export default async function AgentAdminPage() {
 
       <div className="mt-6 grid gap-6">
         <Panel title="Settings">
-          {def && <AgentConfigForm row={def} />}
+          {def && <AgentConfigForm row={def} people={directors} />}
           <p className="mt-3 text-xs text-muted">
-            The default model is Claude Opus 5.6, which needs 30-day data retention on the Anthropic organization. IDs come from <code>ant apply</code> (see <code>agent/README.md</code>).
+            Scheduled posts (AGENT_ROUTINES) use the chosen director&apos;s permissions and fall back to the usual template whenever the agent is off, unsure of a figure, or slow. The default model is Claude Opus 5.6, which needs 30-day data retention on the Anthropic organization. IDs come from <code>ant apply</code> (see <code>agent/README.md</code>).
           </p>
           {overrides.length > 0 && (
             <div className="mt-6 space-y-5">
               {overrides.map((o) => (
                 <div key={o.scope} className="border-t border-teal/10 pt-4">
                   <p className="mb-2 font-mono text-xs font-semibold text-teal-ink">{o.scope}</p>
-                  <AgentConfigForm row={o} />
+                  <AgentConfigForm row={o} people={directors} />
                 </div>
               ))}
             </div>

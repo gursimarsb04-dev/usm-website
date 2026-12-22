@@ -40,6 +40,7 @@ import {
 } from "./lib.ts";
 import { buildGrantCountdown, buildGrantDigest } from "../_shared/grant-cards.ts";
 import { grantCountdownsDue, grantDigestRunKey, type GrantRow } from "../_shared/grants.ts";
+import { agentRoutine, routineEnabled } from "../_shared/agent-routines.ts";
 
 // ── env + plumbing (self-contained; the brain.ts copies stay untouched) ─────
 
@@ -194,12 +195,15 @@ async function deliver(
   const runId = await logRun(sb, { job, run_key: runKey, status: "started", slack_channel: channel, detail: opts.detail });
   if (!runId) return { job, run_key: runKey, status: "error", error: "could not write run log; not posting" };
 
-  const res = await postMessage(channel, msg.text, msg.blocks);
+  // Phase 4: the agent may write the post from the same figures (off unless AGENT_ROUTINES lists the job).
+  const written = routineEnabled(job) ? await agentRoutine(job, channel, runKey, msg, { key: adminKey() }) : null;
+  const out = written ?? msg;
+  const res = await postMessage(channel, out.text, out.blocks);
   if (!res.ok) {
     await finishRun(sb, runId, { status: "error", error: "slack: " + (res.error ?? "unknown") });
     return { job, run_key: runKey, status: "error", error: "slack: " + (res.error ?? "unknown") };
   }
-  await finishRun(sb, runId, { status: "sent", slack_message_ts: res.ts ?? null });
+  await finishRun(sb, runId, { status: "sent", slack_message_ts: res.ts ?? null, detail: { ...opts.detail, written_by: written ? "agent" : "template" } });
   return { job, run_key: runKey, status: "sent", slack_message_ts: res.ts };
 }
 

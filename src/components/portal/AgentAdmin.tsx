@@ -24,9 +24,10 @@ function useSave() {
 export type ConfigRow = {
   scope: string; runtime: string; model: string; effort: string;
   agent_id: string | null; environment_id: string | null; monthly_budget_cents: number; per_run_cents: number;
+  routine_profile_id?: string | null;
 };
 
-export function AgentConfigForm({ row }: { row: ConfigRow }) {
+export function AgentConfigForm({ row, people = [] }: { row: ConfigRow; people?: { id: string; name: string }[] }) {
   const { msg, busy, save } = useSave();
   const isDefault = row.scope === 'default';
   return (
@@ -63,6 +64,14 @@ export function AgentConfigForm({ row }: { row: ConfigRow }) {
       <label className="text-xs text-teal-soft">Environment ID
         <input name="environment_id" defaultValue={row.environment_id ?? ''} placeholder="env_…" className={`${input} mt-1 block w-full font-mono`} />
       </label>
+      {people.length > 0 && (
+        <label className="text-xs text-teal-soft">Scheduled posts run as
+          <select name="routine_profile_id" defaultValue={row.routine_profile_id ?? ''} className={`${input} mt-1 block w-full`}>
+            <option value="">Nobody (scheduled posts use the template)</option>
+            {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+      )}
       <div className="flex items-end gap-2">
         <button disabled={busy} className="rounded-btn bg-teal px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">Save</button>
         {!isDefault && (

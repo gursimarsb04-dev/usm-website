@@ -5,6 +5,8 @@
 // profile); anything it declines, and any error or slow answer, comes back as "legacy" and the bot
 // answers exactly as before.
 
+import { adminKey } from "./brain.ts";
+
 export type Route = "legacy" | "agent" | "stopped";
 
 export interface HandOffInput {
@@ -27,7 +29,7 @@ export async function handOff(
   opts: { url?: string; key?: string; fetcher?: typeof fetch; timeoutMs?: number } = {},
 ): Promise<Route> {
   const base = opts.url ?? Deno.env.get("SUPABASE_URL") ?? "";
-  const key = opts.key ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const key = opts.key ?? adminKey();
   if (!base || !key || !input.slackUser || !input.question) return "legacy";
   try {
     const res = await (opts.fetcher ?? fetch)(base.replace(/\/$/, "") + "/functions/v1/usm-agent", {

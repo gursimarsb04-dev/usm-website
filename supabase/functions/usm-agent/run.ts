@@ -52,6 +52,9 @@ export interface Profile {
 export interface AgentDb {
   budget(scope: string): Promise<BudgetState>;
   profileForSlack(slackUser: string): Promise<Profile | null>;
+  profileById(id: string): Promise<Profile | null>;
+  /** agent_configs.routine_profile_id for the scope (whose permissions scheduled posts use). */
+  routineProfileId(scope: string): Promise<string | null>;
   findSession(channel: string, threadTs: string): Promise<SessionRow | null>;
   createSession(row: { channel: string; thread_ts: string; profile_id: string }): Promise<SessionRow>;
   updateSession(id: string, patch: Partial<SessionRow>): Promise<void>;
@@ -62,7 +65,12 @@ export interface AgentDb {
 export interface TurnInput {
   channel: string;
   threadTs: string;
-  slackUser: string;
+  /** Slack asker (Slack path). */
+  slackUser?: string;
+  /** Portal asker, already authenticated by the web app (portal path). */
+  profileId?: string;
+  /** Scheduled post: runs as agent_configs.routine_profile_id. */
+  routine?: boolean;
   question: string;
 }
 
@@ -76,7 +84,15 @@ export async function precheck(input: TurnInput, db: AgentDb): Promise<Precheck>
   if (!state.agent_id || !state.environment_id) return { go: false, reason: "not_configured" };
   if (state.mode === "stopped") return { go: false, reason: "stopped" };
   if (state.mode === "fallback") return { go: false, reason: "fallback" };
-  const profile = await db.profileForSlack(input.slackUser);
+  let profile: Profile | null = null;
+  if (input.routine) {
+    const id = await db.routineProfileId("channel:" + input.channel);
+    profile = id ? await db.profileById(id) : null;
+  } else if (input.profileId) {
+    profile = await db.profileById(input.profileId);
+  } else if (input.slackUser) {
+    profile = await db.profileForSlack(input.slackUser);
+  }
   if (!profile) return { go: false, reason: "unmapped" };
   return { go: true, state, profile };
 }
@@ -127,7 +143,7 @@ export async function execute(input: TurnInput, go: { state: BudgetState; profil
     trigger: deps.trigger ?? "slack",
     runtime: "managed",
     profile_id: profile.id,
-    slack_user: input.slackUser,
+    slack_user: input.slackUser ?? null,
     channel: input.channel,
     thread_ts: input.threadTs,
     model: state.model ?? null,
