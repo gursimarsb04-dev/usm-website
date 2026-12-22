@@ -14,6 +14,7 @@ const DIRECTOR_NAV: NavItem[] = [
   { href: '/portal/help', label: 'Help' },
   { href: '/portal/signups', label: 'Sign-ups' },
   { href: '/portal/review', label: 'Review' },
+  { href: '/portal/admin', label: 'Admin' },
   { href: '/portal/resources', label: 'Resources' },
   { href: '/portal/settings', label: 'Settings' },
 ];
@@ -30,6 +31,9 @@ const LEADER_TABS: NavItem[] = [
   { href: '/portal/chapter', label: 'Home', match: 'exact' },
   { href: '/portal/chapter/events', label: 'Events' },
   { href: '/portal/chapter/my-page', label: 'My page' },
+  { href: '/portal/chapter/members', label: 'Members' },
+  { href: '/portal/chapter/email', label: 'Email' },
+  { href: '/portal/chapter/wrapped', label: 'Wrapped' },
   { href: '/portal/chapter/help', label: 'Help' },
   { href: '/portal/chapter/resources', label: 'Resources' },
 ];

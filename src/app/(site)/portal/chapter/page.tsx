@@ -4,12 +4,16 @@ import Panel from '@/components/dashboard/Panel';
 import { okPortal, portalDb, safeQuery } from '@/lib/portal';
 import { fmtDate } from '@/lib/dashboard';
 import { redirect } from 'next/navigation';
+import DashboardRenderer from '@/components/dashboard/DashboardRenderer';
+import { chapterDashboard } from '@/lib/dashboards';
+import { loadMetrics } from '@/lib/metrics-data';
 
 export default async function ChapterHomePage() {
   const ctx = await okPortal(['ssa_leader']);
   if (!ctx?.ssa) redirect('/portal');
 
-  const [{ data: events }, { data: help }, { data: allAnnouncements }, { data: page }] = await Promise.all([
+  const spec = chapterDashboard(ctx.ssa.id);
+  const [{ data: events }, { data: help }, { data: allAnnouncements }, { data: page }, health] = await Promise.all([
     safeQuery(
       portalDb()
         .from('events')
@@ -45,7 +49,11 @@ export default async function ChapterHomePage() {
         .eq('ssa_id', ctx.ssa.id)
         .limit(1)
     ),
+    loadMetrics(portalDb(), ['chapter_health']),
   ]);
+  const parts = health.rows.get('chapter_health')?.find((r) => r.dims.ssa_id === ctx.ssa!.id)?.source_ref as
+    | { events_90d?: number; member_count?: number | null; help_total?: number; help_handled?: number }
+    | undefined;
   // Rows with a placement (e.g. the homepage hero caption) fill a site slot;
   // they aren't news for chapter leaders.
   const announcements = (allAnnouncements as any[]).filter((a) => !a.placement).slice(0, 3);
@@ -87,6 +95,22 @@ export default async function ChapterHomePage() {
         <Link href="/portal/chapter/my-page" className="rounded-panel border border-teal/15 bg-white px-4 py-4 text-sm font-semibold text-teal shadow-sm transition-colors hover:border-teal/40">
           Update board
         </Link>
+      </div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-4">
+        <div className="lg:col-span-2">
+          <DashboardRenderer spec={spec} bundle={health} />
+        </div>
+        {parts && (
+          <Panel title="What goes into it" className="lg:col-span-2">
+            <ul className="space-y-1.5 text-sm">
+              <li className="flex justify-between"><span>Events in the last 90 days</span><span className="font-semibold">{parts.events_90d ?? 0} of 3</span></li>
+              <li className="flex justify-between"><span>Members (latest Wrapped)</span><span className="font-semibold">{parts.member_count ?? 'not reported'}</span></li>
+              <li className="flex justify-between"><span>Help requests followed up</span><span className="font-semibold">{parts.help_total ? `${parts.help_handled} of ${parts.help_total}` : 'none yet'}</span></li>
+            </ul>
+            <Link href="/portal/chapter/wrapped" className="mt-3 inline-block text-xs font-semibold text-teal underline">Submit your Wrapped numbers</Link>
+          </Panel>
+        )}
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

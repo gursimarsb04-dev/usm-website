@@ -17,6 +17,8 @@ export const config = {
     '/portal',
     '/portal/:path*',
     '/dashboard/:path*',
+    '/admin',
+    '/admin/:path*',
     '/ssa',
     '/ssa/:path*',
   ],
@@ -69,9 +71,24 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // Map legacy dashboard / SSA portal paths to /portal (auth still required).
+  // Map legacy dashboard / SSA portal / admin paths to /portal (auth still required).
+  // The PIN and username/password logins are retired; every area uses the magic-link session.
   let portalPath = path;
-  if (path === '/dashboard' || path.startsWith('/dashboard/')) {
+  if (path === '/admin' || path.startsWith('/admin/')) {
+    const rest = path.replace(/^\/admin(\/dashboard)?/, '');
+    portalPath = rest.startsWith('/login') || rest.startsWith('/logout') ? '/portal' : '/portal/admin' + rest;
+  } else if (path.startsWith('/portal/dashboard')) {
+    const map: Record<string, string> = {
+      '/portal/dashboard': '/portal/chapter',
+      '/portal/dashboard/email': '/portal/chapter/email',
+      '/portal/dashboard/wrapped': '/portal/chapter/wrapped',
+      '/portal/dashboard/events': '/portal/chapter/events',
+      '/portal/dashboard/page-editor': '/portal/chapter/my-page',
+      '/portal/dashboard/requests': '/portal/chapter/help',
+      '/portal/dashboard/resources': '/portal/chapter/resources',
+    };
+    portalPath = map[path] ?? '/portal/chapter';
+  } else if (path === '/dashboard' || path.startsWith('/dashboard/')) {
     const map: Record<string, string> = {
       '/dashboard': '/portal/inbox',
       '/dashboard/grants': '/portal/grants',
@@ -103,7 +120,7 @@ export async function middleware(req: NextRequest) {
 
   const url = getSupabaseUrl();
   const anon = getSupabaseAnonKey();
-  if (!url || !anon) return redirectTo(req, '/login', { notice: 'not_configured' });
+  if (!url || !anon) return redirectTo(req, '/login', { notice: 'not_configured', next: portalPath });
 
   try {
     let res = NextResponse.next({ request: req });

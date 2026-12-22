@@ -5,6 +5,8 @@ import Phulkari from '@/components/Phulkari';
 import { getImpactStats } from '@/lib/sanity';
 import { spiritualImpact } from '@/lib/program-fallbacks';
 import { pageMetadata } from '@/lib/seo';
+import { IMPACT_METRICS } from '@/lib/dashboards';
+import { getPublicStats } from '@/lib/public-metrics';
 
 const testimonials = [
   {
@@ -56,6 +58,23 @@ export default async function Impact() {
     ];
   }
 
+  // Live numbers from the metrics layer replace the matching written figure when they exist.
+  // The written copy stays the fallback, so nothing changes until a snapshot is published.
+  const live = await getPublicStats(IMPACT_METRICS.map(({ metric, grain }) => ({ metric, grain })));
+  const swaps: Array<[RegExp, string]> = [
+    [/SSAs?\b/i, 'active_chapters'],
+    [/students reached/i, 'students_reached'],
+  ];
+  let asOf: string | null = null;
+  stats = stats.map((s) => {
+    const hit = swaps.find(([re]) => re.test(s.label));
+    const m = hit ? live.get(hit[1]) : undefined;
+    if (!m) return s;
+    asOf = m.asOf;
+    const label = IMPACT_METRICS.find((x) => x.metric === m.metric)!.label.replace(/ this school year$/, '');
+    return { label: `${label}, ${m.period}`, value: m.value };
+  });
+
   return (
     <>
       <section className="bg-teal text-white py-24 text-center">
@@ -77,6 +96,7 @@ export default async function Impact() {
             </div>
           ))}
         </FadeUp>
+        {asOf && <p className="mt-6 text-center text-xs text-teal-soft">Live figures as of {asOf}.</p>}
 
         <FadeUp className="mt-20 grid gap-6 md:grid-cols-2">
           {wins.map((w) => (

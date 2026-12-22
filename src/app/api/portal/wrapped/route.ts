@@ -1,14 +1,11 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { PORTAL_COOKIE } from '@/lib/portal-session';
+import { getChapterSsaId } from '@/lib/portal-session';
 
-function getSSAId() {
-  return cookies().get(PORTAL_COOKIE)?.value ?? null;
-}
+const getSSAId = getChapterSsaId;
 
 export async function GET() {
-  const ssaId = getSSAId();
+  const ssaId = (await getSSAId());
   if (!ssaId) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   const { data } = await supabaseAdmin()
     .from('wrapped_submissions')
@@ -21,7 +18,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const ssaId = getSSAId();
+  const ssaId = (await getSSAId());
   if (!ssaId) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   const body = await req.json();
   const { error } = await supabaseAdmin()

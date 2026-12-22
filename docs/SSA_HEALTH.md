@@ -1,7 +1,9 @@
 # SSA health score
 
-Shown on `/dashboard/chapters` and summarised on the dashboard overview.
-Implemented in `src/lib/ssa-health.ts`. It is a deliberately simple 0-100 number
+Shown on `/portal/chapters` (every chapter, staff), `/portal/chapter` (the leader's own
+chapter) and as the network average on `/portal/command`. It is the `chapter_health`
+metric: the view `metric_chapter_health` (`metrics/sql/chapter_health.sql`, migration 022),
+refreshed hourly into `metric_snapshots` with one row per chapter (`dims.ssa_id`). It is a deliberately simple 0-100 number
 built from data we already have; it is a prompt to check in, not a grade.
 
 | Component | Weight | Source | Full marks |
@@ -24,4 +26,4 @@ these as partial and shows coverage (e.g. "40% of signal"). If nothing is
 measurable the score shows "—".
 
 Real attendance numbers are not captured yet; when they are, swap them in for
-the members proxy in `computeSsaHealth`.
+the members proxy in `metrics/sql/chapter_health.sql` (and a new migration).

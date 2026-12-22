@@ -1,14 +1,11 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { ADMIN_COOKIE } from '@/lib/admin-session';
+import { isDirectorSession } from '@/lib/admin-session';
 
-function isAdmin() {
-  return cookies().get(ADMIN_COOKIE)?.value === '1';
-}
+const isAdmin = isDirectorSession;
 
 export async function GET() {
-  if (!isAdmin()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { data } = await supabaseAdmin()
     .from('affiliation_requests')
     .select('id, status, message, created_at, user_id, user_name, user_email, ssa_id, ssas(name, slug)')
@@ -17,7 +14,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-  if (!isAdmin()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { id, status } = await req.json();
   if (!['approved', 'rejected'].includes(status)) {
     return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
