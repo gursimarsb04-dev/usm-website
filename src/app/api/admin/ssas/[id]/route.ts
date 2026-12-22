@@ -1,14 +1,11 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { ADMIN_COOKIE } from '@/lib/admin-session';
+import { isDirectorSession } from '@/lib/admin-session';
 
-function isAdmin() {
-  return cookies().get(ADMIN_COOKIE)?.value === '1';
-}
+const isAdmin = isDirectorSession;
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  if (!isAdmin()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { data, error } = await supabaseAdmin()
     .from('ssas')
     .select('*')
@@ -19,7 +16,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  if (!isAdmin()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const body = await req.json();
   const { error } = await supabaseAdmin()
     .from('ssas')

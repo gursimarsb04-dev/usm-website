@@ -171,3 +171,38 @@ Setup: apply `021`; deploy `usm-metrics` and `second-brain-rhythms` with `--no-v
 ```bash
 curl -s -X POST "https://gbbppehxwtbfmxvjlada.supabase.co/functions/v1/usm-metrics?job=sheets&dry_run=true" -H "x-cron-secret: $CRON_SECRET"
 ```
+
+## Dashboards and one login (Phase 1): `022`
+
+- **Dashboards are specs.** `src/lib/dashboard-spec.ts` defines and validates them; every
+  widget names a `metric_key`, never SQL. `src/components/dashboard/DashboardRenderer.tsx`
+  draws any spec from `metric_snapshots` with a trust badge (Verified, Fresh, Stale, Error,
+  No data), an "as of" time, a "Data" drawer (rows and source) and a CSV link
+  (`/api/portal/metrics/<key>/csv`, RLS-scoped). Built-in specs: `src/lib/dashboards/`.
+  `public.dashboards` holds custom and agent-built ones (same shape).
+- **New metrics:** `chapter_health` (one row per chapter in `dims.ssa_id`, plus the network
+  average; rules in `docs/SSA_HEALTH.md`) and `donations_by_month` (directors only).
+- **Chapter scope:** chapter leaders read their own chapter's rows of `ssa`-audience metrics
+  (`metric_snapshots_chapter_read`), nothing else.
+- **Verified badge:** a director inserts into `metric_verifications (metric_key, period, value)`.
+- **Pages:** `/portal/command` (ops spec), `/portal/chapters` (health by chapter),
+  `/portal/chapter` (own score and what goes into it). `/impact` swaps in live
+  `public_metrics` values (active chapters, students reached) when they exist and keeps the
+  written figures otherwise.
+- **One login.** The PIN login and the `/admin` username/password are gone. Every area uses
+  the magic-link session and `profiles.role`:
+  - `/admin/*` → `/portal/admin/*` (directors);
+  - `/portal/dashboard/*` → `/portal/chapter/*` (Email, Wrapped and Members moved there);
+  - `/dashboard/*` and `/ssa/*` → their `/portal` pages.
+  The `/api/admin/*` and `/api/portal/*` chapter routes now check the session (director, or
+  the leader's own `profiles.ssa_id`) instead of the old cookies.
+
+**Go live:**
+1. Apply `022_dashboards.sql` (it refreshes SQL snapshots once at the end).
+2. Make sure every chapter leader has `profiles.role = 'ssa_leader'` and `profiles.ssa_id` set
+   before announcing the change: the PIN no longer signs anyone in.
+3. Optional clean-up once nobody needs them: drop `admin_config`, and the `ADMIN_USERNAME`
+   and `ADMIN_PASSWORD` env vars on Vercel. `ssas.pin` is now unused.
+
+Tests: `scripts/db-test.sh` (adds `022_dashboards_test.sql`), `scripts/web-test.sh`
+(spec, periods, trust and CSV).

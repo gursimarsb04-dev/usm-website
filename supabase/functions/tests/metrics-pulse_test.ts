@@ -70,12 +70,15 @@ Deno.test("buildPulseBlocks: Key numbers section first; omitted when metrics are
 
 const ROOT = new URL("../../../", import.meta.url);
 const read = (p: string) => Deno.readTextFileSync(new URL(p, ROOT));
-const MIGRATION = read("supabase/migrations/021_metrics_sections_approvals.sql");
+// Metrics are added by 021 and later migrations; check against all of them together.
+const MIGRATION = Array.from(Deno.readDirSync(new URL("supabase/migrations/", ROOT)))
+  .map((e) => e.name).filter((n) => n.endsWith(".sql") && n >= "021").sort()
+  .map((n) => read("supabase/migrations/" + n)).join("\n");
 const MANIFEST = JSON.parse(read("metrics/manifest.json")) as {
   metrics: Array<{ key: string; source_kind: string; view?: string; source_key?: string; public_safe: boolean }>;
 };
 
-Deno.test("every SQL metric view in metrics/sql appears verbatim in migration 021", () => {
+Deno.test("every SQL metric view in metrics/sql appears verbatim in a migration", () => {
   for (const m of MANIFEST.metrics.filter((x) => x.source_kind === "sql")) {
     const sql = read("metrics/sql/" + m.key + ".sql").trim();
     assert(MIGRATION.includes(sql), "metrics/sql/" + m.key + ".sql differs from the migration");
@@ -83,7 +86,7 @@ Deno.test("every SQL metric view in metrics/sql appears verbatim in migration 02
   }
 });
 
-Deno.test("every manifest metric is seeded in migration 021 with the same source and public flag", () => {
+Deno.test("every manifest metric is seeded in a migration with the same source and public flag", () => {
   for (const m of MANIFEST.metrics) {
     const re = new RegExp("\\('" + m.key + "',[^\\n]*\\n?");
     const line = MIGRATION.match(re)?.[0] ?? "";

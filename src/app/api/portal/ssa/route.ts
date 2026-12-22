@@ -1,14 +1,11 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { PORTAL_COOKIE } from '@/lib/portal-session';
+import { getChapterSsaId } from '@/lib/portal-session';
 
-function getSSAId() {
-  return cookies().get(PORTAL_COOKIE)?.value ?? null;
-}
+const getSSAId = getChapterSsaId;
 
 export async function GET() {
-  const id = getSSAId();
+  const id = (await getSSAId());
   if (!id) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   const { data, error } = await supabaseAdmin().from('ssas').select('*').eq('id', id).single();
   if (error) return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -16,7 +13,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-  const id = getSSAId();
+  const id = (await getSSAId());
   if (!id) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   const body = await req.json();
   const allowed = [

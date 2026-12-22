@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { ADMIN_COOKIE } from '@/lib/admin-session';
+import { isDirectorSession } from '@/lib/admin-session';
 
-function isAdmin() {
-  return cookies().get(ADMIN_COOKIE)?.value === '1';
-}
+const isAdmin = isDirectorSession;
 
 const PIN_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -24,7 +21,7 @@ async function generateUniquePIN(): Promise<string> {
 }
 
 export async function GET() {
-  if (!isAdmin()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { data } = await supabaseAdmin()
     .from('ssas')
     .select('id, slug, name, school, city, state, status, pin, instagram_handle, contact_email')
@@ -34,7 +31,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  if (!isAdmin()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const body = await req.json();
   const pin = await generateUniquePIN();
   const { data, error } = await supabaseAdmin()

@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { PORTAL_COOKIE } from '@/lib/portal-session';
+import { getChapterSsaId } from '@/lib/portal-session';
 
 export async function POST(req: Request) {
-  const ssaId = cookies().get(PORTAL_COOKIE)?.value;
+  const ssaId = (await getChapterSsaId());
   if (!ssaId) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   const { filename } = await req.json();
   const path = `${ssaId}/wrapped/${Date.now()}-${filename}`;

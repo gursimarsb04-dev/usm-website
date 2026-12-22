@@ -1,14 +1,15 @@
-import { cookies } from 'next/headers';
+// The signed-in chapter leader's SSA, for the chapter tools that used to sit behind the PIN login.
+// The PIN cookie is retired: the chapter comes from the magic-link session (profiles.ssa_id).
+import { getPortalContext } from './portal';
 import { supabaseAdmin } from './supabase-admin';
 
-export const PORTAL_COOKIE = 'ssa_portal_session';
-
-export function getPortalSSAId(): string | null {
-  return cookies().get(PORTAL_COOKIE)?.value ?? null;
+export async function getChapterSsaId(): Promise<string | null> {
+  const ctx = await getPortalContext();
+  return ctx.status === 'ok' && ctx.role === 'ssa_leader' && ctx.ssa ? ctx.ssa.id : null;
 }
 
-export async function getPortalSSA() {
-  const id = getPortalSSAId();
+export async function getChapterSsa() {
+  const id = await getChapterSsaId();
   if (!id) return null;
   const { data } = await supabaseAdmin().from('ssas').select('*').eq('id', id).single();
   return data;
