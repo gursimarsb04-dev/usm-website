@@ -40,6 +40,9 @@ import {
 } from "./lib.ts";
 import { buildGrantCountdown, buildGrantDigest } from "../_shared/grant-cards.ts";
 import { grantCountdownsDue, grantDigestRunKey, type GrantRow } from "../_shared/grants.ts";
+
+// The rhythms post to USM's Slack, so they read USM's metrics only.
+const USM_ORG = "00000000-0000-4000-8000-000000000001";
 import { agentRoutine, routineEnabled } from "../_shared/agent-routines.ts";
 
 // ── env + plumbing (self-contained; the brain.ts copies stay untouched) ─────
@@ -257,8 +260,8 @@ async function loadEvents(sb: SupabaseClient): Promise<EventRow[] | null> {
 /** Headline numbers from metric_snapshots (migration 021). null when the tables are missing or the read failed. */
 async function loadMetricLines(sb: SupabaseClient, now: Date): Promise<MetricLine[] | null> {
   const [defs, snaps] = await Promise.all([
-    sb.from("metric_definitions").select("key, label, unit, freshness_hours").eq("status", "approved"),
-    sb.from("metric_snapshots").select("metric_key, period, dims, value, computed_at").limit(2000),
+    sb.from("metric_definitions").select("key, label, unit, freshness_hours").eq("org_id", USM_ORG).eq("status", "approved"),
+    sb.from("metric_snapshots").select("metric_key, period, dims, value, computed_at").eq("org_id", USM_ORG).limit(2000),
   ]);
   if (defs.error || snaps.error) {
     console.error("metrics read failed:", defs.error?.message ?? snaps.error?.message);

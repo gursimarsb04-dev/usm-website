@@ -7,6 +7,8 @@ import { fmtPeriod, fmtValue } from './metrics-data';
 
 export type PublicStat = { metric: string; value: string; period: string; asOf: string };
 
+const USM_ORG_ID = '00000000-0000-4000-8000-000000000001';
+
 export async function getPublicStats(wanted: { metric: string; grain: Grain }[]): Promise<Map<string, PublicStat>> {
   const out = new Map<string, PublicStat>();
   if (!isSupabaseConfigured() || !wanted.length) return out;
@@ -14,6 +16,7 @@ export async function getPublicStats(wanted: { metric: string; grain: Grain }[])
     const { data, error } = await cmsDb()
       .from('public_metrics')
       .select('metric_key, unit, period, dims, value, suppressed, computed_at')
+      .eq('org_id', USM_ORG_ID) // this site shows USM's numbers only (028 adds org_id to the view)
       .in('metric_key', wanted.map((w) => w.metric));
     if (error || !data) return out;
     for (const w of wanted) {

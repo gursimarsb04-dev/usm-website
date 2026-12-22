@@ -1,0 +1,954 @@
+{
+  "pack": "nonprofit-ops",
+  "metrics": [
+    {
+      "key": "active_chapters",
+      "unit": "count",
+      "grain": "all",
+      "label": "Active chapters",
+      "audience": "public",
+      "sql_view": null,
+      "source_key": "chapter_roster",
+      "description": "Distinct schools in the latest school-year tab of Chapter roster.",
+      "public_safe": true,
+      "source_kind": "sheet",
+      "freshness_hours": 26
+    },
+    {
+      "key": "approvals_waiting",
+      "unit": "count",
+      "grain": "all",
+      "label": "Approvals waiting",
+      "audience": "director",
+      "sql_view": "metric_approvals_waiting",
+      "source_key": null,
+      "description": "Pending rows in the unified approvals queue, total and per kind.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 2
+    },
+    {
+      "key": "chapter_health",
+      "unit": "score",
+      "grain": "all",
+      "label": "Chapter health",
+      "audience": "ssa",
+      "sql_view": "metric_chapter_health",
+      "source_key": null,
+      "description": "Score 0-100 per chapter from events in the last 90 days, members (latest Wrapped) and help-request responsiveness; total row is the average.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 2
+    },
+    {
+      "key": "donations_by_month",
+      "unit": "usd",
+      "grain": "month",
+      "label": "Donations by month",
+      "audience": "director",
+      "sql_view": "metric_donations_by_month",
+      "source_key": null,
+      "description": "Sum of non-example gifts per calendar month, last 24 months.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 2
+    },
+    {
+      "key": "events_this_term",
+      "unit": "count",
+      "grain": "all",
+      "label": "Events this term",
+      "audience": "public",
+      "sql_view": null,
+      "source_key": "events_sheet",
+      "description": "Event rows in the Events sheet, per term.",
+      "public_safe": true,
+      "source_kind": "sheet",
+      "freshness_hours": 26
+    },
+    {
+      "key": "gap_chapters_no_contact",
+      "unit": "count",
+      "grain": "all",
+      "label": "Chapters with no contact in 90 days",
+      "audience": "director",
+      "sql_view": "metric_gap_chapters_no_contact",
+      "source_key": null,
+      "description": "Current chapters with no event, help request or logged activity in the last 90 days; one row per chapter.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 2
+    },
+    {
+      "key": "gap_events_no_attendance",
+      "unit": "count",
+      "grain": "all",
+      "label": "Past events with no attendance",
+      "audience": "director",
+      "sql_view": "metric_gap_events_no_attendance",
+      "source_key": null,
+      "description": "Events in the last 180 days with no attendance_count; one row per event.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 2
+    },
+    {
+      "key": "gap_grants_no_owner",
+      "unit": "count",
+      "grain": "all",
+      "label": "Open grants with no owner",
+      "audience": "director",
+      "sql_view": "metric_gap_grants_no_owner",
+      "source_key": null,
+      "description": "Non-example grants not awarded or declined with no owner; one row per grant.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 2
+    },
+    {
+      "key": "grant_deadlines_30d",
+      "unit": "count",
+      "grain": "all",
+      "label": "Grant deadlines in the next 30 days",
+      "audience": "director",
+      "sql_view": "metric_grant_deadlines_30d",
+      "source_key": null,
+      "description": "Open grants (not submitted or decided) with a deadline in the next 30 days.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 2
+    },
+    {
+      "key": "grant_dollars_awarded",
+      "unit": "usd",
+      "grain": "all",
+      "label": "Grant dollars awarded",
+      "audience": "director",
+      "sql_view": "metric_grant_dollars_awarded",
+      "source_key": null,
+      "description": "Sum of amount for grants in awarded or reporting_due.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 2
+    },
+    {
+      "key": "grants_by_stage",
+      "unit": "count",
+      "grain": "all",
+      "label": "Grants by stage",
+      "audience": "director",
+      "sql_view": "metric_grants_by_stage",
+      "source_key": null,
+      "description": "Non-example grants, total and per stage.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 2
+    },
+    {
+      "key": "mailchimp_list_size",
+      "unit": "count",
+      "grain": "all",
+      "label": "Mailchimp list size",
+      "audience": "director",
+      "sql_view": "metric_mailchimp_list_size",
+      "source_key": null,
+      "description": "Cached subscriber_count of whole-list segments; unavailable until the Mailchimp sync fills it.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 26
+    },
+    {
+      "key": "open_form_submissions",
+      "unit": "count",
+      "grain": "all",
+      "label": "Open form submissions",
+      "audience": "director",
+      "sql_view": "metric_open_form_submissions",
+      "source_key": null,
+      "description": "Rows still new (pending for affiliation requests), total and per form.",
+      "public_safe": false,
+      "source_kind": "sql",
+      "freshness_hours": 2
+    },
+    {
+      "key": "students_reached",
+      "unit": "people",
+      "grain": "all",
+      "label": "Students reached at the organization events",
+      "audience": "public",
+      "sql_view": null,
+      "source_key": "events_sheet",
+      "description": "Sum of Attendance in the Events sheet, per term, school year and calendar year.",
+      "public_safe": true,
+      "source_kind": "sheet",
+      "freshness_hours": 26
+    }
+  ],
+  "version": 1,
+  "playbooks": [
+    {
+      "slug": "apply-for-a-grant",
+      "steps": [
+        {
+          "title": "Confirm fit and eligibility",
+          "position": 1,
+          "owner_role": "grant_lead",
+          "description": "Read the funder page; note the real deadline and prompts.",
+          "offset_days": -42
+        },
+        {
+          "title": "Create the platform account and read the open application",
+          "position": 2,
+          "owner_role": "grant_lead",
+          "description": "Draft Zero checklist, steps 1 and 2.",
+          "offset_days": -35
+        },
+        {
+          "title": "Collect every question into the Google Doc",
+          "position": 3,
+          "owner_role": "grant_lead",
+          "description": "Draft Zero checklist, step 3.",
+          "offset_days": -30
+        },
+        {
+          "title": "Write Draft Zero",
+          "position": 4,
+          "owner_role": "grant_lead",
+          "description": "Answer in the Google Doc and flag anything unsure. Draft Zero checklist, steps 4 and 5.",
+          "offset_days": -21
+        },
+        {
+          "title": "Consulting review",
+          "position": 5,
+          "owner_role": "grant_lead",
+          "description": "Move the grant to Consulting review and get feedback.",
+          "offset_days": -14
+        },
+        {
+          "title": "Director approval of the final",
+          "position": 6,
+          "owner_role": "director",
+          "description": null,
+          "offset_days": -7
+        },
+        {
+          "title": "Submit and record it",
+          "position": 7,
+          "owner_role": "grant_lead",
+          "description": "Move the grant to Submitted.",
+          "offset_days": -2
+        }
+      ],
+      "title": "Apply for a grant",
+      "audience": "staff",
+      "description": "Research to submission, following the grant stages and the Draft Zero checklist. [Director to confirm] the suggested offsets before publishing.",
+      "anchor_label": "Grant deadline"
+    },
+    {
+      "slug": "onboard-a-chapter-leader",
+      "steps": [
+        {
+          "title": "Link the leader's account to the chapter",
+          "position": 1,
+          "owner_role": "starter",
+          "description": "They sign in at /login; set their role to chapter leader and link the chapter (or approve their affiliation request).",
+          "offset_days": 0
+        },
+        {
+          "title": "Leader confirms board, join link and socials",
+          "position": 2,
+          "owner_role": "starter",
+          "description": "Portal > Chapter > My page.",
+          "offset_days": 7
+        },
+        {
+          "title": "Walk through the chapter portal",
+          "position": 3,
+          "owner_role": "starter",
+          "description": "Events, Help, Email, Wrapped and Resources.",
+          "offset_days": 7
+        },
+        {
+          "title": "First event submitted",
+          "position": 4,
+          "owner_role": "starter",
+          "description": null,
+          "offset_days": 30
+        },
+        {
+          "title": "Check in",
+          "position": 5,
+          "owner_role": "starter",
+          "description": "Look at the chapter health score together.",
+          "offset_days": 45
+        }
+      ],
+      "title": "Onboard a chapter leader",
+      "audience": "staff",
+      "description": "Get a new chapter leader signed in and their public page current. [Director to confirm] the suggested offsets before publishing.",
+      "anchor_label": "Start date"
+    },
+    {
+      "slug": "plan-an-event",
+      "steps": [
+        {
+          "title": "Pick the date, place and format",
+          "position": 1,
+          "owner_role": "starter",
+          "description": "Check the campus calendar and room rules.",
+          "offset_days": -42
+        },
+        {
+          "title": "Submit the event in the portal",
+          "position": 2,
+          "owner_role": "starter",
+          "description": "Portal > Chapter > Events. It goes live on your page and the national calendar once approved.",
+          "offset_days": -35
+        },
+        {
+          "title": "Ask the organization for support if needed",
+          "position": 3,
+          "owner_role": "starter",
+          "description": "Speakers, funding or resources: Portal > Chapter > Help.",
+          "offset_days": -35
+        },
+        {
+          "title": "Share the registration link",
+          "position": 4,
+          "owner_role": "starter",
+          "description": "Post it on your socials and email your community from the portal.",
+          "offset_days": -21
+        },
+        {
+          "title": "Confirm roles for the day",
+          "position": 5,
+          "owner_role": "starter",
+          "description": null,
+          "offset_days": -7
+        },
+        {
+          "title": "Run the event and count attendance",
+          "position": 6,
+          "owner_role": "starter",
+          "description": null,
+          "offset_days": 0
+        },
+        {
+          "title": "Write the archive summary and add photos",
+          "position": 7,
+          "owner_role": "starter",
+          "description": "A few lines on what happened and the attendance count.",
+          "offset_days": 3
+        },
+        {
+          "title": "Add it to your Wrapped numbers",
+          "position": 8,
+          "owner_role": "starter",
+          "description": "Portal > Chapter > Wrapped.",
+          "offset_days": 7
+        }
+      ],
+      "title": "Plan an event",
+      "audience": "chapter",
+      "description": "From idea to archive for a chapter or organization-wide event. [Director to confirm] the suggested offsets before publishing.",
+      "anchor_label": "Event date"
+    }
+  ],
+  "dashboards": [
+    {
+      "slug": "operations",
+      "title": "Operations",
+      "description": "Director view. Every number comes from metric_snapshots; nothing is counted on the page.",
+      "audience": "director",
+      "spec": {
+        "version": 1,
+        "title": "Operations",
+        "description": "Director view. Every number comes from metric_snapshots; nothing is counted on the page.",
+        "widgets": [
+          {
+            "type": "stat",
+            "metric": "grants_by_stage",
+            "title": "Grants in pipeline",
+            "href": "/portal/grants"
+          },
+          {
+            "type": "stat",
+            "metric": "grant_deadlines_30d",
+            "title": "Grant deadlines, next 30 days",
+            "href": "/portal/grants"
+          },
+          {
+            "type": "stat",
+            "metric": "approvals_waiting",
+            "title": "Approvals waiting",
+            "href": "/portal/review"
+          },
+          {
+            "type": "stat",
+            "metric": "open_form_submissions",
+            "title": "Open form submissions",
+            "href": "/portal/signups"
+          },
+          {
+            "type": "bar",
+            "metric": "grants_by_stage",
+            "by": "stage",
+            "title": "Grants by stage",
+            "href": "/portal/grants"
+          },
+          {
+            "type": "trend",
+            "metric": "donations_by_month",
+            "grain": "month",
+            "limit": 12,
+            "title": "Donations by month"
+          },
+          {
+            "type": "stat",
+            "metric": "grant_dollars_awarded",
+            "title": "Grant dollars awarded"
+          },
+          {
+            "type": "stat",
+            "metric": "mailchimp_list_size",
+            "title": "Mailing list size"
+          },
+          {
+            "type": "stat",
+            "metric": "chapter_health",
+            "period": "last-90d",
+            "title": "Average chapter health",
+            "href": "/portal/chapters"
+          },
+          {
+            "type": "stat",
+            "metric": "active_chapters",
+            "grain": "school_year",
+            "title": "Active chapters"
+          },
+          {
+            "type": "table",
+            "metric": "chapter_health",
+            "by": "ssa_id",
+            "limit": 8,
+            "title": "Chapters needing a check-in",
+            "hint": "Lowest scores first",
+            "href": "/portal/chapters"
+          },
+          {
+            "type": "list",
+            "metric": "open_form_submissions",
+            "by": "form",
+            "title": "Open forms by type",
+            "href": "/portal/signups"
+          },
+          {
+            "type": "list",
+            "metric": "approvals_waiting",
+            "by": "kind",
+            "title": "Approvals by kind",
+            "href": "/portal/review"
+          },
+          {
+            "type": "trend",
+            "metric": "students_reached",
+            "grain": "school_year",
+            "title": "Students reached by school year"
+          },
+          {
+            "type": "gap_list",
+            "metric": "gap_grants_no_owner",
+            "by": "grant_id",
+            "row_href": "/portal/grants/{key}",
+            "action": "assign_grant_to_me",
+            "title": "Grants with no owner",
+            "limit": 10
+          },
+          {
+            "type": "gap_list",
+            "metric": "gap_chapters_no_contact",
+            "by": "ssa_id",
+            "period": "last-90d",
+            "title": "Chapters with no contact in 90 days",
+            "hint": "No event, help request or logged activity",
+            "href": "/portal/chapters",
+            "limit": 10
+          },
+          {
+            "type": "gap_list",
+            "metric": "gap_events_no_attendance",
+            "by": "event_id",
+            "period": "last-180d",
+            "title": "Past events missing attendance",
+            "limit": 10
+          }
+        ]
+      }
+    }
+  ],
+  "alert_rules": [
+    {
+      "op": "gt",
+      "dims": {},
+      "href": "/portal/chapters",
+      "name": "Chapters with no contact",
+      "message": "{value} chapter(s) with no contact in 90 days.",
+      "threshold": 0,
+      "metric_key": "gap_chapters_no_contact"
+    },
+    {
+      "op": "gt",
+      "dims": {},
+      "href": "/portal/command",
+      "name": "Events missing attendance",
+      "message": "{value} past event(s) have no attendance recorded.",
+      "threshold": 0,
+      "metric_key": "gap_events_no_attendance"
+    },
+    {
+      "op": "gt",
+      "dims": {},
+      "href": "/portal/grants",
+      "name": "Grant deadlines this month",
+      "message": "{value} grant deadline(s) in the next 30 days.",
+      "threshold": 0,
+      "metric_key": "grant_deadlines_30d"
+    },
+    {
+      "op": "gt",
+      "dims": {},
+      "href": "/portal/grants",
+      "name": "Grants with no owner",
+      "message": "{value} open grant(s) have no owner.",
+      "threshold": 0,
+      "metric_key": "gap_grants_no_owner"
+    }
+  ],
+  "source_topics": [
+    {
+      "topic": "Approvals",
+      "system": "portal",
+      "audience": "staff",
+      "description": "Website edits, staged updates and record merges waiting for a decision."
+    },
+    {
+      "topic": "Chapter help requests",
+      "system": "portal",
+      "audience": "staff",
+      "description": "Requests from chapters for speakers, funding and resources."
+    },
+    {
+      "topic": "Chapters",
+      "system": "portal",
+      "audience": "staff",
+      "description": "The chapter network: who is current, leaders, health score."
+    },
+    {
+      "topic": "Donors and gifts",
+      "system": "portal",
+      "audience": "director",
+      "description": "Gift history. Directors only."
+    },
+    {
+      "topic": "Events calendar",
+      "system": "portal",
+      "audience": "chapter",
+      "description": "the organization and chapter events; chapter events are submitted in the chapter portal."
+    },
+    {
+      "topic": "Grants",
+      "system": "notion",
+      "audience": "staff",
+      "description": "Notion Grants data source, synced into public.grants"
+    },
+    {
+      "topic": "Grants pipeline",
+      "system": "portal",
+      "audience": "staff",
+      "description": "Every grant, its stage, deadline and owner."
+    },
+    {
+      "topic": "People and organizations",
+      "system": "portal",
+      "audience": "staff",
+      "description": "Funders, partners, mentors, speakers and other contacts."
+    },
+    {
+      "topic": "Projects and tasks",
+      "system": "portal",
+      "audience": "staff",
+      "description": "Work across the organization and the chapters, including playbook projects."
+    },
+    {
+      "topic": "Chapter roster",
+      "system": "google_sheet",
+      "audience": "staff",
+      "description": "campus chapter network, year-over-year chapter and member counts"
+    },
+    {
+      "topic": "Second Brain",
+      "system": "slack",
+      "audience": "staff",
+      "description": "Docs and notes the Slack bot searches; ask @the organization Second Brain."
+    },
+    {
+      "topic": "Events",
+      "system": "google_sheet",
+      "audience": "staff",
+      "description": "event list, dates, attendance / student counts per event"
+    }
+  ],
+  "agent_policies": [
+    {
+      "kind": "read",
+      "mode": "auto",
+      "tool": "find_records",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar",
+        "ssa_leader"
+      ],
+      "conditions": {},
+      "daily_limit": null,
+      "description": "Find people, orgs, grants, projects, tasks."
+    },
+    {
+      "kind": "read",
+      "mode": "auto",
+      "tool": "get_metric",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar",
+        "ssa_leader"
+      ],
+      "conditions": {},
+      "daily_limit": null,
+      "description": "One metric with as-of time and source."
+    },
+    {
+      "kind": "read",
+      "mode": "auto",
+      "tool": "get_record",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar",
+        "ssa_leader"
+      ],
+      "conditions": {},
+      "daily_limit": null,
+      "description": "One record with links and recent activity."
+    },
+    {
+      "kind": "read",
+      "mode": "auto",
+      "tool": "get_record_summary",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": null,
+      "description": "The cached \"What we know\" summary of a person or organization."
+    },
+    {
+      "kind": "external",
+      "mode": "auto",
+      "tool": "list_drive_folder",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": 200,
+      "description": "List a Drive folder."
+    },
+    {
+      "kind": "read",
+      "mode": "auto",
+      "tool": "list_metrics",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar",
+        "ssa_leader"
+      ],
+      "conditions": {},
+      "daily_limit": null,
+      "description": "Metrics the asker may see."
+    },
+    {
+      "kind": "read",
+      "mode": "auto",
+      "tool": "my_work",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar",
+        "ssa_leader"
+      ],
+      "conditions": {},
+      "daily_limit": null,
+      "description": "Open tasks and approvals for the asker."
+    },
+    {
+      "kind": "write",
+      "mode": "approve",
+      "tool": "propose_dashboard",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": 20,
+      "description": "Draft a dashboard and ask for approval."
+    },
+    {
+      "kind": "write",
+      "mode": "approve",
+      "tool": "propose_email_draft",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": 30,
+      "description": "Draft an email for a director to approve. Never sends."
+    },
+    {
+      "kind": "write",
+      "mode": "approve",
+      "tool": "propose_grant_stage",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": 50,
+      "description": "Propose moving a grant to another stage."
+    },
+    {
+      "kind": "write",
+      "mode": "approve",
+      "tool": "propose_record_change",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": 50,
+      "description": "Propose a change to a person or organization."
+    },
+    {
+      "kind": "write",
+      "mode": "approve",
+      "tool": "propose_skill_change",
+      "roles": [
+        "director",
+        "usm_admin"
+      ],
+      "conditions": {},
+      "daily_limit": 10,
+      "description": "Propose new text for one of the agent's skills."
+    },
+    {
+      "kind": "write",
+      "mode": "approve",
+      "tool": "propose_tasks",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": 20,
+      "description": "Propose new tasks (e.g. from meeting notes)."
+    },
+    {
+      "kind": "external",
+      "mode": "auto",
+      "tool": "read_drive_doc",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": 200,
+      "description": "Read a Google Doc."
+    },
+    {
+      "kind": "external",
+      "mode": "auto",
+      "tool": "read_sheet",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": 200,
+      "description": "Read a Google Sheet."
+    },
+    {
+      "kind": "external",
+      "mode": "auto",
+      "tool": "search_brain",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": null,
+      "description": "Search the Second Brain (vetted docs first)."
+    },
+    {
+      "kind": "external",
+      "mode": "auto",
+      "tool": "search_drive",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar"
+      ],
+      "conditions": {},
+      "daily_limit": 200,
+      "description": "Search the organization Google Drive."
+    },
+    {
+      "kind": "read",
+      "mode": "auto",
+      "tool": "where_is",
+      "roles": [
+        "director",
+        "usm_admin",
+        "sevadaar",
+        "ssa_leader"
+      ],
+      "conditions": {},
+      "daily_limit": null,
+      "description": "Where a kind of information lives."
+    }
+  ],
+  "source_templates": [
+    {
+      "key": "notion_grants",
+      "hint": "Notion Grants data source, synced into public.grants",
+      "kind": "notion",
+      "name": "Grants",
+      "config": {}
+    },
+    {
+      "key": "chapter_roster",
+      "hint": "campus chapter network, year-over-year chapter and member counts",
+      "kind": "sheet",
+      "name": "Chapter roster",
+      "config": {
+        "dates": [
+          "timestamp"
+        ],
+        "layout": "positional",
+        "columns": {
+          "school": "C",
+          "ssa_name": "B",
+          "timestamp": "A"
+        },
+        "tab_rule": "latest_year",
+        "required_any": [
+          "school",
+          "ssa_name"
+        ]
+      }
+    },
+    {
+      "key": "events_sheet",
+      "hint": "event list, dates, attendance / student counts per event",
+      "kind": "sheet",
+      "name": "Events",
+      "config": {
+        "layout": "header_row",
+        "columns": {
+          "date": [
+            "event dates",
+            "event date",
+            "dates",
+            "date"
+          ],
+          "ssas": [
+            "# of ssas",
+            "# ssas",
+            "ssas"
+          ],
+          "event": [
+            "event name",
+            "event"
+          ],
+          "speakers": [
+            "speakers"
+          ],
+          "attendance": [
+            "attendance"
+          ]
+        },
+        "numeric": [
+          "attendance",
+          "ssas",
+          "speakers"
+        ],
+        "identity": "event",
+        "required": [
+          "date",
+          "event",
+          "attendance"
+        ],
+        "tab_rule": "current_year"
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "dashboard-authoring",
+      "description": "Drafting a dashboard spec from existing metrics for approval. Use when asked to build or change a dashboard.",
+      "body": "# Dashboards\n\n- A dashboard is a spec: `{\"widgets\": [...]}`, 1-24 widgets. Widget types: `stat`, `trend`, `bar`, `table`, `list`, `gap_list`, `kanban`. Every widget names a `metric_key` from `list_metrics` and a short `title`. Never SQL.\n- Pick the audience honestly: `director`, `staff`, `ssa` (chapter leaders), `funder` or `public`. Funder and public dashboards only use metrics marked public-safe; the director checks this on approval.\n- Use `propose_dashboard` with a slug (lowercase words and dashes). It is a draft until a director previews and approves it; tell the asker it is waiting in the Review queue.\n- Keep it small: the 3-6 numbers the asker will act on."
+    },
+    {
+      "name": "draft-zero",
+      "description": "Structure for a grant Draft Zero and the organization boilerplate block. Use for grant drafts and templates.",
+      "body": "# Draft Zero\n\nA Draft Zero is the first full grant draft, with clear headed sections:\nOrganization Overview, Statement of Need, Program Description, Goals & Measurable Outcomes, Evaluation, Budget Summary, Sustainability, Attachments checklist.\n\n- Always include an *Organization boilerplate* block: legal name, EIN 81-5233460, Elk Grove CA, mission (from the Second Brain), Current programs only, and chapter or campus reach (exact figure from `get_metric` or the Second Brain, else `[Director to confirm]`).\n- Use the Nonprofit Master Narrative and Grant Writing Best Practices from `search_brain` for structure and wording.\n- If the funder publishes its questions, answer those, in their order. Otherwise use the standard sections and say the funder's real questions need confirming.\n- Respect word and character limits and state the count.\n- A template gives fill-in guidance per section; a filled draft writes real prose."
+    },
+    {
+      "name": "grant-discovery",
+      "description": "Finding and screening new grant opportunities against the organization's pipeline. Use when asked for new grants.",
+      "body": "# Grant discovery\n\n- Check the pipeline first: `find_records` with type `grant` (and a funder name) and skip anything already there; say which you skipped.\n- For each recommendation give: funder, program name, the official URL you actually read, deadline and amount exactly as stated there (or `[Director to confirm]`), and a one-line fit rationale (the organization's mission areas and region).\n- Never invent deadlines, amounts, eligibility rules or application questions.\n- To track one, use `propose_grant_stage` on an existing grant, or tell the asker to add it at /portal/grants/new. Nothing changes without a director's approval."
+    },
+    {
+      "name": "loi-writing",
+      "description": "Letters of inquiry: one page, funder-fit first, grounded figures only. Use when asked for an LOI.",
+      "body": "# Letter of inquiry\n\n- One page unless the funder says otherwise. Open with why the organization fits this funder's stated priorities, quoting the funder's own published language where a tool result shows it.\n- Then: who the organization is (boilerplate from `draft-zero`), the specific program and need, what the funding would do, and the ask. Amounts only from the funder page or a director; otherwise `[Director to confirm]`.\n- Close with a named contact role, not a personal email or phone.\n- Apply `zero-invention` and `sikhi-gate`. Offer it as `propose_email_draft` only if the asker wants it sent."
+    },
+    {
+      "name": "metric-authoring",
+      "description": "How to report and reason about the organization metrics, as-of times, staleness and gaps. Use for any 'how many' question.",
+      "body": "# Metrics\n\n- `list_metrics` shows what exists for the asker; `get_metric` gives values with dims, as-of time, staleness and source.\n- Report the value exactly, with its as-of time. Per-chapter values have `dims.ssa_id`.\n- `gap_*` metrics list missing data (chapters with no contact in 90 days, events without attendance, grants without an owner). Use them to suggest what to fix, and say who can fix it.\n- If no metric answers the question, say so and suggest which source (`where_is`) holds it. Do not compute a new figure from memory.\n- Proposing a change to a metric definition is a director task in the portal (Admin → Metrics)."
+    },
+    {
+      "name": "onboarding-guide",
+      "description": "Helping a new sevadaar or chapter leader find their way: where things live and what to do first. Use for 'how do I' and 'where is' questions.",
+      "body": "# Onboarding guide\n\n- Start with `where_is` to point at the right place (portal page, Sheet, Drive folder, Notion).\n- The portal's \"Start here\" page (/portal/start) has the steps for each role; `my_work` shows the asker's open tasks and approvals.\n- Explain the approval model in one line when it matters: the agent and staff propose; a director approves in the Review queue; content that needs a named reviewer waits for them too.\n- Chapter leaders see their own chapter's work only. Never share another chapter's details with them."
+    },
+    {
+      "name": "zero-invention",
+      "description": "Never invent numbers, dates, names or quotes; how to ground and cite every figure. Use whenever an answer contains a fact.",
+      "body": "# Zero invention\n\n1. Every number, date, dollar amount, attendee or chapter count, name, partner or quote must come from a tool result in this conversation: `get_metric`, `search_brain`, `read_sheet`, `get_record`, `find_records`.\n2. When it is missing, write `[Director to confirm]` at that spot (\"serving [Director to confirm: number] students\"). Never estimate.\n3. Numbers: prefer `get_metric`. Quote the value exactly and its as-of time (\"18 chapters, as of 1 Nov\"). If the tool says `stale: true`, say the figure may be out of date.\n4. Sheet numbers: cite spreadsheet, tab, row and column, and report the cell exactly as written. If you add cells up, say which rows.\n5. Second Brain: prefer VERIFIED or REVIEWED excerpts marked Current. Say so when you rely on an UNVERIFIED BRAINDUMP. Never present an Outdated excerpt as current; mention it only for history questions, labelled Outdated.\n6. Cite sources inline as [1], [2] in the order you used them, and end with a short source list (title and link).\n7. If you did not find something, say exactly where you looked (`where_is` first, then the tools)."
+    }
+  ]
+}

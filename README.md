@@ -111,6 +111,14 @@ See [`docs/CONTENT_EDITING.md`](docs/CONTENT_EDITING.md), [`docs/ARCHITECTURE.md
 
 The Slack bot can hand questions to a Claude Managed Agent that reads USM's data with the asker's own portal permissions and can only *propose* changes (they wait in Review). It stays off until a director sets the runtime to Managed in **Admin → Agent** and `AGENT_RUNTIME=managed` is set on `second-brain-slack`. Over 80% of the monthly budget it falls back to the current bot; at 100% it stops. Setup, the agent's Skills and the cost spike: [`agent/README.md`](agent/README.md).
 
+With the agent on, staff can also ask it from the portal (**Ask**, including "meeting notes → proposed tasks"), scheduled Slack posts can be written by it (always checked against the template's figures), and each person and organization page gets a short "What we know" summary.
+
+## Other organizations (Phase 5)
+
+Each signed-in person belongs to one organization (`profiles.org_id`, default USM) and sees only that organization's rows; tables from before 021 stay USM-only. A new organization starts from the template pack in [`templates/nonprofit-ops/pack.json`](templates/nonprofit-ops/pack.json) (metrics, a dashboard, playbooks, alert rules, agent skills, all off) and connects its own Sheets at **/portal/setup**.
+
+**Going live:** every migration, secret, deploy and setting, in order: [`docs/GO_LIVE.md`](docs/GO_LIVE.md).
+
 ## Scripts
 
 | Command | Purpose |
@@ -122,6 +130,9 @@ The Slack bot can hand questions to a Claude Managed Agent that reads USM's data
 | `scripts/db-test.sh` | Apply every migration to a local Postgres and run `supabase/tests` |
 | `scripts/web-test.sh` | Deno tests for `src/lib` (`tests/web`) |
 | `scripts/agent-cost-spike.ts` | Compare cost and accuracy of the legacy bot and the agent ([how](agent/README.md#cost-spike)) |
+| `deno run -A scripts/sync-skills.ts` | Write approved skill changes into `agent/skills/` (then `ant apply`) |
+| `deno run -A --sloppy-imports scripts/export-pack.ts` | Regenerate the template pack from USM's setup |
+| `deno run -A scripts/install-pack.ts --slug … --name …` | Create an organization from the pack (service role) |
 
 ## Privacy
 

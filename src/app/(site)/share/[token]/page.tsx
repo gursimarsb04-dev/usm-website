@@ -18,15 +18,15 @@ export default async function SharePage({ params }: { params: { token: string } 
   const { data: links } = await db.rpc('open_share_link', { p_token_hash: hashShareToken(params.token) });
   const link = (links ?? [])[0] as { dashboard_id: string; label: string; metric_keys: string[]; expires_at: string } | undefined;
   if (!link) notFound();
-  const { data: d } = await db.from('dashboards').select('title, description, spec, status').eq('id', link.dashboard_id).maybeSingle();
+  const { data: d } = await db.from('dashboards').select('org_id, title, description, spec, status').eq('id', link.dashboard_id).maybeSingle();
   if (!d || d.status !== 'published') notFound();
   const v = validateSpec(d.spec);
   if (!v.ok) notFound();
-  const { data: defs } = await db.from('metric_definitions').select('key, public_safe').eq('status', 'approved')
+  const { data: defs } = await db.from('metric_definitions').select('key, public_safe').eq('status', 'approved').eq('org_id', d.org_id)
     .in('key', v.spec.widgets.map((w) => w.metric));
   const allowed = shareableMetrics(v.spec, new Set((defs ?? []).filter((x) => x.public_safe).map((x) => x.key)), link.metric_keys ?? []);
   const spec = shareSpec(v.spec, allowed);
-  const bundle = await loadMetrics(db, Array.from(allowed));
+  const bundle = await loadMetrics(db, Array.from(allowed), d.org_id);
   bundle.verified = new Map();
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">

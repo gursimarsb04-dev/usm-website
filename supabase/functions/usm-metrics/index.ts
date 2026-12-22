@@ -89,15 +89,19 @@ interface RunOutcome {
   error?: string;
 }
 
-async function lastAlertedHash(sb: SupabaseClient, source: string): Promise<string | null> {
-  const { data } = await sb.from("sync_runs").select("issues_hash, alerted").eq("source_key", source)
+// Sources of every org are synced into that org's snapshots; only USM's go to USM's Slack channel.
+// Other orgs see their sync results on /portal/setup (sync_runs is org-scoped).
+const USM_ORG = "00000000-0000-4000-8000-000000000001";
+
+async function lastAlertedHash(sb: SupabaseClient, source: string, org: string): Promise<string | null> {
+  const { data } = await sb.from("sync_runs").select("issues_hash, alerted").eq("source_key", source).eq("org_id", org)
     .order("ran_at", { ascending: false }).limit(1);
   // The most recent run's hash is what the channel last saw (it was alerted, or it matched the one before).
   return (data?.[0]?.issues_hash as string | null) ?? null;
 }
 
 async function runSheets(sb: SupabaseClient, now: Date, dryRun: boolean) {
-  const { data: sources, error } = await sb.from("org_sources").select("key, name, external_id, config")
+  const { data: sources, error } = await sb.from("org_sources").select("org_id, key, name, external_id, config")
     .eq("kind", "sheet").eq("active", true).order("key");
   if (error) throw new Error("org_sources read failed: " + error.message);
 
@@ -105,23 +109,24 @@ async function runSheets(sb: SupabaseClient, now: Date, dryRun: boolean) {
   const toAlert: SourceResult[] = [];
   const pending: Array<{ row: Record<string, unknown> }> = [];
 
-  for (const s of (sources ?? []) as SheetSource[]) {
+  for (const s of (sources ?? []) as (SheetSource & { org_id: string })[]) {
+    const org = s.org_id ?? USM_ORG;
     let result: SourceResult;
     try {
       result = processSource(s, await readTabs(s, now));
     } catch (e) {
       const msg = (e as Error).message.slice(0, 300);
       outcomes.push({ source: s.key, status: "error", rows: 0, tabs: [], issues: 0, new_issues: false, metrics: 0, error: msg });
-      pending.push({ row: { source_key: s.key, status: "error", rows_synced: 0, errors: [{ tab: null, row: null, column: null, problem: msg }], detail: {} } });
+      pending.push({ row: { org_id: org, source_key: s.key, status: "error", rows_synced: 0, errors: [{ tab: null, row: null, column: null, problem: msg }], detail: {} } });
       continue;
     }
     const hash = await issuesHash(result.issues);
-    const isNew = hash !== null && hash !== await lastAlertedHash(sb, s.key);
-    if (isNew) toAlert.push(result);
+    const isNew = hash !== null && hash !== await lastAlertedHash(sb, s.key, org);
+    if (isNew && org === USM_ORG) toAlert.push(result);
 
     if (!dryRun && result.metrics.length) {
       const { error: upErr } = await sb.from("metric_snapshots").upsert(
-        result.metrics.map((m) => ({ ...m, computed_at: now.toISOString() })),
+        result.metrics.map((m) => ({ ...m, org_id: org, computed_at: now.toISOString() })),
         { onConflict: "org_id,metric_key,period,dims" },
       );
       if (upErr) console.error("metric_snapshots upsert failed:", upErr.message);
@@ -137,6 +142,7 @@ async function runSheets(sb: SupabaseClient, now: Date, dryRun: boolean) {
     });
     pending.push({
       row: {
+        org_id: org,
         source_key: s.key,
         status: result.issues.length ? "warn" : "ok",
         rows_synced: result.rowsSynced,
@@ -164,9 +170,10 @@ async function runSheets(sb: SupabaseClient, now: Date, dryRun: boolean) {
   if (!dryRun) {
     const alertedKeys = new Set(posted ? toAlert.map((r) => r.source) : []);
     for (const p of pending) {
-      const row: Record<string, unknown> = { ...p.row, alerted: alertedKeys.has(String(p.row.source_key)) };
+      const usm = p.row.org_id === USM_ORG;
+      const row: Record<string, unknown> = { ...p.row, alerted: usm && alertedKeys.has(String(p.row.source_key)) };
       // If the post failed, forget the hash so tomorrow's run tries again.
-      if (!posted && toAlert.some((r) => r.source === row.source_key)) row.issues_hash = null;
+      if (usm && !posted && toAlert.some((r) => r.source === row.source_key)) row.issues_hash = null;
       const { error: insErr } = await sb.from("sync_runs").insert(row);
       if (insErr) console.error("sync_runs insert failed:", insErr.message);
     }
@@ -177,13 +184,14 @@ async function runSheets(sb: SupabaseClient, now: Date, dryRun: boolean) {
 
 async function runAlerts(sb: SupabaseClient, now: Date, dryRun: boolean) {
   const { data: rules, error } = await sb.from("alert_rules")
-    .select("id, name, metric_key, dims, op, threshold, message, href, last_firing").eq("active", true);
+    .select("id, name, metric_key, dims, op, threshold, message, href, last_firing").eq("active", true)
+    .eq("org_id", USM_ORG); // alerts post to USM's channels; other orgs' rules wait for their own Slack
   if (error) throw new Error("alert_rules read failed: " + error.message);
   if (!rules?.length) return { rules: 0, firing: 0, alert: null, posted: false, post_error: null };
   const keys = Array.from(new Set(rules.map((r) => r.metric_key as string)));
   const [{ data: snaps, error: sErr }, { data: defs }] = await Promise.all([
-    sb.from("metric_snapshots").select("metric_key, period, dims, value, computed_at").in("metric_key", keys),
-    sb.from("metric_definitions").select("key, label").in("key", keys),
+    sb.from("metric_snapshots").select("metric_key, period, dims, value, computed_at").eq("org_id", USM_ORG).in("metric_key", keys),
+    sb.from("metric_definitions").select("key, label").eq("org_id", USM_ORG).in("key", keys),
   ]);
   if (sErr) throw new Error("metric_snapshots read failed: " + sErr.message);
   const evals = evaluate(rules as AlertRule[], (snaps ?? []) as Snapshot[]);

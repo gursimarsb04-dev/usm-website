@@ -21,6 +21,7 @@ const DIRECTOR_NAV: NavItem[] = [
   { href: '/portal/signups', label: 'Sign-ups' },
   { href: '/portal/review', label: 'Review' },
   { href: '/portal/admin', label: 'Admin' },
+  { href: '/portal/setup', label: 'Setup' },
   { href: '/portal/resources', label: 'Resources' },
   { href: '/portal/start', label: 'Start here' },
   { href: '/portal/settings', label: 'Settings' },
