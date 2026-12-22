@@ -35,6 +35,11 @@ export default async function GrantDetailPage({ params }: { params: { id: string
         title={grantTitle(grant)}
         actions={stage ? <Badge tone="gold">{stage.label}</Badge> : undefined}
       />
+      {grant.organization_id && (
+        <Link href={`/portal/orgs/${grant.organization_id}`} className="text-xs font-semibold text-teal underline">
+          Funder record{grant.funder ? `: ${grant.funder}` : ''}
+        </Link>
+      )}
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <GrantForm grant={grant} owners={owners} canEditOwner={ctx.role === 'director'} />

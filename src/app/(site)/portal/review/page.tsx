@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import PageHeader from '@/components/dashboard/PageHeader';
 import Panel from '@/components/dashboard/Panel';
 import Badge from '@/components/dashboard/Badge';
@@ -8,13 +9,14 @@ import { fmtDate } from '@/lib/dashboard';
 import { redirect } from 'next/navigation';
 
 // One queue for every change that needs a yes before it goes live (migration 021 `approvals`):
-// website block edits (site_edit), content_changes patches, and Slack-staged website updates.
+// website block edits (site_edit), content_changes patches, Slack-staged website updates and
+// CRM record merges (record_merge, migration 024).
 // Directors see everything; a named Sikhi reviewer sees the items waiting on their sign-off
 // (row-level security decides, not this page).
 
 interface ApprovalRow {
   id: string;
-  kind: 'site_edit' | 'content_change' | 'staged_update';
+  kind: string;
   target_ref: { id?: string } | null;
   payload: Record<string, any>;
   diff: { before?: unknown; after?: unknown } | null;
@@ -27,16 +29,19 @@ interface ApprovalRow {
   created_at: string;
 }
 
-const KIND_LABEL: Record<ApprovalRow['kind'], string> = {
+const KIND_LABEL: Record<string, string> = {
   site_edit: 'Website block',
   content_change: 'Content change',
   staged_update: 'Slack website update',
+  record_merge: 'Record merge',
 };
+const kindLabel = (k: string) => KIND_LABEL[k] ?? k.replace(/_/g, ' ');
 
 function title(a: ApprovalRow): string {
   const p = a.payload ?? {};
   if (a.kind === 'site_edit') return `${p.page_slug === 'home' ? 'Homepage' : '/' + p.page_slug} · ${p.section_key}`;
   if (a.kind === 'content_change') return `${p.table_name}.${p.field_name}`;
+  if (a.kind !== 'staged_update') return p.summary ?? kindLabel(a.kind);
   return [p.page, p.section].filter(Boolean).join(' › ') + (p.summary ? ` — ${p.summary}` : '');
 }
 
@@ -87,7 +92,7 @@ export default async function ReviewPage({ searchParams }: { searchParams?: { fo
                   <div>
                     <p className="font-semibold text-teal-ink">{title(a)}</p>
                     <p className="text-xs text-teal-soft">
-                      {fmtDate(a.created_at)} · {KIND_LABEL[a.kind]}
+                      {fmtDate(a.created_at)} · {kindLabel(a.kind)}
                       {a.status === 'approved' ? ' · approved, waiting on sign-off to go live' : ''}
                       {a.expires_at ? ` · expires ${fmtDate(a.expires_at)}` : ''}
                     </p>
@@ -98,16 +103,29 @@ export default async function ReviewPage({ searchParams }: { searchParams?: { fo
                     <ApprovalActions id={a.id} kind={a.kind} status={a.status} isDirector={isDirector} needsSignoff={needsSignoff(a)} />
                   </div>
                 </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-teal-soft">Now</p>
-                    <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-mist/70 p-3 text-[11px]">{preview(a.diff?.before)}</pre>
+                {a.kind === 'record_merge' ? (
+                  <div className="mt-3 rounded-xl bg-mist/70 p-3 text-sm">
+                    <p>
+                      Keep{' '}
+                      <Link className="font-semibold text-teal underline" href={`${a.payload.type === 'person' ? '/portal/people' : '/portal/orgs'}/${a.payload.keep}`}>{a.payload.keep_name}</Link>
+                      {' '}and fold{' '}
+                      <Link className="font-semibold text-teal underline" href={`${a.payload.type === 'person' ? '/portal/people' : '/portal/orgs'}/${a.payload.drop}`}>{a.payload.drop_name}</Link>
+                      {' '}into it: links, timeline and grants move; blank fields are filled; tags are combined. Revert puts both back.
+                    </p>
+                    {a.payload.reason && <p className="mt-1 text-xs text-teal-soft">Reason: {a.payload.reason}</p>}
                   </div>
-                  <div>
-                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-teal-soft">Proposed</p>
-                    <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-mist/70 p-3 text-[11px]">{preview(a.diff?.after)}</pre>
+                ) : (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-teal-soft">Now</p>
+                      <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-mist/70 p-3 text-[11px]">{preview(a.diff?.before)}</pre>
+                    </div>
+                    <div>
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-teal-soft">Proposed</p>
+                      <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-mist/70 p-3 text-[11px]">{preview(a.diff?.after)}</pre>
+                    </div>
                   </div>
-                </div>
+                )}
               </li>
             ))}
           </ul>
@@ -123,7 +141,7 @@ export default async function ReviewPage({ searchParams }: { searchParams?: { fo
                 <div>
                   <p className="font-semibold">{title(a)}</p>
                   <p className="text-xs text-teal-soft">
-                    {KIND_LABEL[a.kind]} · {a.status} · {fmtDate(a.decided_at || a.created_at)}
+                    {kindLabel(a.kind)} · {a.status} · {fmtDate(a.decided_at || a.created_at)}
                   </p>
                 </div>
                 <ApprovalActions id={a.id} kind={a.kind} status={a.status} isDirector={isDirector} needsSignoff={false} />
