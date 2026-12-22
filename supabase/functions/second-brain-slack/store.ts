@@ -251,7 +251,8 @@ let knownSheetsCache: { at: number; sheets: KnownSheet[] } | null = null;
 export async function loadKnownSheets(): Promise<KnownSheet[]> {
   if (knownSheetsCache && Date.now() - knownSheetsCache.at < 10 * 60_000) return knownSheetsCache.sheets;
   const { data, error } = await adminClient()
-    .from("org_sources").select("name, external_id, hint").eq("kind", "sheet").eq("active", true).order("name");
+    .from("org_sources").select("name, external_id, hint").eq("org_id", "00000000-0000-4000-8000-000000000001") // USM's own sheets only
+    .eq("kind", "sheet").eq("active", true).order("name");
   if (error) {
     console.warn("org_sources read failed:", error.message);
     return [];
