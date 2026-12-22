@@ -145,6 +145,51 @@ export const TOOLS: ToolDef[] = [
       summary: str("One line for the Review queue."),
     }, ["subject", "body"]),
   },
+  {
+    name: "get_record_summary",
+    kind: "read",
+    description: "The cached \"What we know\" summary of a person or organization, built only from that record's own fields and timeline. " +
+      "Says when it was made and whether it is stale. Use get_record for the facts themselves.",
+    inputSchema: obj({
+      type: { type: "string", enum: ["person", "organization"] },
+      id: str("Record id (uuid)."),
+    }, ["type", "id"]),
+  },
+  {
+    name: "propose_tasks",
+    kind: "write",
+    description: "Propose 1-20 new tasks, e.g. the action items in meeting notes. A director approves them in Review before they exist. " +
+      "Only use owners, projects and chapters you found with find_records or my_work; leave due_date out unless the notes give a date.",
+    inputSchema: obj({
+      tasks: {
+        type: "array",
+        minItems: 1,
+        maxItems: 20,
+        items: obj({
+          title: str("What needs doing (at most 200 characters)."),
+          description: str("Optional detail, from the notes."),
+          due_date: str("YYYY-MM-DD, only if stated."),
+          owner_id: str("Profile id of the person who owns it."),
+          project_id: str("Project id."),
+          ssa_id: str("Chapter id."),
+        }, ["title"]),
+      },
+      source: str("Where these came from, e.g. \"Leadership call notes\"."),
+      summary: str("One line for the Review queue."),
+    }, ["tasks"]),
+  },
+  {
+    name: "propose_skill_change",
+    kind: "write",
+    description: "Propose new text for one of your skills (e.g. a rule a director keeps correcting). Directors only. " +
+      "Give the whole new SKILL.md body, not a diff. Changes to sikhi-gate always go to a Sikhi reviewer.",
+    inputSchema: obj({
+      skill: str("Skill name, e.g. usm-voice."),
+      body: str("The complete new skill text (Markdown)."),
+      description: str("Optional new one-line description."),
+      summary: str("Why: one line for the Review queue."),
+    }, ["skill", "body"]),
+  },
 ];
 
 export const TOOL_BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));

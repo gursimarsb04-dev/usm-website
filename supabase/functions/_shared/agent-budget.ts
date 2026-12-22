@@ -80,7 +80,12 @@ function norm(n: string): string {
   return n.replace(/[$,%]/g, "").replace(/\.0+$/, "");
 }
 
-export function inventedFigures(answer: string, evidence: string): string[] {
+/**
+ * Figures in `answer` that `evidence` does not contain. Years, citation markers and list numbers are
+ * ignored. Single digits are ignored in prose unless `strict` (digests and summaries, where a "7" is
+ * a real count).
+ */
+export function inventedFigures(answer: string, evidence: string, strict = false): string[] {
   const cleaned = answer.replace(/\[\d+\]/g, " ").replace(/^\s*\d+[.)]\s/gm, " ");
   const have = new Set<string>();
   for (const m of evidence.matchAll(FIGURE)) have.add(norm(m[1]));
@@ -89,7 +94,7 @@ export function inventedFigures(answer: string, evidence: string): string[] {
     const raw = m[1];
     const v = norm(raw);
     if (/^(19|20)\d\d$/.test(v)) continue; // years
-    if (v.length <= 1 && !raw.includes("$") && !raw.includes("%")) continue; // "1", "2" in prose
+    if (!strict && v.length <= 1 && !raw.includes("$") && !raw.includes("%")) continue; // "1", "2" in prose
     if (!have.has(v)) out.add(raw);
   }
   return [...out];

@@ -9,16 +9,29 @@ import { BASE_PATH, daysSince, label, PIPELINE_STAGES, type RecordType } from '@
 import { HREF, linkTargets, loadRecord, loadStaff } from '@/lib/crm-data';
 import { todayET } from '@/lib/work';
 import { loadNames } from '@/lib/work-data';
+import { portalDb } from '@/lib/portal';
+
+/** The cached summary (027 record_summaries); RLS returns it only to people who can see the record. */
+async function loadSummary(type: RecordType, id: string): Promise<{ summary: string; generated_at: string; stale: boolean } | null> {
+  try {
+    const { data } = await portalDb().from('record_summaries').select('summary, generated_at, stale')
+      .eq('subject_type', type).eq('subject_id', id).maybeSingle();
+    return data?.summary ? data : null;
+  } catch {
+    return null;
+  }
+}
 
 export default async function CrmRecordView({
   type, data, isDirector, userId,
 }: { type: RecordType; data: NonNullable<Awaited<ReturnType<typeof loadRecord>>>; isDirector: boolean; userId: string }) {
   const { rec, name, links, names, activity, priv, grants, gifts } = data;
   const today = todayET();
-  const [staff, targets, actors] = await Promise.all([
+  const [staff, targets, actors, summary] = await Promise.all([
     loadStaff(),
     linkTargets(type, rec.id),
     loadNames(activity.map((a) => a.actor_id)),
+    loadSummary(type, rec.id),
   ]);
   const ownerName = staff.find((s) => s.id === rec.owner_id)?.name;
   const canSeePrivate = isDirector || rec.owner_id === userId;
@@ -60,6 +73,14 @@ export default async function CrmRecordView({
         <div className="space-y-6 lg:col-span-2">
           <Panel title="What we know">
             <ul className="space-y-1 text-sm text-teal-ink">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
+            {summary && (
+              <div className="mt-3 rounded-xl bg-mist/60 p-3">
+                <p className="text-sm text-teal-ink">{summary.summary}</p>
+                <p className="mt-1 text-[11px] text-muted">
+                  Summary written {fmtDate(summary.generated_at)} from this record&apos;s own details and timeline{summary.stale ? ' · being refreshed' : ''}. Check it against the facts above.
+                </p>
+              </div>
+            )}
             {rec.notes && <p className="mt-3 whitespace-pre-wrap border-t border-teal/10 pt-3 text-sm text-teal-soft">{rec.notes}</p>}
           </Panel>
           <Panel title="Timeline">

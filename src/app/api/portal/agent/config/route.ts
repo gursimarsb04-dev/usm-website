@@ -17,6 +17,10 @@ export async function PATCH(req: Request) {
   if (!parsed.ok) return badRequest(parsed.error);
 
   const db = portalDb();
+  if (parsed.value.routine_profile_id) {
+    const { data: who } = await db.from('profiles').select('role').eq('id', parsed.value.routine_profile_id).maybeSingle();
+    if (!who || !['director', 'usm_admin'].includes(who.role)) return badRequest('Scheduled posts must run as a director');
+  }
   const { data: existing, error: readErr } = await db.from('agent_configs').select('*').in('scope', ['default', scope]);
   if (readErr) return badRequest(readErr.message);
   const own = existing?.find((r) => r.scope === scope);
@@ -32,7 +36,8 @@ export async function PATCH(req: Request) {
     : db.from('agent_configs').insert({
       scope, runtime: next.runtime, model: next.model, effort: next.effort, skills: base?.skills ?? [],
       agent_id: next.agent_id ?? null, environment_id: next.environment_id ?? null,
-      monthly_budget_cents: next.monthly_budget_cents, per_run_cents: next.per_run_cents, updated_by: ctx.userId,
+      monthly_budget_cents: next.monthly_budget_cents, per_run_cents: next.per_run_cents,
+      routine_profile_id: next.routine_profile_id ?? null, updated_by: ctx.userId,
     });
   const { error: dbErr } = await write;
   if (dbErr) return badRequest(dbErr.message);

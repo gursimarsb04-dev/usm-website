@@ -39,6 +39,8 @@ const KIND_LABEL: Record<string, string> = {
   metric: 'Metric definition',
   dashboard: 'Dashboard',
   email_draft: 'Email draft',
+  task_create: 'New tasks',
+  skill_change: 'Agent skill',
 };
 const kindLabel = (k: string) => KIND_LABEL[k] ?? k.replace(/_/g, ' ');
 

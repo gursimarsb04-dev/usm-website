@@ -67,6 +67,14 @@ export function supabaseDb(): AgentDb {
     async profileForSlack(user) {
       return must(await db.rpc("agent_profile_for_slack", { p_slack: user })) ?? null;
     },
+    async profileById(id) {
+      return must(await db.rpc("agent_profile_by_id", { p_id: id })) ?? null;
+    },
+    async routineProfileId(scope) {
+      const rows = must(await db.from("agent_configs").select("scope, routine_profile_id").in("scope", ["default", scope])) as
+        { scope: string; routine_profile_id: string | null }[];
+      return (rows.find((r) => r.scope === scope) ?? rows.find((r) => r.scope === "default"))?.routine_profile_id ?? null;
+    },
     async findSession(channel, threadTs) {
       return must(await db.from("agent_sessions").select("id, anthropic_session_id, vault_id, credential_id, list_cost_cents")
         .eq("channel", channel).eq("thread_ts", threadTs).maybeSingle()) as SessionRow | null;

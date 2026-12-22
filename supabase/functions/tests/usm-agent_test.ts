@@ -104,6 +104,8 @@ function fakeDb(over: Partial<AgentDb> = {}) {
   const db: AgentDb = {
     budget: () => Promise.resolve({ runtime: "managed", mode: "normal", agent_id: "agent_abc123", environment_id: "env_abc123", cap_cents: 5000, spent_cents: 0, per_run_cents: 100 }),
     profileForSlack: (u) => Promise.resolve(u === "U0SEVA001" ? { id: SUB, role: "sevadaar" } : null),
+    profileById: () => Promise.resolve(null),
+    routineProfileId: () => Promise.resolve(null),
     findSession: () => Promise.resolve(session),
     createSession: (row) => {
       session = { id: "s-1", anthropic_session_id: null, vault_id: null, credential_id: null, list_cost_cents: 0 };

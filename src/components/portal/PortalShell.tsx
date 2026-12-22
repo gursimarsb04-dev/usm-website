@@ -9,6 +9,7 @@ const DIRECTOR_NAV: NavItem[] = [
   { href: '/portal/command', label: 'Command' },
   { href: '/portal/dashboards', label: 'Dashboards' },
   { href: '/portal/me', label: 'My week' },
+  { href: '/portal/ask', label: 'Ask' },
   { href: '/portal/inbox', label: 'Inbox' },
   { href: '/portal/grants', label: 'Grants' },
   { href: '/portal/people', label: 'People' },
@@ -27,6 +28,7 @@ const DIRECTOR_NAV: NavItem[] = [
 
 const SEVADAAR_NAV: NavItem[] = [
   { href: '/portal/me', label: 'My week' },
+  { href: '/portal/ask', label: 'Ask' },
   { href: '/portal/projects', label: 'Projects' },
   { href: '/portal/dashboards', label: 'Dashboards' },
   { href: '/portal/playbooks', label: 'Playbooks' },
