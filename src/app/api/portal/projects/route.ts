@@ -27,6 +27,8 @@ export async function POST(req: Request) {
     owner_id: str(body.owner_id, 64) || ctx.userId,
     due_date: str(body.due_date, 20) || null,
     linked_grant_id: str(body.linked_grant_id, 64) || null,
+    ssa_id: str(body.ssa_id, 64) || null,
+    priority: ['low', 'normal', 'high', 'urgent'].includes(str(body.priority, 20)) ? str(body.priority, 20) : 'normal',
   };
   const { data, error: dbErr } = await portalDb().from('projects').insert(row).select('*').single();
   if (dbErr) return badRequest(dbErr.message);

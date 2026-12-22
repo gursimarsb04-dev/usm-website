@@ -206,3 +206,25 @@ curl -s -X POST "https://gbbppehxwtbfmxvjlada.supabase.co/functions/v1/usm-metri
 
 Tests: `scripts/db-test.sh` (adds `022_dashboards_test.sql`), `scripts/web-test.sh`
 (spec, periods, trust and CSV).
+
+## Work tracking and playbooks (Phase 2a): `023`
+
+- **Projects and tasks** gain `priority`, `sort`, `org_id`; projects gain `ssa_id`, `playbook_id`,
+  `anchor_date`; tasks gain `owner_role`. Staff read all work (sevadaars still only change
+  what they own); chapter leaders read and change their own chapter's work.
+- **Playbooks** (`playbooks`, `playbook_steps`): a step is a title, an offset in days from the
+  anchor date and an owner role. `start_playbook(playbook, anchor, chapter, title)` creates a
+  project with dated tasks, each assigned to whoever holds the role (`role_assignments`),
+  else to the person who started it. Leaders can start published chapter playbooks for
+  their own chapter only.
+- **Handover**: `handover(from, to, chapter?, note?)` moves open tasks, projects, grants, help
+  requests and active roles in one step; done work keeps its owner. Logged in `activity`.
+- **Pages**: `/portal/me` (My week: overdue, this week, next two weeks, approvals waiting on
+  you, grant deadlines, help requests), `/portal/projects` (board, list, calendar),
+  `/portal/projects/<id>` (tasks and activity), `/portal/playbooks`, `/portal/admin/handover`,
+  `/portal/chapter/plans` (chapter leaders). `/portal/my-work` redirects to `/portal/me`.
+
+**Go live:** apply `023_work.sql`. Three playbooks are seeded as **drafts** (Plan an event,
+Apply for a grant, Onboard a chapter leader) with suggested offsets marked
+[Director to confirm]. A director reviews the steps, then publishes them in `/portal/playbooks`.
+Add `role_assignments` rows (for example `grant_lead`) so steps are assigned automatically.

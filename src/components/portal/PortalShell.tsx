@@ -7,9 +7,11 @@ type NavItem = { href: string; label: string; match?: 'exact' | 'prefix' };
 
 const DIRECTOR_NAV: NavItem[] = [
   { href: '/portal/command', label: 'Command' },
+  { href: '/portal/me', label: 'My week' },
   { href: '/portal/inbox', label: 'Inbox' },
   { href: '/portal/grants', label: 'Grants' },
   { href: '/portal/projects', label: 'Projects' },
+  { href: '/portal/playbooks', label: 'Playbooks' },
   { href: '/portal/chapters', label: 'Chapters' },
   { href: '/portal/help', label: 'Help' },
   { href: '/portal/signups', label: 'Sign-ups' },
@@ -20,7 +22,9 @@ const DIRECTOR_NAV: NavItem[] = [
 ];
 
 const SEVADAAR_NAV: NavItem[] = [
-  { href: '/portal/my-work', label: 'My work' },
+  { href: '/portal/me', label: 'My week' },
+  { href: '/portal/projects', label: 'Projects' },
+  { href: '/portal/playbooks', label: 'Playbooks' },
   { href: '/portal/review', label: 'Review' },
   { href: '/portal/grants', label: 'Grants' },
   { href: '/portal/resources', label: 'Resources' },
@@ -30,6 +34,7 @@ const SEVADAAR_NAV: NavItem[] = [
 const LEADER_TABS: NavItem[] = [
   { href: '/portal/chapter', label: 'Home', match: 'exact' },
   { href: '/portal/chapter/events', label: 'Events' },
+  { href: '/portal/chapter/plans', label: 'Plans' },
   { href: '/portal/chapter/my-page', label: 'My page' },
   { href: '/portal/chapter/members', label: 'Members' },
   { href: '/portal/chapter/email', label: 'Email' },
@@ -41,7 +46,7 @@ const LEADER_TABS: NavItem[] = [
 function active(pathname: string, item: NavItem) {
   if (item.match === 'exact') return pathname === item.href;
   if (item.href === '/portal/inbox') return pathname === '/portal' || pathname.startsWith('/portal/inbox');
-  if (item.href === '/portal/my-work') return pathname === '/portal' || pathname.startsWith('/portal/my-work');
+  if (item.href === '/portal/me') return pathname === '/portal' || pathname.startsWith('/portal/me');
   if (item.href === '/portal/chapter') return pathname === '/portal/chapter';
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }

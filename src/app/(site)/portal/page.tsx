@@ -5,6 +5,6 @@ export default async function PortalHome() {
   const ctx = await getPortalContext();
   if (ctx.status !== 'ok') return null;
   if (ctx.role === 'ssa_leader') redirect('/portal/chapter');
-  if (ctx.role === 'sevadaar') redirect('/portal/my-work');
+  if (ctx.role === 'sevadaar') redirect('/portal/me');
   redirect('/portal/inbox');
 }

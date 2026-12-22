@@ -23,6 +23,7 @@ export default async function AdminDashboard() {
     { href: '/portal/admin/requests', label: 'Affiliation Requests', value: pendingCount ?? 0, sub: 'pending' },
     { href: '/portal/admin/subscribers', label: 'Subscribers', value: subCount ?? 0, sub: 'newsletter' },
     { href: '/portal/admin/ssas/new', label: 'Add New SSA', value: '+', sub: 'create chapter' },
+    { href: '/portal/admin/handover', label: 'Handover', value: '⇄', sub: 'move work to a new person' },
   ];
 
   return (
