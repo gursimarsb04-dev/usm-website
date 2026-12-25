@@ -18,6 +18,7 @@ import { adminClient, isPrivilegedToken } from "../second-brain-slack/brain.ts";
 import { slackApi } from "../second-brain-slack/slack.ts";
 import { agentBlocks, fallbackText } from "./render.ts";
 import { anthropicApi, supabaseDb } from "./clients.ts";
+import { portalAsk } from "./portal.ts";
 import { execute, precheck, type TurnInput } from "./run.ts";
 
 async function react(channel: string, ts: string, ok: boolean) {
@@ -36,7 +37,7 @@ async function runProposals(runId: string): Promise<{ count: number; dashboards:
   return { count: ids.length, dashboards };
 }
 
-type Body = TurnInput & { ts?: string; mode?: "slack" | "sync"; trigger?: "portal" | "routine" };
+type Body = TurnInput & { evalOnly?: boolean; ts?: string; mode?: "slack" | "sync"; trigger?: "portal" | "routine" };
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -59,11 +60,16 @@ Deno.serve(async (req: Request) => {
   const secret = Deno.env.get("AGENT_RUN_TOKEN_SECRET") ?? "";
   const mcpUrl = Deno.env.get("USM_MCP_URL") ?? "";
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+  const db = supabaseDb();
+  if (apiKey && sync && body.trigger === "portal") {
+    const answer = await portalAsk(body, db);
+    if (answer) return answer;
+  }
+  if (body.evalOnly) return new Response("Evaluation unavailable", { status: 409 });
   if (secret.length < 32 || !mcpUrl || !apiKey) {
     return Response.json({ go: false, reason: "not_configured" }, { status: 409 });
   }
 
-  const db = supabaseDb();
   const pre = await precheck(body, db).catch((e) => {
     console.error("precheck failed:", (e as Error).message);
     return { go: false as const, reason: "not_configured" as const };

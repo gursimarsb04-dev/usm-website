@@ -1,6 +1,7 @@
 // Retrieval for the Slack bot, built on the live match_second_brain_chunks RPC (hybrid vector + keyword).
 // Adds: strict Current + verified priority, Outdated exclusion unless the question is historical,
 // and per-workflow "boost" queries so grant/ad/event answers always see the core reference docs.
+import { redactPII } from "./pii.ts";
 import { adminClient, embed, type SearchRow } from "./brain.ts";
 import type { SourceRef } from "./store.ts";
 import { asksAboutHistory, type Workflow } from "./text.ts";
@@ -85,7 +86,12 @@ export async function retrieve(query: string, workflow: Workflow, maxRows = 10):
       if (braindumps >= 3) continue;
       braindumps++;
     }
-    out.push({ ...row, rank: out.length + 1 });
+    out.push({
+      ...row, rank: out.length + 1, title: redactPII(row.title).text, content: redactPII(row.content).text,
+      source_url: row.source_url && redactPII(row.source_url).count ? null : row.source_url,
+      notion_url: row.notion_url && redactPII(row.notion_url).count ? null : row.notion_url,
+      heading: row.heading ? redactPII(row.heading).text : null,
+    });
     if (out.length >= maxRows) break;
   }
   return { rows: out, historical };
@@ -100,6 +106,7 @@ export function formatContext(rows: RankedRow[]): string {
         "source: " + (r.title ?? "untitled"),
         "trust: " + label,
         "currency: " + r.currency,
+        r.captured_at ? "captured: " + r.captured_at : null,
         r.year ? "year: " + r.year : null,
         r.source_url ? "link: " + r.source_url : null,
       ].filter(Boolean).join(" | ");

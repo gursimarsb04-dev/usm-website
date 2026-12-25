@@ -16,7 +16,10 @@ import {
   searchDrive,
 } from "./google.ts";
 import { type ExistingGrant, matchExistingGrant } from "./grant-discovery.ts";
-import type { SourceMapEntry } from "./memory.ts";
+import { type SourceMapEntry, sourceMapFromRows } from "./memory.ts";
+import { type Evidence, getMetric, publishedEvidence, queryRecords } from "./evidence.ts";
+import { retrieve } from "./retrieval.ts";
+import { redactPII } from "./pii.ts";
 import { truncate } from "./text.ts";
 
 export const WEB_SEARCH_TOOL = { type: "web_search_20250305", name: "web_search", max_uses: 3 } as const;
@@ -113,11 +116,14 @@ export class ToolContext {
   calls: { name: string; ok: boolean; ms: number }[] = [];
   /** Raw tool outputs, so a single-shot fallback can still use what was gathered. */
   transcript: string[] = [];
+  allowRecords = true;
+  costCents = 0;
+  authorize?: (name: string, input: Record<string, unknown>) => Promise<void>;
   constructor(public nextIndex: number, public existingGrants: ExistingGrant[] = []) {}
 
   addSource(e: Omit<SourceMapEntry, "index">): number {
     const index = this.nextIndex++;
-    this.sources.push({ ...e, index });
+    this.sources.push({ ...e, url: e.url && redactPII(e.url).count ? null : e.url, title: redactPII(e.title).text, snippet: redactPII(e.snippet).text, index });
     return index;
   }
 
@@ -134,17 +140,35 @@ function asFilter(v: unknown): MimeFilter | null {
 export async function executeTool(name: string, input: Record<string, unknown>, ctx: ToolContext): Promise<{ content: string; isError: boolean }> {
   const started = Date.now();
   try {
-    const content = await run(name, input, ctx);
+    if (name === "query_records" && !ctx.allowRecords) throw new Error("Director access required");
+    await ctx.authorize?.(name, input);
+    const content = redactPII(await run(name, input, ctx)).text;
     ctx.calls.push({ name, ok: true, ms: Date.now() - started });
     return { content, isError: false };
   } catch (e) {
     ctx.calls.push({ name, ok: false, ms: Date.now() - started });
     console.warn("tool", name, "failed:", (e as Error).message);
-    return { content: "Error: " + truncate((e as Error).message, 400), isError: true };
+    return { content: "Error: " + truncate(redactPII((e as Error).message).text, 400), isError: true };
   }
 }
 
 async function run(name: string, input: Record<string, unknown>, ctx: ToolContext): Promise<string> {
+  if (name === "query_records" || name === "get_metric" || name === "search_docs") {
+    let results: Evidence[];
+    if (name === "query_records") results = await queryRecords(input);
+    else if (name === "get_metric") results = await getMetric(input);
+    else {
+      const query = String(input.query ?? "").trim();
+      if (!query) throw new Error("query is required");
+      const [docs, articles] = await Promise.all([
+        retrieve(query, "answer", 5).catch(() => null),
+        /13\s*hacks/i.test(query) ? publishedEvidence("13Hacks").catch(() => []) : [],
+      ]);
+      if (!docs && !articles.length) throw new Error("Document search unavailable");
+      results = [...articles, ...sourceMapFromRows(docs?.rows ?? [])];
+    }
+    return numberEvidence(results, ctx);
+  }
   if (name === "check_existing_grants") {
     const names = Array.isArray(input.names) ? input.names.map(String).slice(0, 30) : [];
     if (!names.length) return "No names given.";
@@ -180,19 +204,27 @@ async function run(name: string, input: Record<string, unknown>, ctx: ToolContex
       const range = typeof input.range === "string" && input.range.trim() ? input.range : null;
       const s = await readSheet(id, range);
       const text = formatSheetRead(s);
-      const n = ctx.addSource({ title: "Google Sheet: " + s.title + " / " + s.tab + " (" + s.range + ")", url: s.url, snippet: truncate(s.text, 700), kind: "sheet" });
+      const n = ctx.addSource({ title: "Google Sheet: " + s.title + " / " + s.tab + " (" + s.range + ")", url: s.url, snippet: s.text, kind: "sheet" });
       return "SOURCE [" + n + "] " + text;
     }
     case "read_drive_doc": {
       const id = String(input.file_id ?? "").trim();
       if (!id) throw new Error("file_id is required");
       const d = await readDriveDoc(id);
-      const n = ctx.addSource({ title: "Google Doc: " + d.file.name, url: d.file.webViewLink ?? null, snippet: truncate(d.text.replace(/\s+/g, " "), 700), kind: "doc" });
+      const n = ctx.addSource({ title: "Google Doc: " + d.file.name, url: d.file.webViewLink ?? null, snippet: d.text, kind: "doc" });
       return "SOURCE [" + n + "] Google Doc \"" + d.file.name + "\" | link: " + (d.file.webViewLink ?? "") + (d.truncated ? " (truncated)" : "") + "\n\n" + d.text;
     }
     default:
       throw new Error("unknown tool " + name);
   }
+}
+
+export function numberEvidence(results: Evidence[], ctx: ToolContext) {
+  return results.map(e => {
+    const n = ctx.addSource(e);
+    return "SOURCE [" + n + "] " + e.title + " | " + (e.trust_level ?? e.kind) + " | " + (e.currency ?? "Unknown") +
+      (e.url ? " | " + e.url : "") + "\n" + e.snippet;
+  }).join("\n\n") || "No matching evidence. Try broader filters. Do not infer zero.";
 }
 
 export { downloadDriveImage };

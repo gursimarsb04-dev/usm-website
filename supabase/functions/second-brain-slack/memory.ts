@@ -5,9 +5,10 @@
 // put in front of the model, so "where did you get 472?" resolves against what was actually cited.
 import type { RankedRow } from "./retrieval.ts";
 import type { SourceRef } from "./store.ts";
+import { redactPII } from "./pii.ts";
 import { truncate } from "./text.ts";
 
-export type SourceKind = "second_brain" | "sheet" | "drive" | "doc" | "web";
+export type SourceKind = "second_brain" | "sheet" | "drive" | "doc" | "web" | "record" | "metric";
 
 export interface SourceMapEntry {
   index: number;
@@ -15,6 +16,7 @@ export interface SourceMapEntry {
   url: string | null;
   snippet: string;
   kind: SourceKind;
+  records?: { id: string; edited: string; value: number }[];
   source_id?: string | null;
   trust_level?: string;
   currency?: string;
@@ -28,7 +30,7 @@ export interface PriorReply {
   sources: SourceMapEntry[];
 }
 
-const SNIPPET_CHARS = 700;
+const SNIPPET_CHARS = 1800;
 
 export function sourceMapFromRows(rows: RankedRow[]): SourceMapEntry[] {
   return rows.map((r) => ({
@@ -54,10 +56,11 @@ export function readSourceMap(v: unknown): SourceMapEntry[] {
     if (!Number.isInteger(index) || index < 1) continue;
     out.push({
       index,
-      title: String(x.title ?? "untitled"),
+      title: redactPII(String(x.title ?? "untitled")).text,
       url: x.url ? String(x.url) : null,
-      snippet: String(x.snippet ?? ""),
-      kind: (["second_brain", "sheet", "drive", "doc", "web"].includes(x.kind) ? x.kind : "second_brain") as SourceKind,
+      snippet: redactPII(String(x.snippet ?? "")).text,
+      ...(Array.isArray(x.records) ? { records: x.records } : {}),
+      kind: (["second_brain", "sheet", "drive", "doc", "web", "record", "metric"].includes(x.kind) ? x.kind : "second_brain") as SourceKind,
       source_id: x.source_id ?? null,
       trust_level: x.trust_level ? String(x.trust_level) : undefined,
       currency: x.currency ? String(x.currency) : undefined,
@@ -78,8 +81,8 @@ export function offsetRows(rows: RankedRow[], offset: number): RankedRow[] {
 /** [7], [ 7 ], "source 7", "citation #7", "ref 7" */
 export function citedIndexes(q: string): number[] {
   const out = new Set<number>();
-  for (const m of q.matchAll(/\[\s*(\d{1,3})\s*\]/g)) out.add(Number(m[1]));
-  for (const m of q.matchAll(/\b(?:source|citation|cite|ref(?:erence)?|footnote)\s*#?\s*(\d{1,3})\b/gi)) out.add(Number(m[1]));
+  for (const m of q.matchAll(/\[\s*(\d{1,6})\s*\]/g)) out.add(Number(m[1]));
+  for (const m of q.matchAll(/\b(?:source|citation|cite|ref(?:erence)?|footnote)\s*#?\s*(\d{1,6})\b/gi)) out.add(Number(m[1]));
   return [...out];
 }
 
@@ -173,7 +176,7 @@ export function formatThreadMemory(replies: PriorReply[], question: string): str
 }
 
 function fmtEntry(s: SourceMapEntry, prefix = ""): string {
-  const meta = [s.kind === "second_brain" ? (s.trust_level ?? "") + (s.currency ? "/" + s.currency : "") : s.kind, s.url ? "link: " + s.url : ""]
+  const meta = [s.kind === "second_brain" ? (s.trust_level ?? "") + (s.currency ? "/" + s.currency : "") : s.kind + (s.currency ? "/" + s.currency : ""), s.url ? "link: " + s.url : ""]
     .filter(Boolean).join(" | ");
   return (prefix ? "(" + prefix + "#" + s.index + ")" : "[" + s.index + "]") + " " + s.title + (meta ? " | " + meta : "") + "\n    excerpt: " + s.snippet;
 }
@@ -185,16 +188,48 @@ export function sourcesFromMap(entries: SourceMapEntry[], cited: number[], fallb
   if (!pick.length) pick = entries.filter((e) => e.kind === "second_brain").slice(0, fallbackTop);
   const out = new Map<string, SourceRef>();
   for (const e of pick) {
-    const key = e.source_id || e.url || e.title;
+    const key = String(e.index);
     if (out.has(key)) continue;
     out.set(key, {
       n: e.index,
       source_id: e.source_id ?? "",
       title: e.title,
       url: e.url,
-      trust_level: e.kind === "second_brain" ? (e.trust_level ?? "unknown") : e.kind === "web" ? "web" : "google_live",
-      currency: e.kind === "second_brain" ? (e.currency ?? "Unknown") : "Current",
+      trust_level: e.kind === "second_brain" ? (e.trust_level ?? "unknown") : e.kind === "web" ? "web" : ["metric", "record"].includes(e.kind) ? "verified" : "google_live",
+      currency: e.currency ?? (e.kind === "second_brain" ? "Unknown" : "Current"),
     });
   }
   return [...out.values()];
+}
+
+// Carry cited entries across intervening turns, including exact aggregate lineage.
+// The high-water mark prevents a dropped source number being assigned again.
+export function citationMap(entries: SourceMapEntry[], body: string, cited: number[]) {
+  const ids = new Set([...citedIndexes(body), ...cited]);
+  return entries.filter(e => ids.has(e.index));
+}
+
+export function threadSources(replies: PriorReply[]) {
+  const byIndex = new Map<number, SourceMapEntry>();
+  for (const reply of replies) for (const entry of reply.sources) {
+    if (!byIndex.has(entry.index)) byIndex.set(entry.index, entry);
+  }
+  return [...byIndex.values()];
+}
+
+// For factual answers, a model-supplied index alone is insufficient. Reject a
+// figure if none of the sources on its line actually contains the value.
+// Ignore URL ids, list markers, labels such as 13Hacks, and citation numbers.
+export function checkFigures(body: string, entries: SourceMapEntry[]): string {
+  const numbers = (s: string) => (s.replace(/https?:\/\/[^\s>|]+/g, "")
+    .replace(/\[\s*\d+\s*\]|^\s*\d+[.)]\s/g, "")
+    .replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(\d{4}-\d\d-\d\d)T/g, "$1 ").match(/\b\d+(?:\.\d+)?\b/g) ?? []).map(Number);
+  return body.split("\n").map(line => {
+    const ids = citedIndexes(line);
+    const refs = entries.filter(e => ids.includes(e.index));
+    const values = new Set(refs.flatMap(e => numbers(e.title + " " + e.snippet)));
+    const unsupported = numbers(line).some(n => !values.has(n));
+    return unsupported || ids.some(id => !refs.some(e => e.index === id))
+      ? "[Director to confirm: figure or source]" : line;
+  }).join("\n");
 }

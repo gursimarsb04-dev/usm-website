@@ -15,6 +15,7 @@ export function wantsGrantDiscovery(q: string): boolean {
   const s = q.toLowerCase();
   const grantish = /\b(grants?|funders?|foundations?|funding (opportunit\w+|sources?)|rfps?|nofos?)\b/.test(s);
   if (!grantish) return false;
+  if (/\b(our grants?|pipeline|applied|submitted|status|already|due|deadlines?)\b/.test(s) && !/\b(new|discover|recommend)\b/.test(s)) return false;
   return /\b(find|discover|research|search|look(ing)? (up|for|into)|identify|suggest|recommend|source|scout|hunt|list|any|new|open|upcoming|current(ly)? open|available|apply (to|for))\b/.test(s) &&
     !/\b(draft zero template|boilerplate)\b/.test(s) || /\bnew grant\b/.test(s);
 }

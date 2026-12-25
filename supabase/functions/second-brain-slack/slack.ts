@@ -251,7 +251,7 @@ export async function uploadImageToThread(
   const step1 = await slackRead("files.getUploadURLExternal", { filename, length: bytes.byteLength });
   if (!step1.ok || !step1.upload_url || !step1.file_id) return { ok: false, error: step1.error ?? "no_upload_url" };
   try {
-    const up = await fetch(String(step1.upload_url), { method: "POST", body: new Blob([bytes as Uint8Array<ArrayBuffer>]), headers: { "Content-Type": "application/octet-stream" } });
+    const up = await fetch(String(step1.upload_url), { method: "POST", body: new Blob([bytes.slice()]), headers: { "Content-Type": "application/octet-stream" } });
     if (!up.ok) return { ok: false, error: "upload HTTP " + up.status };
   } catch (e) {
     return { ok: false, error: (e as Error).message };

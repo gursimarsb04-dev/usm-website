@@ -66,7 +66,7 @@ function sourceLink(s: SourceRef): string {
     : s.currency !== "Current"
     ? " (" + s.currency + ")"
     : "";
-  return (s.url ? "<" + s.url + "|" + t + ">" : t) + marker;
+  return "[" + s.n + "] " + (s.url ? "<" + s.url + "|" + t + ">" : t) + marker;
 }
 
 export function trustStatus(sources: SourceRef[], contentNeedsConfirm: boolean): { ok: boolean; label: string } {
@@ -170,7 +170,7 @@ export function buildCard(card: CardOutput, sources: SourceRef[], outputId: stri
     const flags = [...wc.review_flags];
     if (hasConfirmGaps(wc.proposed_copy) && !flags.some((f) => /director to confirm/i.test(f))) flags.push("Contains " + DIRECTOR_TO_CONFIRM + " items");
     blocks.push({ type: "section", text: { type: "mrkdwn", text: "*Review flags*\n" + (flags.length ? flags.map((f) => "• " + f).join("\n") : "• None raised. A director still approves before anything ships.") } });
-    blocks.push({ type: "context", elements: [{ type: "mrkdwn", text: "🛡️ Staged only. Approving queues this change for the web team; nothing on the live site changes." }] });
+    blocks.push({ type: "context", elements: [{ type: "mrkdwn", text: "Staged only. <https://www.unitedsikhmovement.org/portal/review|Review the proposed change>." }] });
     contentParts.push(
       "Website change: " + lp.url + " / " + (wc.target_section || "?"),
       "Change: " + wc.change_summary,

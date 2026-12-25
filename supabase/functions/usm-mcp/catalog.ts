@@ -2,6 +2,8 @@
 // one and how. kind: read = answered by agent_tool() in SQL; external = knowledge/Drive tools run here
 // after agent_tool() says yes; write = proposals (always an approval row, never a direct change).
 
+import { RECORD_TOOLS } from "../second-brain-slack/evidence.ts";
+
 export type ToolKind = "read" | "external" | "write";
 
 export interface ToolDef {
@@ -24,6 +26,9 @@ const GRANT_STAGES = ["research", "selected", "waiting_approval", "draft_zero", 
 const WORKFLOWS = ["answer", "grants", "ads", "website", "event"];
 
 export const TOOLS: ToolDef[] = [
+  ...RECORD_TOOLS.filter(t => t.name !== "get_metric").map(t => ({
+    name: t.name, description: t.description, kind: "external" as const, inputSchema: t.input_schema,
+  })),
   {
     name: "search_brain",
     kind: "external",
@@ -67,7 +72,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "list_metrics",
     kind: "read",
-    description: "The metrics the asker may see, with keys and descriptions. Every number you report must come from get_metric.",
+    description: "The metrics the asker may see, with keys and descriptions. Cite exact snapshot or record rows for numbers. Flag conflicting values with dates.",
     inputSchema: obj({}),
   },
   {

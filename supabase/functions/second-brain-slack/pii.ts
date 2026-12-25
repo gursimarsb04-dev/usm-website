@@ -1,9 +1,4 @@
 // PII redaction pass for anything the bot ingests into the Second Brain or posts to Slack.
-// Heuristic by design: it removes personal emails, phone numbers, SSNs, street addresses and
-// donor gift amounts. Organization emails (@unitedsikhmovement.org) are kept.
-
-const ORG_EMAIL_DOMAINS = ["unitedsikhmovement.org"];
-
 export interface RedactionResult {
   text: string;
   count: number;
@@ -18,7 +13,7 @@ const STREET = new RegExp(
   String.raw`\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:[A-Z][A-Za-z0-9'-]*\.?\s+){1,4}` +
     String.raw`(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|Ct|Court|Way|Pl|Place|Cir|Circle|Pkwy|Parkway|Ter|Terrace|Hwy|Highway)\b\.?` +
     String.raw`(?:,?\s*(?:Apt|Apartment|Unit|Suite|Ste|#)\.?\s*[\w-]+)?`,
-  "g",
+  "gi",
 );
 const MONEY = /\$\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?(?:k|K|m|M|thousand|million))?\b/g;
 const DONOR_WORDS = /\b(donor|donors|donat\w*|gave|giving|gift\w*|pledg\w*|contribut\w*|major gift|sponsor\w* gift|tithe|dasvandh)\b/i;
@@ -29,11 +24,15 @@ function bump(kinds: Record<string, number>, k: string) {
 
 export function redactPII(input: string): RedactionResult {
   const kinds: Record<string, number> = {};
-  let text = input;
+  let text = input.replace(/\b(?:birthday|birth date|date of birth|dob|home address|payment details?|bank account|routing number|credit card|debit card|card number|cvv|iban)\b[^\n]*/gi, () => {
+    bump(kinds, "private");
+    return "[REDACTED-PRIVATE]";
+  }).replace(/(?<!\w)(?:\d[ -]?){13,19}(?!\w)|\+\d(?:[ .()-]*\d){8,14}\b/g, () => {
+    bump(kinds, "private");
+    return "[REDACTED-PRIVATE]";
+  });
 
-  text = text.replace(EMAIL, (m, domain: string) => {
-    const d = domain.toLowerCase();
-    if (ORG_EMAIL_DOMAINS.some((o) => d === o || d.endsWith("." + o))) return m;
+  text = text.replace(EMAIL, () => {
     bump(kinds, "email");
     return "[REDACTED-EMAIL]";
   });

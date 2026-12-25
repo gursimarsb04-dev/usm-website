@@ -10,7 +10,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.23.0";
 import { adminClient, timingSafeEqual } from "../second-brain-slack/brain.ts";
 import { checkSummary, inputHash, SUMMARY_SYSTEM } from "./lib.ts";
 
-const MODEL = Deno.env.get("USM_SUMMARY_MODEL") ?? "claude-haiku-5-5";
+const MODEL = Deno.env.get("USM_SUMMARY_MODEL") ?? "claude-sonnet-5-5";
 const json = (b: unknown, status = 200) => Response.json(b, { status });
 
 Deno.serve(async (req) => {

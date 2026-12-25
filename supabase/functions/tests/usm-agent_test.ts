@@ -92,7 +92,7 @@ Deno.test("mcp: tool output is PII-redacted", async () => {
     "Donor Jane gave $5,000 last year; reach her at jane.doe@yahoo.com. Team: info@unitedsikhmovement.org");
   const ext = resultOf(await handleRpc(call("search_brain", { query: "x" }), deps)).content[0].text as string;
   assert(!ext.includes("jane.doe@yahoo.com") && !ext.includes("$5,000"));
-  assertStringIncludes(ext, "info@unitedsikhmovement.org");
+  assert(!ext.includes("info@unitedsikhmovement.org"));
   const rec = resultOf(await handleRpc(call("get_record", { type: "person", id: SUB }), deps)).content[0].text as string;
   assert(!rec.includes("312-555-0199") && !rec.includes("pat@gmail.com"));
 });

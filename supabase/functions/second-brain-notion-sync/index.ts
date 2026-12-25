@@ -7,6 +7,9 @@
 // Read-only on Notion. Never touches Google Drive.
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
 
+import { LABELS, SYNC_KEY } from "../_shared/records.ts";
+import { clean, safeProperties, typedFields } from "./records.ts";
+
 const NOTION_VERSION = "2025-09-03";
 const API = "https://api.notion.com/v1";
 const MAX_PAGES = 30;
@@ -160,31 +163,36 @@ function chunk(text: string, title: string): { heading: string | null; content: 
 
 // deno-lint-ignore no-explicit-any
 async function buildItem(page: any, label: string) {
-  const title = titleOf(page);
-  const props = page.properties ?? {};
-  const lines: string[] = [];
-  for (const [name, p] of Object.entries(props)) {
-    // deno-lint-ignore no-explicit-any
-    if ((p as any)?.type === "title") continue;
-    const v = propValue(p).trim();
-    if (v) lines.push(`${name}: ${v}`);
-  }
+  const title = clean(titleOf(page));
+  const url = clean(page.url) === page.url ? page.url : "https://www.notion.so/" + page.id.replaceAll("-", "");
+  const props = safeProperties(page.properties ?? {}, propValue);
+  const lines = Object.entries(props).filter(([, v]) => v && v !== title).map(([k, v]) => k + ": " + v);
   const body = await blockText(page.id);
-  const text = [lines.join("\n"), body.join("\n")].filter(Boolean).join("\n").slice(0, MAX_TEXT);
+  const text = clean([...lines, ...body].join("\n")).slice(0, MAX_TEXT);
   const chunks = chunk(text || title, title);
 
-  const currencyRaw = propValue(props["Currency"]);
+  const dataset = LABELS[label];
+  if (dataset) {
+    const { error } = await db.from("brain_" + dataset).upsert({
+      notion_page_id: page.id, notion_url: url, last_edited: page.last_edited_time,
+      synced_at: new Date().toISOString(), title, props, search_text: title + "\n" + text,
+      ...typedFields(dataset, props),
+    }, { onConflict: "notion_page_id" });
+    if (error) throw new Error("mirror upsert: " + error.message);
+  }
+
+  const currencyRaw = props.Currency ?? "";
   const currency = ["Current", "Outdated", "Unknown"].includes(currencyRaw) ? currencyRaw : "Unknown";
-  const status = propValue(props["Status"]);
+  const status = props.Status ?? "";
   // Unapproved marketing drafts are searchable but labelled unverified, like braindumps.
   const isDraftPost = label === "Content Calendar & Library" && ["Idea", "Draft"].includes(status);
-  const year = propValue(props["Year"]) || null;
+  const year = props.Year || null;
   return {
     source: {
       source_type: "notion",
       notion_page_id: page.id,
       title,
-      source_url: page.url,
+      source_url: url,
       notion_database: label,
       year_label: year,
       currency: label === "Content Calendar & Library" && !currencyRaw ? "Current" : currency,
@@ -208,63 +216,78 @@ async function ingest(items: unknown[]) {
 }
 
 async function getState(key: string): Promise<Record<string, string>> {
-  const { data } = await db.from("automation_state").select("value").eq("key", key).maybeSingle();
+  const { data, error } = await db.from("automation_state").select("value").eq("key", key).maybeSingle();
+  if (error) throw error;
   return (data?.value as Record<string, string>) ?? {};
 }
 async function setState(key: string, value: Record<string, string>) {
-  await db.from("automation_state").upsert({ key, value, updated_at: new Date().toISOString() });
+  const { error } = await db.from("automation_state").upsert({ key, value, updated_at: new Date().toISOString() });
+  if (error) throw error;
 }
 
 async function sync() {
   const started = Date.now();
-  const state = await getState("notion_sync");
+  const state = await getState(SYNC_KEY);
   const errors: string[] = [];
   const counts: Record<string, number> = {};
   let processed = 0;
-  let pending: unknown[] = [];
   let failures = 0;
-
-  const flush = async () => {
-    const results = await ingest(pending);
-    // deno-lint-ignore no-explicit-any
-    failures += results.filter((r: any) => !r.ok).length;
-    // deno-lint-ignore no-explicit-any
-    for (const r of results) if (!r.ok) errors.push(`${(r as any).title}: ${(r as any).error}`);
-    pending = [];
+  const saveBatch = async (items: unknown[]) => {
+    if (!items.length) return;
+    const results = await ingest(items);
+    if (results.length !== items.length || results.some((r: { ok: boolean }) => !r.ok)) {
+      failures++;
+      throw new Error("ingest incomplete, retrying batch next run");
+    }
   };
 
-  outer:
+  // Versioned state backfills existing pages once. Resume the same query by cursor:
+  // Notion edit times have minute precision and a page boundary can split a tie.
   for (const ds of DATA_SOURCES) {
+    const dataset = LABELS[ds.label];
+    const cursorKey = "cursor:" + ds.id;
+    const startKey = "start:" + ds.id;
+    const readyKey = "ready:" + dataset;
+    const full = dataset && (!state[readyKey] || Date.now() - Date.parse(state[readyKey]) > 7 * 86400000);
+    if (!state[cursorKey]) {
+      state[startKey] = new Date().toISOString();
+      if (full) delete state[ds.id];
+    }
     const after = state[ds.id] ?? "2020-01-01T00:00:00.000Z";
-    let cursor: string | undefined;
     try {
       do {
+        if (processed >= MAX_PAGES || Date.now() - started > BUDGET_MS - 20000) break;
         const q = await notion("POST", `/data_sources/${ds.id}/query`, {
-          filter: { timestamp: "last_edited_time", last_edited_time: { after } },
+          filter: { timestamp: "last_edited_time", last_edited_time: { on_or_after: after } },
           sorts: [{ timestamp: "last_edited_time", direction: "ascending" }],
-          page_size: 25,
-          ...(cursor ? { start_cursor: cursor } : {}),
+          page_size: Math.min(5, MAX_PAGES - processed),
+          ...(state[cursorKey] ? { start_cursor: state[cursorKey] } : {}),
         });
-        for (const page of q.results ?? []) {
-          if (processed >= MAX_PAGES || Date.now() - started > BUDGET_MS) {
-            await flush();
-            break outer;
+        const items = [];
+        for (const page of q.results ?? []) items.push(await buildItem(page, ds.label));
+        await saveBatch(items);
+        processed += items.length;
+        counts[ds.label] = (counts[ds.label] ?? 0) + items.length;
+        if (q.has_more) {
+          state[cursorKey] = q.next_cursor;
+        } else {
+          if (dataset && !state[ds.id]) {
+            // A completed full scan reconciles pages removed or archived in Notion.
+            const { error } = await db.from("brain_" + dataset).delete().lt("synced_at", state[startKey]);
+            if (error) throw error;
+            state[readyKey] = new Date().toISOString();
           }
-          pending.push(await buildItem(page, ds.label));
-          processed++;
-          counts[ds.label] = (counts[ds.label] ?? 0) + 1;
-          state[ds.id] = page.last_edited_time;
-          if (pending.length >= 10) {
-            await flush();
-            await setState("notion_sync", state);
-          }
+          state[ds.id] = new Date(Date.parse(state[startKey]) - 60000).toISOString();
+          delete state[cursorKey];
+          delete state[startKey];
         }
-        cursor = q.has_more ? q.next_cursor : undefined;
-      } while (cursor);
-      await flush();
-      await setState("notion_sync", state);
+        await setState(SYNC_KEY, state);
+      } while (state[cursorKey]);
     } catch (e) {
-      errors.push(`${ds.label}: ${(e as Error).message}`);
+      const message = (e as Error).message;
+      // An expired Notion cursor must not strand this data source indefinitely.
+      if (/notion 400 .*cursor/i.test(message)) delete state[cursorKey];
+      errors.push(ds.label + ": " + clean(message));
     }
   }
 
@@ -273,17 +296,15 @@ async function sync() {
     try {
       const page = await notion("GET", `/pages/${p.id}`);
       if (state["page:" + p.id] && state["page:" + p.id] >= page.last_edited_time) continue;
-      pending.push(await buildItem(page, p.label));
+      await saveBatch([await buildItem(page, p.label)]);
       processed++;
       counts["Pages"] = (counts["Pages"] ?? 0) + 1;
-      await flush();
       state["page:" + p.id] = page.last_edited_time;
     } catch (e) {
       errors.push(`page ${p.id}: ${(e as Error).message}`);
     }
   }
-  await flush();
-  await setState("notion_sync", state);
+  await setState(SYNC_KEY, state);
   return { processed, failures, counts, errors: errors.slice(0, 20), ms: Date.now() - started };
 }
 
