@@ -40,7 +40,7 @@ export function cmsDb() {
 
 const EVENT_COLUMNS =
   'slug, title, display_date, location, blurb, description, price_cents, currency, tiers, register_path, ' +
-  'sold_out, archived, not_open_yet, flagship, starts_at, ends_at';
+  'sold_out, archived, not_open_yet, closed_note, flagship, starts_at, ends_at';
 
 const POST_COLUMNS =
   'slug, title, seo_title, author, category, published_at, excerpt, markdown, body, cover_image_url, ' +

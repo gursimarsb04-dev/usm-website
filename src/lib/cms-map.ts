@@ -18,6 +18,7 @@ export type EventCatalogRow = {
   sold_out: boolean | null;
   archived: boolean | null;
   not_open_yet: boolean | null;
+  closed_note: string | null;
   flagship: boolean | null;
   starts_at: string | null;
   ends_at: string | null;
@@ -94,6 +95,7 @@ export function catalogEventFromRow(row: EventCatalogRow): CatalogEvent | null {
     archived: flag(row.archived),
     registerPath: opt(row.register_path),
     notOpenYet: flag(row.not_open_yet),
+    closedNote: opt(row.closed_note),
     flagship: flag(row.flagship),
   };
   // Drop undefined keys so the object matches the hand-written catalog entry.

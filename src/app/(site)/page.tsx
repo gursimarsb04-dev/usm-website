@@ -240,12 +240,17 @@ export default async function Home() {
                 <p className="mt-3.5 max-w-[34em] leading-relaxed">
                   Our next flagship: {fmtRange(flagship.startsAt, flagship.endsAt)} at {flagship.location}.
                   {flagship.slug.startsWith('13hacks') && ' Last year brought 91 attendees and 26 mentors.'}
-                  {flagship.notOpenYet && ' Registration opens soon.'}
+                  {flagship.closedNote ? ` ${flagship.closedNote}` : flagship.notOpenYet && ' Registration opens soon.'}
                 </p>
               </div>
               <div className="flex flex-col items-start gap-4">
                 <CountdownTiles startsAt={flagship.startsAt} serverNow={serverNow} title={flagship.title} />
-                {flagship.notOpenYet ? (
+                {flagship.closedNote ? (
+                  <a href="#newsletter" data-track="flagship_recap_click" data-event-name={flagship.title} className={buttonClass('navy')}>
+                    Get the recap
+                    <ArrowRight />
+                  </a>
+                ) : flagship.notOpenYet ? (
                   <a href="#newsletter" data-track="flagship_notify_click" data-event-name={flagship.title} className={buttonClass('navy')}>
                     Get notified when it opens
                     <ArrowRight />

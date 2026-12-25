@@ -66,6 +66,9 @@ export type CatalogEvent = {
   notOpenYet?: boolean;
   // A national flagship: eligible for the homepage countdown and hero badge.
   flagship?: boolean;
+  // Registration or applications have closed but the event hasn't happened yet
+  // (e.g. "Applications closed December 24."). Shown instead of a register CTA.
+  closedNote?: string;
 };
 
 export const eventsCatalog: CatalogEvent[] = [
@@ -74,7 +77,8 @@ export const eventsCatalog: CatalogEvent[] = [
     title: '13Hacks 2027',
     date: 'January 22–24, 2027',
     location: 'Krutch Theater, Clark Kerr Campus, UC Berkeley',
-    blurb: 'The Sikh hackathon returns to UC Berkeley for a second year. Registration opens soon.',
+    blurb: 'The Sikh hackathon returns to UC Berkeley for a second year. Applications closed December 24. Follow along on Instagram during the weekend.',
+    closedNote: 'Applications closed December 24.',
     // Price and tiers not confirmed yet. priceCents is a placeholder and is
     // never charged or shown while notOpenYet is set.
     priceCents: 0,

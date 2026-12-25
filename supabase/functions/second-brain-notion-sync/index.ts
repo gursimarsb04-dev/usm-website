@@ -1,0 +1,306 @@
+// second-brain-notion-sync: keeps the Second Brain search index in step with Notion.
+//
+// Called every 15 minutes by pg_cron through public.invoke_automation() (migration 029), header x-cron-secret.
+// For each Second Brain data source it reads pages edited since the last run (per-source watermark in
+// automation_state), turns properties + page body into text chunks, and hands them to second-brain-ingest,
+// which embeds and upserts them. A run stops at MAX_PAGES or the time budget and the next run continues.
+// Read-only on Notion. Never touches Google Drive.
+import { createClient } from "npm:@supabase/supabase-js@2.49.8";
+
+const NOTION_VERSION = "2025-09-03";
+const API = "https://api.notion.com/v1";
+const MAX_PAGES = 30;
+const BUDGET_MS = 110_000;
+const CHUNK_CHARS = 1200;
+const MAX_TEXT = 16_000;
+
+/** Data sources under "USM Second Brain". label = notion_database shown in search results. */
+const DATA_SOURCES: { id: string; label: string }[] = [
+  { id: "438ba3cd-3947-8184-97ac-000bb112dd76", label: "Grants" },
+  { id: "438ba3cd-3947-819a-8981-000b7668497f", label: "Funders & Partners" },
+  { id: "438ba3cd-3947-8103-9db1-000b20b3a7ae", label: "Chapters (SSAs)" },
+  { id: "438ba3cd-3947-8162-8683-000b06c10e81", label: "Events" },
+  { id: "438ba3cd-3947-81e8-a044-000be1beb414", label: "Tasks" },
+  { id: "438ba3cd-3947-81bf-9023-000bc23ee892", label: "Meetings & Decisions" },
+  { id: "438ba3cd-3947-81d6-becf-000b6619b1b7", label: "Marketing & Campaigns" },
+  { id: "438ba3cd-3947-8178-a144-000bfc0d535e", label: "Docs Library" },
+  { id: "438ba3cd-3947-811d-bdc1-000b2f36ef03", label: "Reusable Assets" },
+  { id: "438ba3cd-3947-81d9-ba83-000b201a8cf7", label: "SOP Library" },
+  { id: "43bba3cd-3947-8148-a0b2-000bfac0eaa4", label: "Team Directory (Humans & AI)" },
+  { id: "43bba3cd-3947-816d-9f21-000b2b9dac06", label: "Content Calendar & Library" },
+  { id: "438ba3cd-3947-81ac-b2ac-000b9ca1c6b0", label: "Hook Bank" },
+];
+
+/** Stand-alone pages (not database rows). */
+const PAGES: { id: string; label: string }[] = [
+  { id: "438ba3cd39478158b2fbfcce30c6fa2e", label: "Hub" },
+  { id: "438ba3cd3947817c8ed5ce52b402891b", label: "Hub" }, // Content Strategy
+  { id: "43bba3cd3947812fbb78c7907f75e7c6", label: "Hub" }, // Second Brain Rules
+  { id: "438ba3cd3947811eb533d128ea0b9320", label: "Hub" }, // AI instructions
+  { id: "438ba3cd3947818ea11edb9e8ebcf977", label: "Hub" }, // Case Study Log
+  { id: "438ba3cd3947818da79ddd8b52c205ee", label: "Hub" }, // 13Hacks 4-week calendar
+  { id: "43bba3cd39478137b76cfdddabb41db7", label: "Hub" }, // Branding Guide
+];
+
+const env = (k: string) => (Deno.env.get(k) ?? "").trim();
+const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+// deno-lint-ignore no-explicit-any
+async function notion(method: string, path: string, body?: unknown, attempt = 0): Promise<any> {
+  const res = await fetch(API + path, {
+    method,
+    headers: { Authorization: "Bearer " + env("NOTION_API_KEY"), "Notion-Version": NOTION_VERSION, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 429 && attempt < 3) {
+    await new Promise((r) => setTimeout(r, Math.min(5, Number(res.headers.get("retry-after") ?? "1")) * 1000));
+    return notion(method, path, body, attempt + 1);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`notion ${res.status} ${data?.code ?? ""}: ${data?.message ?? res.statusText}`);
+  return data;
+}
+
+// deno-lint-ignore no-explicit-any
+const rt = (arr: any): string => (Array.isArray(arr) ? arr.map((t) => t?.plain_text ?? "").join("") : "");
+
+// deno-lint-ignore no-explicit-any
+function propValue(p: any): string {
+  if (!p) return "";
+  switch (p.type) {
+    case "title": return rt(p.title);
+    case "rich_text": return rt(p.rich_text);
+    case "select": return p.select?.name ?? "";
+    case "status": return p.status?.name ?? "";
+    // deno-lint-ignore no-explicit-any
+    case "multi_select": return (p.multi_select ?? []).map((o: any) => o.name).join(", ");
+    case "date": return p.date ? (p.date.end ? `${p.date.start} to ${p.date.end}` : p.date.start) : "";
+    case "number": return p.number == null ? "" : String(p.number);
+    case "checkbox": return p.checkbox ? "Yes" : "";
+    case "url": return p.url ?? "";
+    case "email": return ""; // never index emails
+    case "phone_number": return ""; // never index phone numbers
+    // deno-lint-ignore no-explicit-any
+    case "people": return (p.people ?? []).map((u: any) => u?.name ?? "").filter(Boolean).join(", ");
+    case "formula": {
+      const f = p.formula ?? {};
+      return f.type === "string" ? f.string ?? "" : f.type === "number" && f.number != null ? String(f.number) : "";
+    }
+    default: return "";
+  }
+}
+
+// deno-lint-ignore no-explicit-any
+function titleOf(page: any): string {
+  // deno-lint-ignore no-explicit-any
+  const t = Object.values(page.properties ?? {}).find((p: any) => p?.type === "title");
+  return (t ? propValue(t) : "").trim() || "Untitled";
+}
+
+const TEXT_BLOCKS = ["paragraph", "heading_1", "heading_2", "heading_3", "bulleted_list_item", "numbered_list_item", "to_do", "toggle", "quote", "callout"];
+const CONTAINER_BLOCKS = ["toggle", "callout", "bulleted_list_item", "numbered_list_item", "column_list", "column", "table", "quote", "synced_block"];
+
+async function blockText(id: string, depth = 0, out: string[] = [], deadline = Date.now() + 20_000): Promise<string[]> {
+  let cursor: string | undefined;
+  do {
+    if (Date.now() > deadline || out.join("\n").length > MAX_TEXT) return out;
+    const data = await notion("GET", `/blocks/${id}/children?page_size=100${cursor ? "&start_cursor=" + cursor : ""}`);
+    for (const b of data.results ?? []) {
+      const t = b.type;
+      if (TEXT_BLOCKS.includes(t)) {
+        const text = rt(b[t]?.rich_text).trim();
+        if (text) out.push(t.startsWith("heading") ? `## ${text}` : t.endsWith("list_item") || t === "to_do" ? `- ${text}` : text);
+      } else if (t === "table_row") {
+        // deno-lint-ignore no-explicit-any
+        out.push((b.table_row?.cells ?? []).map((c: any) => rt(c).trim()).join(" | "));
+      } else if (t === "child_page") {
+        out.push(`(Sub-page: ${b.child_page?.title ?? ""})`);
+      } else if (t === "child_database") {
+        out.push(`(Database: ${b.child_database?.title ?? ""})`);
+      }
+      if (b.has_children && depth < 3 && CONTAINER_BLOCKS.includes(t)) await blockText(b.id, depth + 1, out, deadline);
+    }
+    cursor = data.has_more ? data.next_cursor : undefined;
+  } while (cursor);
+  return out;
+}
+
+function chunk(text: string, title: string): { heading: string | null; content: string }[] {
+  const chunks: { heading: string | null; content: string }[] = [];
+  let heading: string | null = null;
+  let buf = "";
+  const flush = () => {
+    const c = buf.trim();
+    if (c) chunks.push({ heading, content: `${title}\n${c}` });
+    buf = "";
+  };
+  for (const line of text.split("\n")) {
+    if (line.startsWith("## ")) {
+      flush();
+      heading = line.slice(3).trim();
+      continue;
+    }
+    if (buf.length + line.length > CHUNK_CHARS) flush();
+    buf += line + "\n";
+  }
+  flush();
+  return chunks.slice(0, 200);
+}
+
+// deno-lint-ignore no-explicit-any
+async function buildItem(page: any, label: string) {
+  const title = titleOf(page);
+  const props = page.properties ?? {};
+  const lines: string[] = [];
+  for (const [name, p] of Object.entries(props)) {
+    // deno-lint-ignore no-explicit-any
+    if ((p as any)?.type === "title") continue;
+    const v = propValue(p).trim();
+    if (v) lines.push(`${name}: ${v}`);
+  }
+  const body = await blockText(page.id);
+  const text = [lines.join("\n"), body.join("\n")].filter(Boolean).join("\n").slice(0, MAX_TEXT);
+  const chunks = chunk(text || title, title);
+
+  const currencyRaw = propValue(props["Currency"]);
+  const currency = ["Current", "Outdated", "Unknown"].includes(currencyRaw) ? currencyRaw : "Unknown";
+  const status = propValue(props["Status"]);
+  // Unapproved marketing drafts are searchable but labelled unverified, like braindumps.
+  const isDraftPost = label === "Content Calendar & Library" && ["Idea", "Draft"].includes(status);
+  const year = propValue(props["Year"]) || null;
+  return {
+    source: {
+      source_type: "notion",
+      notion_page_id: page.id,
+      title,
+      source_url: page.url,
+      notion_database: label,
+      year_label: year,
+      currency: label === "Content Calendar & Library" && !currencyRaw ? "Current" : currency,
+      trust_level: isDraftPost ? "braindump" : "verified",
+      captured_at: page.last_edited_time,
+    },
+    chunks,
+  };
+}
+
+async function ingest(items: unknown[]) {
+  if (!items.length) return [];
+  const res = await fetch(env("SUPABASE_URL") + "/functions/v1/second-brain-ingest", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + env("SUPABASE_SERVICE_ROLE_KEY"), "Content-Type": "application/json" },
+    body: JSON.stringify({ items }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`ingest ${res.status}: ${data?.error ?? res.statusText}`);
+  return data.results ?? [];
+}
+
+async function getState(key: string): Promise<Record<string, string>> {
+  const { data } = await db.from("automation_state").select("value").eq("key", key).maybeSingle();
+  return (data?.value as Record<string, string>) ?? {};
+}
+async function setState(key: string, value: Record<string, string>) {
+  await db.from("automation_state").upsert({ key, value, updated_at: new Date().toISOString() });
+}
+
+async function sync() {
+  const started = Date.now();
+  const state = await getState("notion_sync");
+  const errors: string[] = [];
+  const counts: Record<string, number> = {};
+  let processed = 0;
+  let pending: unknown[] = [];
+  let failures = 0;
+
+  const flush = async () => {
+    const results = await ingest(pending);
+    // deno-lint-ignore no-explicit-any
+    failures += results.filter((r: any) => !r.ok).length;
+    // deno-lint-ignore no-explicit-any
+    for (const r of results) if (!r.ok) errors.push(`${(r as any).title}: ${(r as any).error}`);
+    pending = [];
+  };
+
+  outer:
+  for (const ds of DATA_SOURCES) {
+    const after = state[ds.id] ?? "2020-01-01T00:00:00.000Z";
+    let cursor: string | undefined;
+    try {
+      do {
+        const q = await notion("POST", `/data_sources/${ds.id}/query`, {
+          filter: { timestamp: "last_edited_time", last_edited_time: { after } },
+          sorts: [{ timestamp: "last_edited_time", direction: "ascending" }],
+          page_size: 25,
+          ...(cursor ? { start_cursor: cursor } : {}),
+        });
+        for (const page of q.results ?? []) {
+          if (processed >= MAX_PAGES || Date.now() - started > BUDGET_MS) {
+            await flush();
+            break outer;
+          }
+          pending.push(await buildItem(page, ds.label));
+          processed++;
+          counts[ds.label] = (counts[ds.label] ?? 0) + 1;
+          state[ds.id] = page.last_edited_time;
+          if (pending.length >= 10) {
+            await flush();
+            await setState("notion_sync", state);
+          }
+        }
+        cursor = q.has_more ? q.next_cursor : undefined;
+      } while (cursor);
+      await flush();
+      await setState("notion_sync", state);
+    } catch (e) {
+      errors.push(`${ds.label}: ${(e as Error).message}`);
+    }
+  }
+
+  for (const p of PAGES) {
+    if (processed >= MAX_PAGES || Date.now() - started > BUDGET_MS) break;
+    try {
+      const page = await notion("GET", `/pages/${p.id}`);
+      if (state["page:" + p.id] && state["page:" + p.id] >= page.last_edited_time) continue;
+      pending.push(await buildItem(page, p.label));
+      processed++;
+      counts["Pages"] = (counts["Pages"] ?? 0) + 1;
+      await flush();
+      state["page:" + p.id] = page.last_edited_time;
+    } catch (e) {
+      errors.push(`page ${p.id}: ${(e as Error).message}`);
+    }
+  }
+  await flush();
+  await setState("notion_sync", state);
+  return { processed, failures, counts, errors: errors.slice(0, 20), ms: Date.now() - started };
+}
+
+Deno.serve(async (req) => {
+  const secret = env("CRON_SECRET");
+  if (!secret) return json({ error: "CRON_SECRET not configured" }, 503);
+  if (!timingSafeEqual(req.headers.get("x-cron-secret") ?? "", secret)) return json({ error: "Unauthorized" }, 401);
+  if (!env("NOTION_API_KEY")) return json({ error: "NOTION_API_KEY not configured" }, 503);
+
+  const { data: run } = await db.from("automation_runs").insert({ fn: "second-brain-notion-sync", job: "sync", status: "running" }).select("id").single();
+  try {
+    const detail = await sync();
+    const status = detail.errors.length ? "error" : "ok";
+    await db.from("automation_runs").update({ status, detail, error: detail.errors[0] ?? null, finished_at: new Date().toISOString() }).eq("id", run?.id);
+    return json({ ok: true, ...detail });
+  } catch (e) {
+    await db.from("automation_runs").update({ status: "error", error: (e as Error).message, finished_at: new Date().toISOString() }).eq("id", run?.id);
+    return json({ error: (e as Error).message }, 500);
+  }
+});
