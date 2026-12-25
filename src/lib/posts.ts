@@ -1,7 +1,7 @@
 // Content Calendar posts for /portal/drafts and the marketing dashboard. Pure (no imports beyond
 // date helpers) so it is unit tested. The rows live in Notion; the usm-marketing edge function
 // (supabase/functions/usm-marketing/posts.ts) reads and writes them and enforces every rule here.
-import { addDays, endOfWeek, shiftMonth } from './work';
+import { addDays, endOfWeek, shiftMonth, todayPT } from './work';
 
 export type Post = {
   id: string; url: string; title: string; status: string; platform: string; format: string; pillar: string;
@@ -9,6 +9,13 @@ export type Post = {
   needs_sikhi_review: boolean; collab: string; notes: string; drafted_by: string; tier: string;
   reach: number | null; shares: number | null; saves: number | null; clicks: number | null; signups: number | null;
 };
+
+/** The Pacific day a post goes out. Notion sends "2026-12-25", or a time with an offset when one is set. */
+export function postDay(date: string | null): string | null {
+  if (!date || /^\d{4}-\d{2}-\d{2}$/.test(date)) return date || null;
+  const t = new Date(date);
+  return Number.isNaN(t.getTime()) ? date.slice(0, 10) : todayPT(t);
+}
 
 export type PostList = {
   posts: Post[];
@@ -51,7 +58,7 @@ export const NO_FILTERS: PostFilters = { platform: '', from: '', to: '', sikhi: 
 /** A date range keeps undated posts, so an idea without a date never disappears. */
 export function filterPosts(posts: Post[], f: PostFilters): Post[] {
   return posts.filter((p) => {
-    const day = p.date?.slice(0, 10) ?? null;
+    const day = postDay(p.date);
     return (!f.platform || p.platform === f.platform)
       && (!f.sikhi || p.needs_sikhi_review)
       && (!f.from || !day || day >= f.from)
@@ -76,7 +83,7 @@ export function groupPosts(posts: Post[]): Record<string, Post[]> {
   const out: Record<string, Post[]> = {};
   for (const g of STATUS_GROUPS) {
     const rows = posts.filter((p) => p.status === g.status);
-    rows.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || a.title.localeCompare(b.title));
+    rows.sort((a, b) => (postDay(a.date) ?? '9999').localeCompare(postDay(b.date) ?? '9999') || a.title.localeCompare(b.title));
     out[g.status] = g.status === 'Posted' || g.status === 'Dropped' ? rows.reverse() : rows;
   }
   return out;
@@ -119,7 +126,10 @@ export const per1k = (p: Post) => (p.reach && p.reach > 0 ? (((p.shares ?? 0) + 
 
 /** Posted rows with a publish date from `from` to `to`, both days included. */
 export const postedBetween = (posts: Post[], from: string, to: string) =>
-  posts.filter((p) => p.status === 'Posted' && !!p.date && p.date.slice(0, 10) >= from && p.date.slice(0, 10) <= to);
+  posts.filter((p) => {
+    const day = postDay(p.date);
+    return p.status === 'Posted' && !!day && day >= from && day <= to;
+  });
 
 export function topPosts(posts: Post[], limit = 5): { post: Post; score: number }[] {
   return posts
@@ -144,8 +154,12 @@ export function shippedVsPlanned(posts: Post[], today: string): Shipped[] {
     { label: 'Next month', ...monthRange(shiftMonth(month, 1)) },
   ];
   return ranges.map((r) => {
-    const rows = posts.filter((p) => p.date && p.status !== 'Dropped' && p.date.slice(0, 10) >= r.from && p.date.slice(0, 10) <= r.to);
-    return { ...r, planned: rows.length, shipped: rows.filter((p) => p.status === 'Posted').length };
+    const planned = posts.filter((p) => {
+      const day = postDay(p.date);
+      return !!day && p.status !== 'Dropped' && day >= r.from && day <= r.to;
+    }).length;
+    // A row marked Posted with a date still to come has not shipped yet.
+    return { ...r, planned, shipped: postedBetween(posts, r.from, r.to < today ? r.to : today).length };
   });
 }
 
@@ -155,7 +169,7 @@ export function shippedVsPlanned(posts: Post[], today: string): Shipped[] {
 export function postsContext(posts: Post[]): string {
   const few = posts.length <= 3;
   return posts.map((p) => [
-    `- ${p.date?.slice(0, 10) ?? 'no date'} ${[p.platform, p.format].filter(Boolean).join(' ')}: "${p.title}" (${p.status}${p.needs_sikhi_review ? ', needs Sikhi review' : ''})`,
+    `- ${postDay(p.date) ?? 'no date'} ${[p.platform, p.format].filter(Boolean).join(' ')}: "${p.title}" (${p.status}${p.needs_sikhi_review ? ', needs Sikhi review' : ''})`,
     ...(few && p.copy ? [`  Copy: ${p.copy.slice(0, 900)}`] : []),
   ].join('\n')).join('\n');
 }

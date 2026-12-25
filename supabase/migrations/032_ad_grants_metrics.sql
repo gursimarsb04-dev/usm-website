@@ -269,8 +269,9 @@ begin
                                                  'status', d.status) order by d.key), '[]')
       into v_res
       from public.metric_definitions d
-     where public.can_see_metric(d.audience)
-        or (v_ssa is not null and d.status = 'approved' and d.audience in ('ssa', 'public'));
+     where d.org_id = public.current_org()   -- security definer skips the org_isolation policy
+       and (public.can_see_metric(d.audience)
+            or (v_ssa is not null and d.status = 'approved' and d.audience in ('ssa', 'public')));
     return jsonb_build_object('metrics', v_res);
   end if;
 
@@ -288,7 +289,7 @@ begin
                order by s.computed_at desc limit 40) s), '[]'::jsonb))
     into v_res
     from public.metric_definitions d
-   where d.key = p_args ->> 'key'
+   where d.key = p_args ->> 'key' and d.org_id = public.current_org()
      and (public.can_see_metric(d.audience) or (v_ssa is not null and d.status = 'approved' and d.audience in ('ssa', 'public')));
   if v_res is null then raise exception 'unknown metric' using errcode = 'P0002'; end if;
   return v_res;

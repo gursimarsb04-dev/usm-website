@@ -58,6 +58,10 @@ export default function DraftsBoard({ initial, today, loadedFrom }: { initial: P
   function setFilter(patch: Partial<PostFilters>) {
     const next = { ...filters, ...patch };
     setFilters(next);
+    // An answer to the previous filter must not replace the list now, whatever this filter needs.
+    request.current++;
+    setLoading(false);
+    setLoadError(null);
     // Filter what is already here when that is enough; ask Notion when it is not.
     if (!covers(scope, list.truncated, asLoaded(next))) refresh(next);
   }

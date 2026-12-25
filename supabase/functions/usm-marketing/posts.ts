@@ -172,8 +172,12 @@ async function list(b: Any, me: Viewer, deps: PostsDeps) {
   }
   // A date range keeps undated rows too, so an idea without a date never disappears.
   const range: Any[] = [];
-  if (YMD.test(b.from ?? "")) range.push({ property: "Publish Date", date: { on_or_after: b.from } });
-  if (YMD.test(b.to ?? "")) range.push({ property: "Publish Date", date: { on_or_before: b.to } });
+  // One day wider on each side: a publish time near midnight can be another day for Notion than it is
+  // in Pacific time. The portal then filters on the exact Pacific day.
+  const shift = (d: string, n: number) => new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10);
+  const isDay = (d: unknown): d is string => typeof d === "string" && YMD.test(d) && !Number.isNaN(Date.parse(d));
+  if (isDay(b.from)) range.push({ property: "Publish Date", date: { on_or_after: shift(b.from, -1) } });
+  if (isDay(b.to)) range.push({ property: "Publish Date", date: { on_or_before: shift(b.to, 1) } });
   // Notion nests filters two levels deep, so each bound carries its own "or no date".
   for (const r of range) and.push({ or: [r, { property: "Publish Date", date: { is_empty: true } }] });
 
@@ -344,6 +348,22 @@ async function plan(action: string, b: Any, before: Post, me: Viewer, db: Any): 
   return p;
 }
 
+/**
+ * Undoes a status that should not have stuck. Draft, or Idea if it was one: never Approved or
+ * Scheduled, because the copy or the review flag is no longer what was approved. Tries three times.
+ */
+async function backToSafety(id: string, was: string, notion: PostsDeps["notion"]): Promise<Post> {
+  const body = { properties: { Status: { status: { name: was === "Idea" ? "Idea" : "Draft" } } } };
+  for (let i = 1;; i++) {
+    try {
+      return toCard(await notion("PATCH", `/pages/${id}`, body));
+    } catch (e) {
+      if (i === 3) throw new Error("status could not be put back: " + (e as Error).message);
+      await new Promise((ok) => setTimeout(ok, 300 * i));
+    }
+  }
+}
+
 async function change(action: string, b: Any, me: Viewer, deps: PostsDeps) {
   const { db, notion } = deps;
   if (!/^[0-9a-f]{32}$/.test(bare(b.id))) throw new Refusal(400, "Unknown post");
@@ -373,12 +393,22 @@ async function change(action: string, b: Any, me: Viewer, deps: PostsDeps) {
   let post: Post;
   try {
     post = toCard(await notion("PATCH", `/pages/${id}`, { properties: p.props }));
-    // Someone can still type in Notion between our read and our write. The status must not stick to
-    // copy nobody looked at.
-    if (["approve", "schedule", "posted"].includes(p.action) && post.copy !== before.copy) {
-      await notion("PATCH", `/pages/${id}`, { properties: { Status: { status: { name: before.status } } } });
-      await finish(row, "failed", "copy changed in Notion while saving", db);
-      throw new Refusal(409, "The copy changed in Notion while this was being saved, so the status was put back. Refresh and look at the new copy.");
+    // Someone can still type or tick "Needs Sikhi review" in Notion between our read and our write.
+    // Notion's answer shows the row as it is now, so check again what the decision rested on.
+    const copyMoved = post.copy !== p.copy;
+    const newlyGated = post.needs_sikhi_review && !p.gated;
+    if (["approve", "schedule", "posted"].includes(p.action) && (copyMoved || newlyGated)) {
+      await backToSafety(id, before.status, notion);
+      await finish(row, "failed", `${copyMoved ? "copy" : "Sikhi review flag"} changed in Notion while saving`, db);
+      throw new Refusal(409, copyMoved
+        ? "The copy changed in Notion while this was being saved, so the post is back in Draft. Refresh and look at the new copy."
+        : "This post was marked for Sikhi review while this was being saved, so it is back in Draft. Refresh to see it.");
+    }
+    if (p.action === "edit_copy" && !me.reviewer && newlyGated && ["Approved", "Scheduled"].includes(post.status)) {
+      post = await backToSafety(id, "Draft", notion);
+      p.sentBack = true;
+      const { error } = await db.from(CHANGES).update({ to_status: "Draft", gated: true }).eq("id", row);
+      if (error) console.error("change log update failed:", error.message);
     }
   } catch (e) {
     // A 4xx means Notion refused it. Anything else may or may not have been saved.

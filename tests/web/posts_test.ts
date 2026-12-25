@@ -1,5 +1,5 @@
 import { assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
-import { applyOptimistic, approveBlock, blanks, covers, filterPosts, groupPosts, NO_FILTERS, postedBetween, postsContext, shippedVsPlanned, topPosts, type Post } from '../../src/lib/posts.ts';
+import { applyOptimistic, approveBlock, blanks, covers, filterPosts, groupPosts, NO_FILTERS, postDay, postedBetween, postsContext, shippedVsPlanned, topPosts, type Post } from '../../src/lib/posts.ts';
 
 const post = (p: Partial<Post>): Post => ({
   id: p.title ?? 'x', url: 'https://app.notion.com/p/x', title: 'x', status: 'Draft', platform: 'Instagram', format: 'Reel', pillar: '',
@@ -87,4 +87,19 @@ Deno.test('the browser filters on its own only when it holds every matching row'
   assertEquals(covers(all, true, { ...all, from: '2026-11-01' }), false, 'a cut-off list may be missing later rows');
   assertEquals(covers(all, true, all), true);
   assertEquals(covers({ ...all, platform: 'Blog', to: '2026-12-01' }, false, all), false, 'clearing a filter needs the rest');
+});
+
+Deno.test('a publish time counts on its Pacific day', () => {
+  assertEquals([postDay('2026-12-25'), postDay(null)], ['2026-12-25', null]);
+  assertEquals(postDay('2027-01-01T01:30:00.000-05:00'), '2026-12-31'); // 10:30 PM Pacific
+  assertEquals(postDay('2026-12-26T07:59:00.000Z'), '2026-12-25');
+  const late = post({ status: 'Posted', date: '2026-12-26T02:00:00.000-05:00' });
+  assertEquals(postedBetween([late], '2026-12-25', '2026-12-25').length, 1);
+  assertEquals(filterPosts([late], { ...NO_FILTERS, to: '2026-12-25' }).length, 1);
+});
+
+Deno.test('a post marked Posted for a later day is planned, not shipped', () => {
+  const rows = [post({ status: 'Posted', date: '2026-12-24' }), post({ status: 'Posted', date: '2026-12-27' }), post({ status: 'Posted', date: '2027-01-10' })];
+  const r = Object.fromEntries(shippedVsPlanned(rows, '2026-12-25').map((x) => [x.label, [x.shipped, x.planned]]));
+  assertEquals([r['This week'], r['This month'], r['Next month']], [[1, 2], [1, 2], [0, 1]]);
 });

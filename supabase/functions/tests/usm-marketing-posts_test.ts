@@ -123,7 +123,10 @@ Deno.test("a director lists with filters; a reviewer only ever sees gated rows",
   const d = world();
   const r = await d.send({ action: "list", platform: "Instagram", from: "2026-12-01" });
   assertEquals([r.status, r.body.posts[0].title, r.body.viewer.director, r.body.sikhi_reviewers], [200, "SSA Sunday", true, 0]);
-  assertEquals(d.calls[0].body.filter.and[1].or.length, 2, "undated rows stay in a date range");
+  assertEquals(d.calls[0].body.filter.and[1].or, [
+    { property: "Publish Date", date: { on_or_after: "2026-11-30" } }, // a day wider, for times near midnight
+    { property: "Publish Date", date: { is_empty: true } },
+  ]);
   const v = world({ role: "sevadaar", reviewer: true });
   await v.send({ action: "list" });
   assertEquals(v.calls[0].body.filter.and, [{ property: "Needs Sikhi review", checkbox: { equals: true } }]);
@@ -217,6 +220,24 @@ Deno.test("an edit cannot land between a review and its approval", async () => {
   const n = world({ duringPatch: (p) => (p.properties.Copy = rt("Changed underneath")) });
   const r = await n.send({ action: "approve", id: ID, base_copy: "Hello" });
   assertEquals([r.status, n.page.properties.Status.status.name, n.changes[0].state], [409, "Draft", "failed"]);
+});
+
+Deno.test("ticking the Sikhi box while a change is being saved wins", async () => {
+  const tick = (p: Any) => (p.properties["Needs Sikhi review"] = { checkbox: true });
+  for (const [status, action, back] of [["Draft", "approve", "Draft"], ["Idea", "approve", "Idea"], ["Approved", "schedule", "Draft"], ["Scheduled", "posted", "Draft"]]) {
+    const w = world({ status, duringPatch: tick });
+    const r = await w.send({ action, id: ID, base_copy: "Hello" });
+    assertEquals([r.status, w.page.properties.Status.status.name, w.changes[0].state], [409, back, "failed"], action);
+    assertStringIncludes(r.body.error, "marked for Sikhi review");
+  }
+  const e = world({ status: "Approved", duringPatch: tick });
+  const r = await e.send({ action: "edit_copy", id: ID, base_copy: "Hello", copy: "New" });
+  assertEquals([r.status, r.body.sent_back, r.body.post.status, r.body.post.copy], [200, true, "Draft", "New"]);
+  assertEquals([e.changes[0].to_status, e.changes[0].gated], ["Draft", true]);
+  // Copy changing underneath a scheduled post does not leave it Approved either.
+  const c = world({ status: "Approved", duringPatch: (p) => (p.properties.Copy = rt("Other")) });
+  await c.send({ action: "schedule", id: ID, base_copy: "Hello" });
+  assertEquals(c.page.properties.Status.status.name, "Draft");
 });
 
 Deno.test("a gated post is only scheduled or posted with the copy a reviewer approved", async () => {

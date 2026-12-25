@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Badge from '@/components/dashboard/Badge';
 import type { Act, CardNote } from './DraftsBoard';
-import { approveBlock, blanks, hasResults, per1k, RESULT_FIELDS, type Post, type PostAction, type PostInput, type PostList, type Results } from '@/lib/posts';
+import { approveBlock, blanks, hasResults, per1k, postDay, RESULT_FIELDS, type Post, type PostAction, type PostInput, type PostList, type Results } from '@/lib/posts';
 
 type Form = 'copy' | 'note' | 'link' | 'results' | null;
 
@@ -16,7 +16,7 @@ const dayFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'sho
 
 function when(date: string | null, today: string): { text: string; days: number | null } {
   if (!date) return { text: 'No date', days: null };
-  const day = date.slice(0, 10);
+  const day = postDay(date)!;
   const days = Math.round((Date.parse(day) - Date.parse(today)) / 86_400_000);
   const rel = days === 0 ? 'today' : days === 1 ? 'tomorrow' : days === -1 ? 'yesterday' : days > 0 ? `in ${days} days` : `${-days} days ago`;
   return { text: `${dayFmt.format(new Date(`${day}T00:00:00Z`))}, ${rel}`, days };

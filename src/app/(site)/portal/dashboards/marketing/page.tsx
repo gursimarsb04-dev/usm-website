@@ -9,7 +9,7 @@ import { AD_GRANTS_CTR_FLOOR, MARKETING_DASHBOARD, MARKETING_SECTIONS } from '@/
 import { metricsContext } from '@/lib/metrics-context';
 import { fmtAsOf, loadMetrics } from '@/lib/metrics-data';
 import { okPortal, portalDb } from '@/lib/portal';
-import { postedBetween, shippedVsPlanned, topPosts } from '@/lib/posts';
+import { postDay, postedBetween, shippedVsPlanned, topPosts } from '@/lib/posts';
 import { callPosts } from '@/lib/posts-server';
 import { addDays, todayPT } from '@/lib/work';
 
@@ -65,7 +65,7 @@ export default async function MarketingDashboardPage() {
       <PageHeader title="Marketing" description={MARKETING_DASHBOARD.description}
         actions={<Link href="/portal/drafts" className="rounded-btn bg-teal px-4 py-2.5 font-display text-sm font-semibold text-white hover:bg-navy-hover">Open drafts</Link>} />
 
-      <Section title="Are we shipping what we planned?" intro="Posts marked Posted, out of every post with a publish date in that week or month. Dropped posts do not count.">
+      <Section title="Are we shipping what we planned?" intro="Posts marked Posted, out of every post with a publish date in that week or month. Dropped posts do not count, and a post dated later than today has not shipped yet.">
         <div className="rounded-panel border border-rule bg-white p-5">
           {failed || (
             <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2">
@@ -94,7 +94,7 @@ export default async function MarketingDashboardPage() {
                 <li key={post.id} className="flex items-baseline justify-between gap-4 py-2">
                   <span className="min-w-0">
                     <a href={post.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">{post.title}</a>
-                    <span className="block text-xs text-muted">{[post.platform, post.format, fmtDate(post.date)].filter(Boolean).join(', ')}. Reach {post.reach?.toLocaleString('en-US')}, shares {post.shares ?? 0}, saves {post.saves ?? 0}</span>
+                    <span className="block text-xs text-muted">{[post.platform, post.format, fmtDate(postDay(post.date))].filter(Boolean).join(', ')}. Reach {post.reach?.toLocaleString('en-US')}, shares {post.shares ?? 0}, saves {post.saves ?? 0}</span>
                   </span>
                   <span className="shrink-0 font-display text-lg font-bold tabular-nums text-teal">{score.toFixed(1)}</span>
                 </li>

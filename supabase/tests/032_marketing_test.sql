@@ -72,6 +72,16 @@ select pg_temp.ok(public.agent_tool('50000000-0000-4000-8000-000000000001', null
 select pg_temp.ok(public.agent_tool('50000000-0000-4000-8000-000000000001', null, 'get_metric', '{"key":"chapter_health"}') ? 'snapshots', 'the agent still answers staff metrics');
 select pg_temp.ok(public.agent_tool('d0000000-0000-4000-8000-000000000001', null, 'get_metric', '{"key":"ad_grants_ctr"}') #>> '{snapshots,0,as_of}' like '2026-12-19%',
   'a director gets it, dated to the audit');
+-- Another organization with the same metric key never mixes in.
+insert into public.orgs (id, slug, name) values ('11111111-0000-4000-8000-000000000001', 'other-org', 'Other');
+insert into public.metric_definitions (org_id, key, label, source_kind, sql_view, source_key, audience, status) values
+  ('11111111-0000-4000-8000-000000000001', 'chapter_health', 'Other org health', 'sheet', null, 'x', 'ssa', 'approved'),
+  ('11111111-0000-4000-8000-000000000001', 'only_other', 'Only other', 'sheet', null, 'x', 'ssa', 'approved');
+insert into public.metric_snapshots (org_id, metric_key, period, value) values ('11111111-0000-4000-8000-000000000001', 'chapter_health', 'other', 999);
+select pg_temp.ok(r ->> 'label' = 'Chapter health' and r::text not like '%999%', 'get_metric reads the caller''s org')
+  from public.agent_tool('d0000000-0000-4000-8000-000000000001', null, 'get_metric', '{"key":"chapter_health"}') r;
+select pg_temp.ok(public.agent_tool('d0000000-0000-4000-8000-000000000001', null, 'get_metric', '{"key":"only_other"}') ? 'error', 'and nothing from another');
+select pg_temp.ok(public.agent_tool('d0000000-0000-4000-8000-000000000001', null, 'list_metrics', '{}')::text not like '%ther org%', 'list_metrics too');
 select set_config('request.jwt.claim.sub', 'e0000000-0000-4000-8000-000000000001', true);
 set local role authenticated;
 select pg_temp.ok((select array_agg(title) from public.content_post_changes) = array['Gated'], 'a Sikhi reviewer reads gated posts only');
