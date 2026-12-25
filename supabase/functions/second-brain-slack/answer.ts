@@ -3,7 +3,7 @@
 import { asksAbout13HacksAttendance, attendanceConflict } from "./evidence.ts";
 import { googleConfigured } from "./google.ts";
 import { dedupeExisting, formatExistingGrants, grantsFromRows, loadExistingGrants } from "./grant-discovery.ts";
-import { generateCard, primeLookup } from "./llm.ts";
+import { chooseModel, generateCard, primeLookup, type Tier } from "./llm.ts";
 import {
   checkFigures,
   citationMap,
@@ -35,6 +35,8 @@ export async function answerQuestion(args: {
   userId: string | null;
   discovery?: boolean;
   ctx?: ToolContext;
+  /** Highest model tier this request may use (evaluation runs, budget caps). */
+  maxTier?: Tier | null;
 }) {
   const { question, searchQuery, priorReplies, workflow, discovery = false } = args;
   const ctx = args.ctx ?? new ToolContext(1);
@@ -56,7 +58,7 @@ export async function answerQuestion(args: {
     ctx.transcript.push((await executeTool("search_docs", { query: "13Hacks" }, ctx)).content);
   }
 
-  const [retrieval, websiteCopy, pipelineGrants, knownSheets] = await Promise.all([
+  const [retrieval, websiteCopy, pipelineGrants, knownSheets, route] = await Promise.all([
     (async () => {
       try {
         await ctx.authorize?.("search_docs", { query: searchQuery });
@@ -69,7 +71,9 @@ export async function answerQuestion(args: {
     workflow === "website" ? loadWebsiteCopy() : "",
     discovery ? loadExistingGrants() : [],
     drive ? loadKnownSheets() : [],
+    chooseModel(question, discovery ? "grants" : workflow, { maxTier: args.maxTier, ctx }),
   ]);
+  console.log("model route:", route.tier, route.model, "by", route.by, "-", route.reason);
   const rows = offsetRows(retrieval.rows, ctx.nextIndex - 1);
   const newEntries = sourceMapFromRows(rows);
   ctx.nextIndex += rows.length;
@@ -86,6 +90,7 @@ export async function answerQuestion(args: {
     threadMemory: formatThreadMemory(memory, question),
     existingGrants: discovery ? formatExistingGrants(ctx.existingGrants) : undefined,
     tools: { drive, web: discovery, grantCheck: discovery, knownSheets, ctx },
+    model: route.model,
   });
   const raw = gen.card;
   for (const w of gen.webSources.slice(0, 8)) {
@@ -117,5 +122,5 @@ export async function answerQuestion(args: {
   // Keep recent citations through intervening questions, even ones with no citations.
   const ids = new Set(cited.map((e) => e.index));
   const sourceMap = [...prior.filter((e) => !ids.has(e.index)).sort((a, b) => a.index - b.index).slice(-24), ...cited];
-  return { raw, sources, sourceMap, ctx };
+  return { raw, sources, sourceMap, ctx, route };
 }

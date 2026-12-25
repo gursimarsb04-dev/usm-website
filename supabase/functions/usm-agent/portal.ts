@@ -1,6 +1,6 @@
 import { answerQuestion } from "../second-brain-slack/answer.ts";
 import { adminClient } from "../second-brain-slack/brain.ts";
-import { answerModel, rewriteQuery } from "../second-brain-slack/llm.ts";
+import { answerModel, isTier, rewriteQuery } from "../second-brain-slack/llm.ts";
 import { type PriorReply, readSourceMap, requiresDirector } from "../second-brain-slack/memory.ts";
 import { redactPII } from "../second-brain-slack/pii.ts";
 import { SITE_ORIGIN } from "../second-brain-slack/prompt.ts";
@@ -77,7 +77,7 @@ export async function portalAsk(body: TurnInput, db: AgentDb): Promise<Response 
     const searchQuery = history.length && isReferential(question)
       ? (await rewriteQuery(history, question, null, ctx)).query
       : question;
-    const { raw, sources, sourceMap } = await answerQuestion({
+    const { raw, sources, sourceMap, route } = await answerQuestion({
       history,
       priorReplies,
       question,
@@ -86,6 +86,7 @@ export async function portalAsk(body: TurnInput, db: AgentDb): Promise<Response 
       workflow: routeWorkflow(question) ?? "answer",
       userId: null,
       ctx,
+      maxTier: isTier(body.maxTier) ? body.maxTier : null,
     });
     const footer = sources.map((s) => "[" + s.n + "] " + s.title + (s.url ? " " + s.url : "")).join("\n");
     const text = [
@@ -98,6 +99,7 @@ export async function portalAsk(body: TurnInput, db: AgentDb): Promise<Response 
       status: "done",
       answer_preview: text.slice(0, 1000),
       sources: sourceMap,
+      model: route.model,
       cost_cents: ctx.costCents,
       latency_ms: Date.now() - started,
       finished_at: new Date().toISOString(),
@@ -108,6 +110,9 @@ export async function portalAsk(body: TurnInput, db: AgentDb): Promise<Response 
       run_id: run,
       text,
       tool_calls: ctx.calls.length,
+      model: route.model,
+      tier: route.tier,
+      cost_cents: ctx.costCents,
       approvals: 0,
       dashboards: [],
     });

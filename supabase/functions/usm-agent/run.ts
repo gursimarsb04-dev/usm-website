@@ -72,6 +72,8 @@ export interface TurnInput {
   /** Scheduled post: runs as agent_configs.routine_profile_id. */
   routine?: boolean;
   question: string;
+  /** Portal path: highest answer-model tier for this request ("simple" | "standard" | "complex"). */
+  maxTier?: string;
 }
 
 export type Precheck =

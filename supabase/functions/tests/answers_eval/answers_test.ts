@@ -235,3 +235,18 @@ Deno.test("Haiku plans an event lookup, then Opus gets the exact dated row even 
     env.forEach((k, i) => prior[i] === undefined ? Deno.env.delete(k) : Deno.env.set(k, prior[i]!));
   }
 });
+
+Deno.test("model routing rules: drafts and writing go to Opus, summaries to Sonnet, the rest to the router", async () => {
+  const { ruleTier, capTier, TIER_MODEL } = await import("../../second-brain-slack/llm.ts");
+  assertEquals(ruleTier("Find grants for youth programs", "grants")?.tier, "complex");
+  assertEquals(ruleTier("Draft an Instagram caption for 13Hacks", "answer")?.tier, "complex");
+  assertEquals(ruleTier("Summarize last week's meetings", "answer")?.tier, "standard");
+  assertEquals(ruleTier("How do we review an event promotion before posting?", "answer"), null);
+  assertEquals(ruleTier("When is the next grant due?", "answer"), null);
+  assertEquals(capTier("complex", "standard"), "standard");
+  assertEquals(capTier("simple", "standard"), "simple");
+  assertEquals(capTier("complex", null), "complex");
+  assertEquals(TIER_MODEL.simple, "claude-haiku-5-5");
+  assertEquals(TIER_MODEL.standard, "claude-sonnet-5-5");
+  assertEquals(TIER_MODEL.complex, "claude-opus-5-5");
+});
