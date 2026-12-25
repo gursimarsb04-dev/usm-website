@@ -66,14 +66,37 @@ function parseJson<T>(text: string): T {
   }
 }
 
+// Opus handles refusals server-side. Only retry availability failures on
+// Haiku, preserving tool schemas and structured output on both paths.
+// deno-lint-ignore no-explicit-any
+async function requestMessage(params: any, ctx?: ToolContext) {
+  const c = anthropic();
+  const send = async (model: string) => {
+    const args = { ...params, model };
+    const r = model === "claude-opus-5-5"
+      ? await c.beta.messages.create({ ...args, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
+      : await c.messages.create(args);
+    if (ctx) ctx.costCents += estimateCostCents(r.model ?? model, r.usage);
+    return r;
+  };
+  try {
+    return await send(params.model);
+  } catch (e) {
+    const unavailable = e instanceof Anthropic.APIConnectionError ||
+      (e instanceof Anthropic.APIError && (e.status === 408 || e.status === 429 || (e.status ?? 0) >= 500));
+    if (!unavailable || params.model === FAST_MODEL) throw e;
+    console.warn(params.model, "unavailable, retrying on", FAST_MODEL);
+    return await send(FAST_MODEL);
+  }
+}
+
 async function callJson<T>(call: JsonCall, label: string): Promise<T> {
-  const r = await anthropic().messages.create({
+  const r = await requestMessage({
     model: call.model, max_tokens: call.maxTokens,
     output_config: { effort: call.effort, format: { type: "json_schema", schema: call.schema } },
     system: call.system, messages: call.messages,
-  });
-  if (call.ctx) call.ctx.costCents += estimateCostCents(call.model, r.usage);
-  console.log(label, "via", call.model);
+  }, call.ctx);
+  console.log(label, "via", r.model ?? call.model);
   return parseJson<T>(readText(r));
 }
 
@@ -129,6 +152,7 @@ export interface ToolOptions {
 export interface GenerateArgs {
   history: HistoryMessage[];
   question: string;
+  pageContext?: string;
   userId: string | null;
   contextText: string;
   websiteCopy: string;
@@ -179,7 +203,7 @@ export function buildUserTurn(args: GenerateArgs, liveToolsUnavailable = false):
     args.historical ? "The director is asking about history/past status: Outdated records may be discussed, labeled as Outdated." : "Do not present Outdated records as active.",
     "",
     "Latest message" + (args.userId ? " from <@" + args.userId + ">" : "") + ":",
-    args.question,
+    args.question + (args.pageContext ?? ""),
   );
   return parts.join("\n");
 }
@@ -252,7 +276,6 @@ async function generateWithTools(args: GenerateArgs, opts: ToolOptions, effort: 
   const webResults = new Map<string, string>();
   let rounds = 0;
   let resumes = 0;
-  const c = anthropic();
   const started = Date.now();
 
   for (let guard = 0; guard < MAX_TOOL_ROUNDS + MAX_PAUSE_RESUMES + 2; guard++) {
@@ -267,8 +290,7 @@ async function generateWithTools(args: GenerateArgs, opts: ToolOptions, effort: 
       messages,
     };
     // deno-lint-ignore no-explicit-any
-    const resp: any = await c.messages.create(params);
-    ctx.costCents += estimateCostCents(params.model, resp.usage);
+    const resp: any = await requestMessage(params, ctx);
     collectWebResults(resp.content, webResults);
 
     if (resp.stop_reason === "pause_turn") {

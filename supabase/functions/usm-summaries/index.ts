@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
   const limit = Math.min(Math.max(Number(new URL(req.url).searchParams.get("limit")) || 25, 1), 100);
   const db = adminClient();
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 30_000 });
-  const { data: due, error } = await db.from("record_summaries").select("subject_type, subject_id, source_hash")
+  const { data: due, error } = await db.from("record_summaries").select("subject_type, subject_id, source_hash, error")
     .eq("stale", true).order("generated_at", { ascending: true, nullsFirst: true }).limit(limit);
   if (error) return json({ error: error.message }, 500);
 
@@ -31,13 +31,18 @@ Deno.serve(async (req) => {
   for (const row of due ?? []) {
     const key = { subject_type: row.subject_type, subject_id: row.subject_id };
     const { data: input, error: inErr } = await db.rpc("summary_input", { p_type: row.subject_type, p_id: row.subject_id });
-    if (inErr || !input?.record) {
+    if (inErr) {
+      failed++;
+      await db.from("record_summaries").update({ stale: true, error: "Could not load summary input" }).match(key);
+      continue;
+    }
+    if (!input?.record) {
       // The record is gone (merged or deleted): drop its summary row.
       await db.from("record_summaries").delete().match(key);
       continue;
     }
     const hash = await inputHash(input);
-    if (hash === row.source_hash) {
+    if (hash === row.source_hash && !row.error) {
       await db.from("record_summaries").update({ stale: false }).match(key);
       unchanged++;
       continue;
@@ -45,12 +50,12 @@ Deno.serve(async (req) => {
     try {
       const r = await client.messages.create({
         model: MODEL,
-        max_tokens: 400,
+        max_tokens: 2000,
         output_config: { effort: "low" },
         system: SUMMARY_SYSTEM,
         messages: [{ role: "user", content: JSON.stringify(input) }],
       });
-      if (r.stop_reason === "refusal") throw new Error("model declined");
+      if (r.stop_reason !== "end_turn") throw new Error("Incomplete summary: " + r.stop_reason);
       const text = r.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
       const checked = checkSummary(text, input);
       if (!checked.ok) throw new Error(checked.error);
@@ -60,7 +65,7 @@ Deno.serve(async (req) => {
       written++;
     } catch (e) {
       failed++;
-      await db.from("record_summaries").update({ error: (e as Error).message.slice(0, 300), stale: false, source_hash: hash }).match(key);
+      await db.from("record_summaries").update({ error: (e as Error).message.slice(0, 300), stale: true }).match(key);
     }
   }
   return json({ checked: due?.length ?? 0, written, unchanged, failed });

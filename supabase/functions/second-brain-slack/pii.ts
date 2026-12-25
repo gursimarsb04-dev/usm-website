@@ -13,6 +13,12 @@ const STREET = new RegExp(
   String.raw`\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:[A-Z][A-Za-z0-9'-]*\.?\s+){1,4}` +
     String.raw`(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|Ct|Court|Way|Pl|Place|Cir|Circle|Pkwy|Parkway|Ter|Terrace|Hwy|Highway)\b\.?` +
     String.raw`(?:,?\s*(?:Apt|Apartment|Unit|Suite|Ste|#)\.?\s*[\w-]+)?`,
+  "g",
+);
+const MONTH = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?`;
+const BIRTH_DATE = new RegExp(
+  String.raw`\b(?:birthday|birth date|date of birth|dob)\b[ \t:=-]*(?:(?:is|on|was)[ \t]+)?` +
+    String.raw`(?:\d{1,4}[./-]\d{1,2}(?:[./-]\d{1,4})?|(?:${MONTH}\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}\s+${MONTH})(?:,?\s+\d{4})?)\b`,
   "gi",
 );
 const MONEY = /\$\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?(?:k|K|m|M|thousand|million))?\b/g;
@@ -24,13 +30,15 @@ function bump(kinds: Record<string, number>, k: string) {
 
 export function redactPII(input: string): RedactionResult {
   const kinds: Record<string, number> = {};
-  let text = input.replace(/\b(?:birthday|birth date|date of birth|dob|home address|payment details?|bank account|routing number|credit card|debit card|card number|cvv|iban)\b[^\n]*/gi, () => {
+  const privateValue = () => {
     bump(kinds, "private");
     return "[REDACTED-PRIVATE]";
-  }).replace(/(?<!\w)(?:\d[ -]?){13,19}(?!\w)|\+\d(?:[ .()-]*\d){8,14}\b/g, () => {
-    bump(kinds, "private");
-    return "[REDACTED-PRIVATE]";
-  });
+  };
+  let text = input
+    .replace(BIRTH_DATE, privateValue)
+    .replace(/\b(?:home address|payment details?|bank account|routing number|credit card number|debit card number|card number|cvv|iban)\b[^\n]*/gi, privateValue)
+    .replace(/\b(?:payment|(?:credit |debit )?card|visa|mastercard|amex)\b[ \t:#-]*(?:\d[ -]?){12,18}\d\b/gi, privateValue)
+    .replace(/\+\d(?:[ .()-]*\d){8,14}\b/g, privateValue);
 
   text = text.replace(EMAIL, () => {
     bump(kinds, "email");
@@ -40,7 +48,9 @@ export function redactPII(input: string): RedactionResult {
     bump(kinds, "ssn");
     return "[REDACTED-SSN]";
   });
-  text = text.replace(PHONE, (m) => {
+  text = text.replace(PHONE, (m, offset: number, whole: string) => {
+    // Sheet gids and other numeric URL components are identifiers.
+    if (/https?:\/\/[^\s<>|]*$/i.test(whole.slice(0, offset))) return m;
     if ((m.match(/\d/g) ?? []).length < 10) return m;
     bump(kinds, "phone");
     return "[REDACTED-PHONE]";

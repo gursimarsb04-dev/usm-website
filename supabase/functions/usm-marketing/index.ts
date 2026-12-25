@@ -11,6 +11,7 @@
 //
 // Rules: AI only ever creates Draft rows. Nothing posts to Instagram/LinkedIn/Mailchimp. Never touches
 // Google Drive. Never invents numbers: the model must use [brackets] for anything not in its context.
+import { generateDrafts } from "./draft-model.ts";
 import { redactPII } from "../second-brain-slack/pii.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
 
@@ -173,21 +174,8 @@ async function verifySlack(req: Request, raw: string): Promise<boolean> {
 }
 
 // ---------- Anthropic ----------
-// deno-lint-ignore no-explicit-any
-async function claudeTool(system: string, user: string, tool: { name: string; description: string; input_schema: unknown }, maxTokens = 8000): Promise<any> {
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": env("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL, max_tokens: maxTokens, system,
-      output_config: { effort: "high", format: { type: "json_schema", schema: tool.input_schema } },
-      messages: [{ role: "user", content: redact(user) }],
-    }),
-  });
-  const data = await res.json();
-  if (!res.ok || data.stop_reason !== "end_turn") throw new Error("anthropic " + res.status + ": " + (data.error?.message ?? data.stop_reason));
-  const text = data.content.filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
-  return { input: JSON.parse(text, (_key, value) => typeof value === "string" ? redact(value) : value), model: MODEL, usage: data.usage };
+function claudeTool(system: string, user: string, tool: { input_schema: unknown }) {
+  return generateDrafts(MODEL, env("ANTHROPIC_API_KEY"), system, user, tool.input_schema);
 }
 
 // ---------- context for drafting ----------
@@ -450,7 +438,7 @@ ${posted.map((p) => `${p.date} ${p.platform} ${p.format}: ${p.title} [${p.status
 ${events.text}
 == FACTS (Current, vetted) ==
 ${facts}`;
-  const out = await claudeTool(STUDIO_SYSTEM, user, SAVE_DRAFTS, 4000);
+  const out = await claudeTool(STUDIO_SYSTEM, user, SAVE_DRAFTS);
   const p = (out.input?.posts ?? [])[0];
   if (!p) throw new Error("model returned no newsletter");
   const url = await createDraftRow({ ...p, platform: "Email", format: "Newsletter" }, null);

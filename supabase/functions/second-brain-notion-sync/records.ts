@@ -14,7 +14,7 @@ export function safeProperties(raw: Record<string, any>, display: (p: any) => st
       const key = /^[a-z _-]+$/i.test(name) ? name : clean(name);
       if (privateField.test(name.replaceAll("_", " ")) || ["email", "phone_number"].includes(p?.type)) return [key, null];
       if (p?.type === "files") return [key, clean(p.files.map((f: { name: string }) => f.name).join(", "))];
-      if (p?.type === "relation") return [key, p.relation.map((r: { id: string }) => r.id).join(", ")];
+      if (p?.type === "relation") return [key, null]; // relation IDs are not searchable facts
       if (p?.type === "checkbox") return [key, p.checkbox ? "Yes" : "No"];
       const v = p?.type === "formula" || p?.type === "rollup" ? p[p.type] : p;
       const text = v?.type === "array"

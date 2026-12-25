@@ -8,6 +8,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
 
 import { LABELS, SYNC_KEY } from "../_shared/records.ts";
+import { scanQuery, syncBatch } from "./checkpoint.ts";
 import { clean, safeProperties, typedFields } from "./records.ts";
 
 const NOTION_VERSION = "2025-09-03";
@@ -230,17 +231,9 @@ async function sync() {
   const state = await getState(SYNC_KEY);
   const errors: string[] = [];
   const counts: Record<string, number> = {};
+  const skipped: string[] = [];
   let processed = 0;
   let failures = 0;
-  const saveBatch = async (items: unknown[]) => {
-    if (!items.length) return;
-    const results = await ingest(items);
-    if (results.length !== items.length || results.some((r: { ok: boolean }) => !r.ok)) {
-      failures++;
-      throw new Error("ingest incomplete, retrying batch next run");
-    }
-  };
-
   // Versioned state backfills existing pages once. Resume the same query by cursor:
   // Notion edit times have minute precision and a page boundary can split a tie.
   for (const ds of DATA_SOURCES) {
@@ -248,33 +241,56 @@ async function sync() {
     const cursorKey = "cursor:" + ds.id;
     const startKey = "start:" + ds.id;
     const readyKey = "ready:" + dataset;
+    const partialKey = "partial:" + ds.id;
+    const incompleteKey = "incomplete:" + dataset;
     const full = dataset && (!state[readyKey] || Date.now() - Date.parse(state[readyKey]) > 7 * 86400000);
     if (!state[cursorKey]) {
       state[startKey] = new Date().toISOString();
       if (full) delete state[ds.id];
+      delete state[partialKey];
     }
-    const after = state[ds.id] ?? "2020-01-01T00:00:00.000Z";
+    const after = state[ds.id];
     try {
       do {
         if (processed >= MAX_PAGES || Date.now() - started > BUDGET_MS - 20000) break;
         const q = await notion("POST", `/data_sources/${ds.id}/query`, {
-          filter: { timestamp: "last_edited_time", last_edited_time: { on_or_after: after } },
-          sorts: [{ timestamp: "last_edited_time", direction: "ascending" }],
+          ...scanQuery(after),
           page_size: Math.min(5, MAX_PAGES - processed),
           ...(state[cursorKey] ? { start_cursor: state[cursorKey] } : {}),
         });
-        const items = [];
-        for (const page of q.results ?? []) items.push(await buildItem(page, ds.label));
-        await saveBatch(items);
-        processed += items.length;
-        counts[ds.label] = (counts[ds.label] ?? 0) + items.length;
+        const pages = q.results ?? [];
+        const batch = await syncBatch(pages, state, page => buildItem(page, ds.label), ingest);
+        processed += pages.length;
+        counts[ds.label] = (counts[ds.label] ?? 0) + pages.length - batch.failures.length;
+        failures += batch.failures.length;
+        for (const failure of batch.failures) {
+          const action = failure.skipped ? "skipped" : "will retry";
+          errors.push(ds.label + " page " + failure.id + ": " + failure.phase + ", attempt " + failure.attempt + ", " + action);
+          if (failure.skipped) {
+            skipped.push(failure.id);
+            state[partialKey] = "true";
+            if (dataset) state[incompleteKey] = "true";
+          }
+        }
+        if (!batch.advance) {
+          await setState(SYNC_KEY, state);
+          break;
+        }
         if (q.has_more) {
           state[cursorKey] = q.next_cursor;
         } else {
           if (dataset && !state[ds.id]) {
-            // A completed full scan reconciles pages removed or archived in Notion.
-            const { error } = await db.from("brain_" + dataset).delete().lt("synced_at", state[startKey]);
-            if (error) throw error;
+            // Missing from one scan is not proof of deletion. Only prune
+            // after two clean, nonempty scans miss the same unchanged row.
+            const previous = "previous-full:" + dataset;
+            if (!state[partialKey] && (pages.length || state[cursorKey])) {
+              if (state[previous]) {
+                const { error } = await db.from("brain_" + dataset).delete().lt("synced_at", state[previous]);
+                if (error) throw error;
+              }
+              state[previous] = state[startKey];
+              delete state[incompleteKey];
+            }
             state[readyKey] = new Date().toISOString();
           }
           state[ds.id] = new Date(Date.parse(state[startKey]) - 60000).toISOString();
@@ -296,7 +312,8 @@ async function sync() {
     try {
       const page = await notion("GET", `/pages/${p.id}`);
       if (state["page:" + p.id] && state["page:" + p.id] >= page.last_edited_time) continue;
-      await saveBatch([await buildItem(page, p.label)]);
+      const [result] = await ingest([await buildItem(page, p.label)]);
+      if (!result?.ok) throw new Error("chunk ingest failed");
       processed++;
       counts["Pages"] = (counts["Pages"] ?? 0) + 1;
       state["page:" + p.id] = page.last_edited_time;
@@ -305,7 +322,7 @@ async function sync() {
     }
   }
   await setState(SYNC_KEY, state);
-  return { processed, failures, counts, errors: errors.slice(0, 20), ms: Date.now() - started };
+  return { processed, failures, counts, skipped, errors: errors.slice(0, 20), ms: Date.now() - started };
 }
 
 Deno.serve(async (req) => {

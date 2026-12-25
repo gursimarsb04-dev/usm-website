@@ -81,7 +81,9 @@ export function offsetRows(rows: RankedRow[], offset: number): RankedRow[] {
 /** [7], [ 7 ], "source 7", "citation #7", "ref 7" */
 export function citedIndexes(q: string): number[] {
   const out = new Set<number>();
-  for (const m of q.matchAll(/\[\s*(\d{1,6})\s*\]/g)) out.add(Number(m[1]));
+  for (const m of q.matchAll(/\[\s*(\d{1,6}(?:\s*,\s*\d{1,6})*)\s*\]/g)) {
+    for (const part of m[1].split(",")) out.add(Number(part));
+  }
   for (const m of q.matchAll(/\b(?:source|citation|cite|ref(?:erence)?|footnote)\s*#?\s*(\d{1,6})\b/gi)) out.add(Number(m[1]));
   return [...out];
 }
@@ -217,19 +219,27 @@ export function threadSources(replies: PriorReply[]) {
   return [...byIndex.values()];
 }
 
-// For factual answers, a model-supplied index alone is insufficient. Reject a
-// figure if none of the sources on its line actually contains the value.
-// Ignore URL ids, list markers, labels such as 13Hacks, and citation numbers.
+// Compare normalized figures without deleting text. A citation on a nearby
+// line, a list count, or a display-format difference can cause a false alarm.
+function numericTokens(s: string): number[] {
+  const normalized = s.replace(/https?:\/\/[^\s>|]+/g, "")
+    .replace(/\[\s*\d+(?:\s*,\s*\d+)*\s*\]|^\s*\d+[.)]\s/g, "")
+    .replace(/(\d),(?=\d{3}\b)/g, "$1")
+    .replace(/(\d{4}-\d\d-\d\d)T/g, "$1 ")
+    .replace(/\b(\d{1,2})(?::(\d\d))?\s*([ap])\.?m\b/gi, (_, hour, minute, meridiem) =>
+      (Number(hour) % 12 + (meridiem.toLowerCase() === "p" ? 12 : 0)) + ":" + (minute ?? "00"))
+    .replace(/(\d\d:\d\d)(?=Z\b)/g, "$1 ")
+    .replace(/\b(?:19|20)\d{2}\b/g, "");
+  return (normalized.match(/\b\d+(?:\.\d+)?\b/g) ?? []).map(Number);
+}
+
 export function checkFigures(body: string, entries: SourceMapEntry[]): string {
-  const numbers = (s: string) => (s.replace(/https?:\/\/[^\s>|]+/g, "")
-    .replace(/\[\s*\d+\s*\]|^\s*\d+[.)]\s/g, "")
-    .replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(\d{4}-\d\d-\d\d)T/g, "$1 ").match(/\b\d+(?:\.\d+)?\b/g) ?? []).map(Number);
-  return body.split("\n").map(line => {
+  const needsReview = body.split("\n").some(line => {
+    if (/^\s*(?:\*.+\*|#+\s+.+)\s*$/.test(line)) return false;
     const ids = citedIndexes(line);
     const refs = entries.filter(e => ids.includes(e.index));
-    const values = new Set(refs.flatMap(e => numbers(e.title + " " + e.snippet)));
-    const unsupported = numbers(line).some(n => !values.has(n));
-    return unsupported || ids.some(id => !refs.some(e => e.index === id))
-      ? "[Director to confirm: figure or source]" : line;
-  }).join("\n");
+    const values = new Set(refs.flatMap(e => numericTokens(e.title + " " + e.snippet)));
+    return numericTokens(line).some(n => !values.has(n)) || ids.some(id => !refs.some(e => e.index === id));
+  });
+  return needsReview ? body + "\n\n[Director to confirm: check figures against the cited sources]" : body;
 }

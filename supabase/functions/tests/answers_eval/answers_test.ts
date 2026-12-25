@@ -158,6 +158,7 @@ Deno.test("published and edited dates and both labels come from the conflicting 
   assertStringIncludes(result.body, "100 participants (edited 2026-08-25) [7]");
   assertEquals(checkFigures(result.body, refs), result.body);
   assertEquals(attendanceConflict(q, [refs[0]]), null);
+  assertEquals(attendanceConflict("How many sponsors did 13Hacks have?", refs), null);
   assertEquals(attendanceConflict(q.replace("2026", "2027"), refs), null);
 });
 
@@ -174,6 +175,9 @@ Deno.test("Haiku plans an event lookup, then Opus gets the exact dated row even 
     Deno.env.delete("GOOGLE_SERVICE_ACCOUNT_JSON");
     globalThis.fetch = (async (request: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(request instanceof Request ? request.url : String(request));
+      if (url.hostname === "fixture.invalid" && url.pathname.endsWith("/automation_state")) {
+        return Response.json({ value: { "ready:events": "2026-01-01" } });
+      }
       if (url.hostname === "fixture.invalid" && url.pathname.endsWith("/brain_events")) {
         calls.push("query_records");
         assertEquals(url.searchParams.get("search_text"), "ilike.%Midwest%");
@@ -186,6 +190,9 @@ Deno.test("Haiku plans an event lookup, then Opus gets the exact dated row even 
       calls.push(params.model);
       const planner = params.model === "claude-haiku-5-5";
       if (!planner) {
+        assertEquals(params.fallbacks, "default");
+        const headers = new Headers(init?.headers ?? (request as Request).headers);
+        assertStringIncludes(headers.get("anthropic-beta") ?? "", "server-side-fallback-2026-07-01");
         assertEquals(params.tool_choice, { type: "auto" });
         assertEquals(params.output_config.effort, "medium");
         assert(params.tools.every((t: { strict: boolean }) => t.strict));

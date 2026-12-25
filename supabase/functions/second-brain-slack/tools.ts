@@ -155,8 +155,11 @@ export async function executeTool(name: string, input: Record<string, unknown>, 
 async function run(name: string, input: Record<string, unknown>, ctx: ToolContext): Promise<string> {
   if (name === "query_records" || name === "get_metric" || name === "search_docs") {
     let results: Evidence[];
-    if (name === "query_records") results = await queryRecords(input);
-    else if (name === "get_metric") results = await getMetric(input);
+    if (name === "query_records") {
+      const list = await queryRecords(input);
+      return [list.notice, numberEvidence(list.results, ctx)].filter(Boolean).join("\n");
+    }
+    if (name === "get_metric") results = await getMetric(input);
     else {
       const query = String(input.query ?? "").trim();
       if (!query) throw new Error("query is required");

@@ -143,25 +143,39 @@ export function recordEvidence(plan: ReturnType<typeof recordPlan>, rows: Row[],
   });
 }
 
+export function listNotice(shown: number, count: number, ready: boolean, incomplete: boolean) {
+  const notes = [];
+  if (!ready) notes.push("Backfill not ready. Results are partial and missing rows do not imply zero.");
+  if (incomplete) notes.push("Sync skipped one or more pages. Do not report totals.");
+  if (count > shown) notes.push("List truncated, showing " + shown + " of " + count + " matching records. Narrow your filters.");
+  return notes.join(" ");
+}
+
 export async function queryRecords(input: Input) {
   const plan = recordPlan(input);
   const { dataset, sort, operation, filters, search, sum } = plan;
   const db = adminClient();
   const aggregate = operation !== "list";
-  if (aggregate) {
-    const { data } = await db.from("automation_state").select("value").eq("key", SYNC_KEY).maybeSingle();
-    if (!data?.value?.["ready:" + dataset]) throw new Error("Mirror backfill incomplete. Do not report totals.");
-  }
+  const { data: state } = await db.from("automation_state").select("value").eq("key", SYNC_KEY).maybeSingle();
+  const ready = Boolean(state?.value?.["ready:" + dataset]);
+  const incomplete = Boolean(state?.value?.["incomplete:" + dataset]);
+  if (aggregate && (!ready || incomplete)) throw new Error("Mirror backfill incomplete. Do not report totals.");
   const columns = aggregate ? "notion_page_id,last_edited,title,currency" + (operation === "sum" ? "," + sum : "") : "*";
   let q = db.from("brain_" + dataset).select(columns, { count: "exact" });
   if (search) q = q.ilike("search_text", literal(search));
   for (const { field, op, value } of filters) {
+    if (field === "status" && op === "eq") {
+      if (/[%*]/.test(value)) throw new Error("Wildcards are not allowed for exact status matches.");
+      q = q.ilike(field, value.replace(/[\\_]/g, "\\$&"));
+      continue;
+    }
     q = op === "contains" ? q.ilike(field, literal(value)) : q.filter(field, op, value);
   }
   const { data, error, count } = await q.order(sort, { ascending: !plan.descending, nullsFirst: false }).order("notion_page_id")
     .limit(aggregate ? 1000 : 12);
   if (error || count === null) throw new Error("Record lookup failed. Check field types.");
-  return recordEvidence(plan, data as unknown as Row[], count);
+  const results = recordEvidence(plan, data as unknown as Row[], count);
+  return { results, notice: aggregate ? "" : listNotice(results.length, count, ready, incomplete) };
 }
 
 const USM = "00000000-0000-4000-8000-000000000001";
@@ -208,13 +222,15 @@ export async function publishedEvidence(keyword: string): Promise<Evidence[]> {
   }));
 }
 
+export function asksAbout13HacksAttendance(question: string) {
+  return /13\s*hacks/i.test(question) && /\b(?:attendance|attend(?:ed|ing)?|attendees?|participants?|turnout)\b/i.test(question) &&
+    !/\b20(?!26)\d\d\b/.test(question);
+}
+
 // A published event recap and a reusable asset can describe the same event
 // differently. Preserve the labels: "participants" need not mean "attendees".
 export function attendanceConflict(question: string, entries: SourceMapEntry[]) {
-  if (
-    !/13\s*hacks/i.test(question) || !/attend|participants|how many|turnout/i.test(question) ||
-    /\b20(?!26)\d\d\b/.test(question)
-  ) return null;
+  if (!asksAbout13HacksAttendance(question)) return null;
   const site = entries.find((e) =>
     e.title.startsWith("Website:") && /13hacks/i.test(e.title) &&
     /2026/.test(e.snippet) && /\d+ attendees/i.test(e.snippet)

@@ -8,6 +8,16 @@ import { isReferential, routeWorkflow } from "../second-brain-slack/text.ts";
 import { ToolContext } from "../second-brain-slack/tools.ts";
 import type { AgentDb, TurnInput } from "./run.ts";
 
+// The Ask panel appends visible page text. Keep it out of classification,
+// follow-up rewrites and searches, including future turns in this conversation.
+export function splitPortalQuestion(input: string) {
+  const marker = input.indexOf("\n\n(Asked from the portal page");
+  return {
+    question: redactPII(marker < 0 ? input : input.slice(0, marker)).text.slice(0, 4000),
+    pageContext: marker < 0 ? "" : redactPII(input.slice(marker)).text.slice(0, 12000),
+  };
+}
+
 // Portal Ask already sends a service-authenticated profile and a user-scoped
 // conversation id. Keep notes, routines and managed sessions on the agent path.
 export async function portalAsk(body: TurnInput, db: AgentDb): Promise<Response | null> {
@@ -23,7 +33,7 @@ export async function portalAsk(body: TurnInput, db: AgentDb): Promise<Response 
   }
 
   const started = Date.now();
-  const question = redactPII(body.question).text.slice(0, 4000);
+  const { question, pageContext } = splitPortalQuestion(body.question);
   const client = adminClient();
   const ctx = new ToolContext(1);
   ctx.allowRecords = profile.role !== "sevadaar";
@@ -55,7 +65,7 @@ export async function portalAsk(body: TurnInput, db: AgentDb): Promise<Response 
     const priorReplies: PriorReply[] = (data ?? [])
       .filter((r) => ctx.allowRecords || !readSourceMap(r.sources).some((e) => e.kind === "record"))
       .map((r) => ({
-        title: r.question,
+        title: splitPortalQuestion(r.question).question,
         content: r.answer_preview,
         message_ts: r.id,
         sources: readSourceMap(r.sources),
@@ -71,6 +81,7 @@ export async function portalAsk(body: TurnInput, db: AgentDb): Promise<Response 
       history,
       priorReplies,
       question,
+      pageContext,
       searchQuery,
       workflow: routeWorkflow(question) ?? "answer",
       userId: null,

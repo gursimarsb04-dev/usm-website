@@ -1,6 +1,6 @@
 // The portal and Slack use the same evidence, citation and model pipeline.
 // Only the Slack handler stages changes, posts cards or uploads previews.
-import { attendanceConflict } from "./evidence.ts";
+import { asksAbout13HacksAttendance, attendanceConflict } from "./evidence.ts";
 import { googleConfigured } from "./google.ts";
 import { dedupeExisting, formatExistingGrants, grantsFromRows, loadExistingGrants } from "./grant-discovery.ts";
 import { generateCard, primeLookup } from "./llm.ts";
@@ -28,6 +28,7 @@ export async function answerQuestion(args: {
   history: HistoryMessage[];
   priorReplies: PriorReply[];
   question: string;
+  pageContext?: string;
   searchQuery: string;
   workflow: Workflow;
   userId: string | null;
@@ -45,7 +46,7 @@ export async function answerQuestion(args: {
   if (!resolved && !discovery && workflow !== "website") await primeLookup(searchQuery, ctx, drive);
 
   // Always cross-check this event against both independently maintained sources.
-  if (!resolved && /13\s*hacks/i.test(searchQuery) && /attend|participants|how many|turnout/i.test(searchQuery)) {
+  if (!resolved && asksAbout13HacksAttendance(searchQuery)) {
     if (ctx.allowRecords) {
       ctx.transcript.push(
         (await executeTool("query_records", { dataset: "assets", operation: "list", search: "13Hacks" }, ctx)).content,
@@ -75,6 +76,7 @@ export async function answerQuestion(args: {
   const gen = await generateCard({
     history: args.history.map((h) => ({ ...h, content: redactPII(h.content).text })),
     question,
+    pageContext: args.pageContext,
     userId: args.userId,
     contextText: formatContext(rows),
     websiteCopy: redactPII(websiteCopy).text,
