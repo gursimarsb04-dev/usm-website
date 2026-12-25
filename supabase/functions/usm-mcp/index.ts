@@ -23,7 +23,10 @@ async function external(tool: string, args: Record<string, unknown>): Promise<st
     const r = await retrieve(query, wf, 10);
     return (r.historical ? "(historical question: Outdated sources included)\n\n" : "") + formatContext(r.rows);
   }
-  const res = await executeTool(tool, args, new ToolContext(1));
+  const ctx = new ToolContext(1);
+  // policy() already verified the director profile for query_records.
+  ctx.isDirector = tool === "query_records";
+  const res = await executeTool(tool, args, ctx);
   if (res.isError) throw new Error(res.content.replace(/^Error:\s*/, ""));
   return res.content;
 }
@@ -51,7 +54,11 @@ Deno.serve(async (req: Request) => {
   const db = adminClient();
   const deps: McpDeps = {
     async policy(tool, args) {
-      const { data, error } = await db.rpc("agent_tool", { p_actor: claims.sub, p_run: claims.rid, p_tool: tool, p_args: args });
+      if (tool === "query_records") {
+        const { data: profile } = await db.rpc("agent_profile_by_id", { p_id: claims.sub });
+        if (!["director", "usm_admin"].includes(profile?.role)) return { error: "Director access required" };
+      }
+      const { data, error } = await db.rpc("agent_tool", { p_actor: claims.sub, p_run: claims.rid, p_tool: tool === "search_docs" ? "search_brain" : tool, p_args: args });
       if (error) throw new Error(error.message);
       return (data ?? {}) as Record<string, unknown>;
     },

@@ -5,9 +5,10 @@
 // put in front of the model, so "where did you get 472?" resolves against what was actually cited.
 import type { RankedRow } from "./retrieval.ts";
 import type { SourceRef } from "./store.ts";
+import { redactPII } from "./pii.ts";
 import { truncate } from "./text.ts";
 
-export type SourceKind = "second_brain" | "sheet" | "drive" | "doc" | "web";
+export type SourceKind = "second_brain" | "sheet" | "drive" | "doc" | "web" | "record" | "metric";
 
 export interface SourceMapEntry {
   index: number;
@@ -15,6 +16,9 @@ export interface SourceMapEntry {
   url: string | null;
   snippet: string;
   kind: SourceKind;
+  audience?: string;
+  coverageNote?: string;
+  records?: { id: string; edited: string; value: number }[];
   source_id?: string | null;
   trust_level?: string;
   currency?: string;
@@ -28,7 +32,7 @@ export interface PriorReply {
   sources: SourceMapEntry[];
 }
 
-const SNIPPET_CHARS = 700;
+const SNIPPET_CHARS = 1800;
 
 export function sourceMapFromRows(rows: RankedRow[]): SourceMapEntry[] {
   return rows.map((r) => ({
@@ -54,10 +58,13 @@ export function readSourceMap(v: unknown): SourceMapEntry[] {
     if (!Number.isInteger(index) || index < 1) continue;
     out.push({
       index,
-      title: String(x.title ?? "untitled"),
+      title: redactPII(String(x.title ?? "untitled")).text,
       url: x.url ? String(x.url) : null,
-      snippet: String(x.snippet ?? ""),
-      kind: (["second_brain", "sheet", "drive", "doc", "web"].includes(x.kind) ? x.kind : "second_brain") as SourceKind,
+      snippet: redactPII(String(x.snippet ?? "")).text,
+      ...(typeof x.coverageNote === "string" ? { coverageNote: redactPII(x.coverageNote).text } : {}),
+      ...(typeof x.audience === "string" ? { audience: x.audience } : {}),
+      ...(Array.isArray(x.records) ? { records: x.records } : {}),
+      kind: (["second_brain", "sheet", "drive", "doc", "web", "record", "metric"].includes(x.kind) ? x.kind : "second_brain") as SourceKind,
       source_id: x.source_id ?? null,
       trust_level: x.trust_level ? String(x.trust_level) : undefined,
       currency: x.currency ? String(x.currency) : undefined,
@@ -78,8 +85,10 @@ export function offsetRows(rows: RankedRow[], offset: number): RankedRow[] {
 /** [7], [ 7 ], "source 7", "citation #7", "ref 7" */
 export function citedIndexes(q: string): number[] {
   const out = new Set<number>();
-  for (const m of q.matchAll(/\[\s*(\d{1,3})\s*\]/g)) out.add(Number(m[1]));
-  for (const m of q.matchAll(/\b(?:source|citation|cite|ref(?:erence)?|footnote)\s*#?\s*(\d{1,3})\b/gi)) out.add(Number(m[1]));
+  for (const m of q.matchAll(/\[\s*(\d{1,6}(?:\s*,\s*\d{1,6})*)\s*\]/g)) {
+    for (const part of m[1].split(",")) out.add(Number(part));
+  }
+  for (const m of q.matchAll(/\b(?:source|citation|cite|ref(?:erence)?|footnote)\s*#?\s*(\d{1,6})\b/gi)) out.add(Number(m[1]));
   return [...out];
 }
 
@@ -173,7 +182,7 @@ export function formatThreadMemory(replies: PriorReply[], question: string): str
 }
 
 function fmtEntry(s: SourceMapEntry, prefix = ""): string {
-  const meta = [s.kind === "second_brain" ? (s.trust_level ?? "") + (s.currency ? "/" + s.currency : "") : s.kind, s.url ? "link: " + s.url : ""]
+  const meta = [s.kind === "second_brain" ? (s.trust_level ?? "") + (s.currency ? "/" + s.currency : "") : s.kind + (s.currency ? "/" + s.currency : ""), s.url ? "link: " + s.url : ""]
     .filter(Boolean).join(" | ");
   return (prefix ? "(" + prefix + "#" + s.index + ")" : "[" + s.index + "]") + " " + s.title + (meta ? " | " + meta : "") + "\n    excerpt: " + s.snippet;
 }
@@ -185,16 +194,74 @@ export function sourcesFromMap(entries: SourceMapEntry[], cited: number[], fallb
   if (!pick.length) pick = entries.filter((e) => e.kind === "second_brain").slice(0, fallbackTop);
   const out = new Map<string, SourceRef>();
   for (const e of pick) {
-    const key = e.source_id || e.url || e.title;
+    const key = String(e.index);
     if (out.has(key)) continue;
     out.set(key, {
       n: e.index,
       source_id: e.source_id ?? "",
       title: e.title,
       url: e.url,
-      trust_level: e.kind === "second_brain" ? (e.trust_level ?? "unknown") : e.kind === "web" ? "web" : "google_live",
-      currency: e.kind === "second_brain" ? (e.currency ?? "Unknown") : "Current",
+      trust_level: e.kind === "second_brain" ? (e.trust_level ?? "unknown") : e.kind === "web" ? "web" : ["metric", "record"].includes(e.kind) ? "verified" : "google_live",
+      currency: e.currency ?? (e.kind === "second_brain" ? "Unknown" : "Current"),
     });
   }
   return [...out.values()];
+}
+
+// Carry cited entries across intervening turns, including exact aggregate lineage.
+// The high-water mark prevents a dropped source number being assigned again.
+export function citationMap(entries: SourceMapEntry[], body: string, cited: number[]) {
+  const ids = new Set([...citedIndexes(body), ...cited]);
+  return entries.filter(e => ids.has(e.index));
+}
+
+// Treat older metric citations with no recorded audience as restricted.
+export function requiresDirector(e: SourceMapEntry): boolean {
+  return e.kind === "record" || (e.kind === "metric" && !["ssa", "volunteer", "public"].includes(e.audience ?? ""));
+}
+
+export function threadSources(replies: PriorReply[]) {
+  const byIndex = new Map<number, SourceMapEntry>();
+  for (const reply of replies) for (const entry of reply.sources) {
+    if (!byIndex.has(entry.index)) byIndex.set(entry.index, entry);
+  }
+  return [...byIndex.values()];
+}
+
+// Compare normalized figures without deleting text. A citation on a nearby
+// line, a list count, or a display-format difference can cause a false alarm.
+function numericTokens(s: string): number[] {
+  const normalized = s.replace(/https?:\/\/[^\s>|]+/g, "")
+    .replace(/\[\s*\d+(?:\s*,\s*\d+)*\s*\]|^\s*\d+[.)]\s/g, "")
+    .replace(/(\d),(?=\d{3}\b)/g, "$1")
+    .replace(/(\d{4}-\d\d-\d\d)T/g, "$1 ")
+    .replace(/\b(\d{1,2})(?::(\d\d))?\s*([ap])\.?m\b/gi, (_, hour, minute, meridiem) =>
+      (Number(hour) % 12 + (meridiem.toLowerCase() === "p" ? 12 : 0)) + ":" + (minute ?? "00"))
+    .replace(/(\d\d:\d\d)(?=Z\b)/g, "$1 ")
+    .replace(/\b(?:19|20)\d{2}\b/g, "");
+  return (normalized.match(/\b\d+(?:\.\d+)?\b/g) ?? []).map(Number);
+}
+
+export function checkFigures(body: string, entries: SourceMapEntry[]): string {
+  const lines = body.split("\n");
+  const needsReview = lines.some((line, i) => {
+    if (/^\s*(?:\*.+\*|#+\s+.+)\s*$/.test(line)) return false;
+    const ids = citedIndexes(line);
+    const refs = entries.filter(e => ids.includes(e.index));
+    const values = new Set(refs.flatMap(e => numericTokens(e.title + " " + e.snippet)));
+    let claim = line.replace(/\b(?:next|last|past|previous|within(?: the next)?)\s+\d+\s+(?:(?:business|calendar)\s+)?(?:hours?|days?|weeks?|months?|years?)\b/gi, "");
+    // A small count introducing an actual list is verifiable from the reply.
+    const intro = claim.match(/\b(?:there are|here are(?: the)?|these are(?: the)?|we have)\s+(\d{1,2})\b/i);
+    if (intro && Number(intro[1]) <= 12) {
+      let rows = 0;
+      for (const next of lines.slice(i + 1)) {
+        if (!next.trim() && !rows) continue;
+        if (!/^\s*(?:[•*-]|\d+[.)])\s+/.test(next) && !citedIndexes(next).length) break;
+        rows++;
+      }
+      if (Number(intro[1]) === rows || Number(intro[1]) === refs.length) claim = claim.replace(intro[0], "");
+    }
+    return numericTokens(claim).some(n => !values.has(n)) || ids.some(id => !refs.some(e => e.index === id));
+  });
+  return needsReview ? body + "\n\n[Director to confirm: check figures against the cited sources]" : body;
 }

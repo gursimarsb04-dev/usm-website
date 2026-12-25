@@ -73,7 +73,7 @@ export async function ingestSlackFile(f: SlackFile, ctx: {
   user: string | null;
   permalink: string;
 }): Promise<FileIngestResult> {
-  const filename = String(f.name ?? f.title ?? "file");
+  const filename = redactPII(String(f.name ?? f.title ?? "file")).text;
   const kind = fileKind(f);
   if (!kind) throw new Error("unsupported file type (send .txt, .md or .pdf)");
   if (Number(f.size ?? 0) > MAX_FILE_BYTES) throw new Error("file is larger than 15 MB");

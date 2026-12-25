@@ -8,9 +8,9 @@
 //   ?limit=N   records per run (default 25, max 100)
 import Anthropic from "npm:@anthropic-ai/sdk@1.23.0";
 import { adminClient, timingSafeEqual } from "../second-brain-slack/brain.ts";
-import { checkSummary, inputHash, SUMMARY_SYSTEM } from "./lib.ts";
+import { checkSummary, inputHash, providerUnavailable, SUMMARY_ATTEMPTS, summaryFailure, SUMMARY_SYSTEM } from "./lib.ts";
 
-const MODEL = Deno.env.get("USM_SUMMARY_MODEL") ?? "claude-haiku-5-5";
+const MODEL = Deno.env.get("USM_SUMMARY_MODEL") ?? "claude-sonnet-5-5";
 const json = (b: unknown, status = 200) => Response.json(b, { status });
 
 Deno.serve(async (req) => {
@@ -23,21 +23,27 @@ Deno.serve(async (req) => {
   const limit = Math.min(Math.max(Number(new URL(req.url).searchParams.get("limit")) || 25, 1), 100);
   const db = adminClient();
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 30_000 });
-  const { data: due, error } = await db.from("record_summaries").select("subject_type, subject_id, source_hash")
-    .eq("stale", true).order("generated_at", { ascending: true, nullsFirst: true }).limit(limit);
+  const { data: due, error } = await db.from("record_summaries").select("subject_type, subject_id, source_hash, error, attempt_count")
+    .eq("stale", true).lt("attempt_count", SUMMARY_ATTEMPTS).lte("retry_after", new Date().toISOString())
+    .order("attempt_count").order("generated_at", { ascending: true, nullsFirst: true }).limit(limit);
   if (error) return json({ error: error.message }, 500);
 
   let written = 0, unchanged = 0, failed = 0;
   for (const row of due ?? []) {
     const key = { subject_type: row.subject_type, subject_id: row.subject_id };
     const { data: input, error: inErr } = await db.rpc("summary_input", { p_type: row.subject_type, p_id: row.subject_id });
-    if (inErr || !input?.record) {
+    if (inErr) {
+      failed++;
+      await db.from("record_summaries").update(summaryFailure(row.attempt_count, "Could not load summary input")).match(key).eq("stale", true);
+      continue;
+    }
+    if (!input?.record) {
       // The record is gone (merged or deleted): drop its summary row.
       await db.from("record_summaries").delete().match(key);
       continue;
     }
     const hash = await inputHash(input);
-    if (hash === row.source_hash) {
+    if (hash === row.source_hash && !row.error) {
       await db.from("record_summaries").update({ stale: false }).match(key);
       unchanged++;
       continue;
@@ -45,12 +51,12 @@ Deno.serve(async (req) => {
     try {
       const r = await client.messages.create({
         model: MODEL,
-        max_tokens: 400,
+        max_tokens: 2000,
         output_config: { effort: "low" },
         system: SUMMARY_SYSTEM,
         messages: [{ role: "user", content: JSON.stringify(input) }],
       });
-      if (r.stop_reason === "refusal") throw new Error("model declined");
+      if (r.stop_reason !== "end_turn") throw new Error("Incomplete summary: " + r.stop_reason);
       const text = r.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
       const checked = checkSummary(text, input);
       if (!checked.ok) throw new Error(checked.error);
@@ -59,8 +65,11 @@ Deno.serve(async (req) => {
       }).match(key);
       written++;
     } catch (e) {
+      if (e instanceof Anthropic.APIConnectionError || providerUnavailable(e)) {
+        return json({ error: "Summary provider unavailable", written, unchanged, failed }, 503);
+      }
       failed++;
-      await db.from("record_summaries").update({ error: (e as Error).message.slice(0, 300), stale: false, source_hash: hash }).match(key);
+      await db.from("record_summaries").update(summaryFailure(row.attempt_count, (e as Error).message)).match(key).eq("stale", true);
     }
   }
   return json({ checked: due?.length ?? 0, written, unchanged, failed });

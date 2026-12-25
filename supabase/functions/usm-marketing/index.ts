@@ -11,6 +11,8 @@
 //
 // Rules: AI only ever creates Draft rows. Nothing posts to Instagram/LinkedIn/Mailchimp. Never touches
 // Google Drive. Never invents numbers: the model must use [brackets] for anything not in its context.
+import { generateDrafts } from "./draft-model.ts";
+import { redactPII } from "../second-brain-slack/pii.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
 
 const NOTION_VERSION = "2025-09-03";
@@ -26,8 +28,7 @@ const YEARS = ["2024", "2025", "2025-26", "2026", "2026-27", "2027"];
 
 const env = (k: string) => (Deno.env.get(k) ?? "").trim();
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
-const MODEL = env("MARKETING_MODEL") || "claude-sonnet-5-5";
-const FALLBACK_MODEL = "claude-haiku-4-5";
+const MODEL = env("MARKETING_MODEL") || "claude-opus-5-5";
 
 // ---------- small helpers ----------
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
@@ -37,8 +38,7 @@ function timingSafeEqual(a: string, b: string) {
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
 }
-const redact = (s: string) =>
-  s.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]").replace(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/g, "[phone]");
+const redact = (s: string) => redactPII(s).text;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 function ptToday(): Date {
   const s = new Date().toLocaleString("en-US", { timeZone: "America/Los_Angeles" });
@@ -174,22 +174,8 @@ async function verifySlack(req: Request, raw: string): Promise<boolean> {
 }
 
 // ---------- Anthropic ----------
-// deno-lint-ignore no-explicit-any
-async function claudeTool(system: string, user: string, tool: { name: string; description: string; input_schema: unknown }, maxTokens = 8000): Promise<any> {
-  for (const model of [MODEL, FALLBACK_MODEL]) {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": env("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: maxTokens, system, tools: [tool], tool_choice: { type: "tool", name: tool.name }, messages: [{ role: "user", content: user }] }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
-      // deno-lint-ignore no-explicit-any
-      const use = (data.content ?? []).find((c: any) => c.type === "tool_use");
-      if (use) return { input: use.input, model, usage: data.usage };
-    }
-    if (model === FALLBACK_MODEL) throw new Error(`anthropic ${res.status}: ${data?.error?.message ?? "no tool output"}`);
-  }
+function claudeTool(system: string, user: string, tool: { input_schema: unknown }) {
+  return generateDrafts(MODEL, env("ANTHROPIC_API_KEY"), system, user, tool.input_schema);
 }
 
 // ---------- context for drafting ----------
@@ -269,13 +255,13 @@ const SAVE_DRAFTS = {
   name: "save_drafts",
   description: "Save the drafted posts as Draft rows in the USM Content Calendar.",
   input_schema: {
-    type: "object",
+    type: "object", additionalProperties: false,
     properties: {
       posts: {
         type: "array",
-        maxItems: 10,
+        description: "At most ten draft posts.",
         items: {
-          type: "object",
+          type: "object", additionalProperties: false,
           properties: {
             title: { type: "string" },
             platform: { type: "string", enum: PLATFORMS },
@@ -452,7 +438,7 @@ ${posted.map((p) => `${p.date} ${p.platform} ${p.format}: ${p.title} [${p.status
 ${events.text}
 == FACTS (Current, vetted) ==
 ${facts}`;
-  const out = await claudeTool(STUDIO_SYSTEM, user, SAVE_DRAFTS, 4000);
+  const out = await claudeTool(STUDIO_SYSTEM, user, SAVE_DRAFTS);
   const p = (out.input?.posts ?? [])[0];
   if (!p) throw new Error("model returned no newsletter");
   const url = await createDraftRow({ ...p, platform: "Email", format: "Newsletter" }, null);
@@ -499,7 +485,7 @@ async function handleDraftCommand(params: URLSearchParams) {
   try {
     const r = (await logRun("draft_command", () => draftPackage(brief, who))) as Awaited<ReturnType<typeof draftPackage>>;
     const lines = [
-      `*Drafted ${r.posts.length} posts for:* ${brief.slice(0, 200)}`,
+      `*Drafted ${r.posts.length} posts for:* ${redact(brief).slice(0, 200)}`,
       ...r.posts.map((p) => `• ${p.date} ${p.platform}: <${p.url}|${p.title}>`),
       r.needs_human.length ? `*Needs a human:*\n${r.needs_human.slice(0, 8).map((n) => `• ${n}`).join("\n")}` : "",
       `All rows are *Draft* in the <${CALENDAR_URL}|Content Calendar>. Approve them there.`,
@@ -524,7 +510,7 @@ Deno.serve(async (req) => {
     if (!text || text === "help") return json({ response_type: "ephemeral", text: HELP });
     // @ts-ignore EdgeRuntime is provided by Supabase
     EdgeRuntime.waitUntil(handleDraftCommand(params));
-    return json({ response_type: "ephemeral", text: `On it. Drafting posts for: "${text.slice(0, 120)}". This takes about a minute.` });
+    return json({ response_type: "ephemeral", text: `On it. Drafting posts for: "${redact(text).slice(0, 120)}". This takes about a minute.` });
   }
 
   // Cron

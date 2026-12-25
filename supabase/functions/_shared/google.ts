@@ -54,7 +54,7 @@ export function base64url(input: Uint8Array | string): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export function pemToDer(pem: string): Uint8Array<ArrayBuffer> {
+export function pemToDer(pem: string) {
   const b64 = pem.replace(/-----BEGIN [^-]+-----/g, "").replace(/-----END [^-]+-----/g, "").replace(/\s+/g, "");
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);

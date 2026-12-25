@@ -187,7 +187,7 @@ export function formatDriveFiles(files: DriveFile[]): string {
 // ───────────────────────────── Sheets ─────────────────────────────
 
 /** Header names whose whole column is private contact data and never leaves the tool. */
-const PRIVATE_HEADER = /e-?mail|phone|cell|mobile|whats ?app|address|street|zip|postal|birth|dob|\bage\b|ssn|social security|emergency|guardian|parent|instagram|snapchat|linkedin|venmo|zelle|password|allerg|medical|dietary/i;
+const PRIVATE_HEADER = /e-?mail|phone|cell|mobile|whats ?app|address|street|zip|postal|birth|dob|\bage\b|ssn|social security|emergency|guardian|parent|instagram|snapchat|linkedin|venmo|zelle|paypal|bank|payment|card number|routing|cvv|iban|password|allerg|medical|dietary/i;
 
 
 export interface SheetFormatOptions {
@@ -195,6 +195,7 @@ export interface SheetFormatOptions {
   startCol?: number;
   /** Treat the first row as headers (used for private-column detection). Default true when startRow is 1. */
   headerRow?: boolean;
+  headers?: string[];
   maxRows?: number;
   maxChars?: number;
 }
@@ -208,7 +209,7 @@ export function formatSheetValues(values: unknown[][], opts: SheetFormatOptions 
   const startCol = opts.startCol ?? 0;
   const maxRows = opts.maxRows ?? 200;
   const maxChars = opts.maxChars ?? 14_000;
-  const header = (opts.headerRow ?? startRow === 1) ? (values[0] ?? []).map((c) => String(c ?? "")) : [];
+  const header = opts.headers ?? ((opts.headerRow ?? startRow === 1) ? (values[0] ?? []).map((c) => String(c ?? "")) : []);
   const width = Math.max(0, ...values.map((r) => r.length));
   const keep: number[] = [];
   const dropped: string[] = [];
@@ -275,7 +276,15 @@ export async function readSheet(spreadsheetId: string, range?: string | null): P
   const tabName = start.tab ?? tabs[0]?.title ?? "";
   const tab = tabs.find((t) => t.title === tabName);
   const values = (data.values ?? []) as unknown[][];
-  const f = formatSheetValues(values, { startRow: start.row, startCol: start.col, maxRows: range ? 400 : 50 });
+  let headers: string[] | undefined;
+  if (start.row > 1 && values.length) {
+    // A range beginning below row one must not bypass private column removal.
+    const end = start.col + Math.max(1, ...values.map(r => r.length)) - 1;
+    const first = quoteTab(tabName) + "!" + columnLetter(start.col) + "1:" + columnLetter(end) + "1";
+    const header = await gget("https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/" + encodeURIComponent(first));
+    headers = (header.values?.[0] ?? []).map(String);
+  }
+  const f = formatSheetValues(values, { headers, startRow: start.row, startCol: start.col, maxRows: range ? 400 : 50 });
   return { spreadsheetId: id, title, url: sheetUrl(id, tab?.sheetId), tabs, tab: tabName, range: actual, ...f };
 }
 

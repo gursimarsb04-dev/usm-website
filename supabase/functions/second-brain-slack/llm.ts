@@ -1,7 +1,8 @@
 // Claude calls for the Slack bot: query rewriting, card generation, 250-word shortening.
 // Structured JSON output via output_config.format (Claude Opus 5.5 rejects forced tool_choice).
-// Failure ladder per call: configured model -> claude-haiku-4-5 (what the live bot already uses)
-// with structured output -> claude-haiku-4-5 with JSON-in-text. So a model/feature issue degrades, not breaks.
+import { RECORD_TOOLS, routeEvidence } from "./evidence.ts";
+import { estimateCostCents } from "../_shared/agent-budget.ts";
+import { redactPII } from "./pii.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@1.23.0";
 import {
   capabilitiesNote,
@@ -19,12 +20,9 @@ import { truncate, wordCount, type Workflow, WORKFLOWS } from "./text.ts";
 
 export const DRAFT_MODEL = Deno.env.get("SECOND_BRAIN_DRAFT_MODEL") ?? "claude-opus-5-5";
 export const FAST_MODEL = Deno.env.get("SECOND_BRAIN_FAST_MODEL") ?? "claude-haiku-5-5";
-const LEGACY_MODEL = "claude-haiku-4-5";
+const SUMMARY_MODEL = Deno.env.get("USM_SUMMARY_MODEL") ?? "claude-sonnet-5-5";
 type Effort = "low" | "medium" | "high";
 const DRAFT_EFFORT = (Deno.env.get("SECOND_BRAIN_DRAFT_EFFORT") ?? "medium") as Effort;
-
-/** Models that accept the server-side refusal fallback (`fallbacks: "default"`). */
-const SERVER_FALLBACK_MODELS = /^claude-(opus-5-5|opus-5|sonnet-5-5|fable-5-[12])$/;
 
 let client: Anthropic | null = null;
 function anthropic(): Anthropic {
@@ -45,6 +43,7 @@ interface JsonCall {
   schema: Record<string, any>;
   maxTokens: number;
   effort: Effort;
+  ctx?: ToolContext;
 }
 
 class ModelOutputError extends Error {}
@@ -67,70 +66,38 @@ function parseJson<T>(text: string): T {
   }
 }
 
-async function attempt(call: JsonCall, mode: "primary" | "legacy" | "legacy_text"): Promise<string> {
+// Opus handles refusals server-side. Only retry availability failures on
+// Haiku, preserving tool schemas and structured output on both paths.
+// deno-lint-ignore no-explicit-any
+async function requestMessage(params: any, ctx?: ToolContext) {
   const c = anthropic();
-  const format = { type: "json_schema" as const, schema: call.schema };
-  if (mode === "primary") {
-    if (SERVER_FALLBACK_MODELS.test(call.model)) {
-      const r = await c.beta.messages.create({
-        model: call.model,
-        max_tokens: call.maxTokens,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        output_config: { effort: call.effort, format },
-        system: call.system,
-        messages: call.messages,
-      });
-      return readText(r);
-    }
-    const r = await c.messages.create({
-      model: call.model,
-      max_tokens: call.maxTokens,
-      output_config: { effort: call.effort, format },
-      system: call.system,
-      messages: call.messages,
-    });
-    return readText(r);
+  const send = async (model: string) => {
+    const args = { ...params, model };
+    const r = model === "claude-opus-5-5"
+      ? await c.beta.messages.create({ ...args, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
+      : await c.messages.create(args);
+    if (ctx) ctx.costCents += estimateCostCents(r.model ?? model, r.usage);
+    return r;
+  };
+  try {
+    return await send(params.model);
+  } catch (e) {
+    const unavailable = e instanceof Anthropic.APIConnectionError ||
+      (e instanceof Anthropic.APIError && (e.status === 408 || e.status === 429 || (e.status ?? 0) >= 500));
+    if (!unavailable || params.model === FAST_MODEL) throw e;
+    console.warn(params.model, "unavailable, retrying on", FAST_MODEL);
+    return await send(FAST_MODEL);
   }
-  if (mode === "legacy") {
-    const r = await c.messages.create({
-      model: LEGACY_MODEL,
-      max_tokens: Math.min(call.maxTokens, 8000),
-      output_config: { format },
-      system: call.system,
-      messages: call.messages,
-    });
-    return readText(r);
-  }
-  const r = await c.messages.create({
-    model: LEGACY_MODEL,
-    max_tokens: Math.min(call.maxTokens, 8000),
-    system: call.system + "\n\nReturn ONLY one JSON object (no prose, no code fences) that matches this JSON Schema:\n" +
-      JSON.stringify(call.schema),
-    messages: call.messages,
-  });
-  return readText(r);
 }
 
 async function callJson<T>(call: JsonCall, label: string): Promise<T> {
-  const modes: ("primary" | "legacy" | "legacy_text")[] = call.model === LEGACY_MODEL
-    ? ["legacy", "legacy_text"]
-    : ["primary", "legacy", "legacy_text"];
-  let lastErr: unknown = null;
-  for (const mode of modes) {
-    const started = Date.now();
-    try {
-      const out = parseJson<T>(await attempt(call, mode));
-      console.log(label, "ok via", mode === "primary" ? call.model : LEGACY_MODEL + "/" + mode, "in", Date.now() - started, "ms");
-      return out;
-    } catch (e) {
-      lastErr = e;
-      const status = e instanceof Anthropic.APIError ? " HTTP " + e.status : "";
-      console.error(label, "failed via", mode + status + ":", (e as Error).message);
-      if (e instanceof Anthropic.AuthenticationError) break; // a bad key will not get better on retry
-    }
-  }
-  throw lastErr instanceof Error ? lastErr : new Error(label + " failed");
+  const r = await requestMessage({
+    model: call.model, max_tokens: call.maxTokens,
+    output_config: { effort: call.effort, format: { type: "json_schema", schema: call.schema } },
+    system: call.system, messages: call.messages,
+  }, call.ctx);
+  console.log(label, "via", r.model ?? call.model);
+  return parseJson<T>(readText(r));
 }
 
 /** Ensure the history alternates and ends with assistant, then append the final user turn. */
@@ -146,11 +113,12 @@ export async function rewriteQuery(
   history: HistoryMessage[],
   latest: string,
   lastWorkflow: Workflow | null,
+  ctx?: ToolContext,
 ): Promise<{ query: string; workflow: Workflow | null }> {
-  const transcript = history.slice(-8).map((h) => (h.role === "assistant" ? "Bot: " : "") + truncate(h.content, 1500)).join("\n\n");
+  const transcript = history.slice(-8).map((h) => (h.role === "assistant" ? "Bot: " : "") + truncate(redactPII(h.content).text, 1500)).join("\n\n");
   try {
     const out = await callJson<{ standalone_query: string; workflow: string }>({
-      model: FAST_MODEL,
+      model: FAST_MODEL, ctx,
       system: REWRITE_SYSTEM,
       messages: [{
         role: "user",
@@ -163,7 +131,7 @@ export async function rewriteQuery(
     }, "rewriteQuery");
     const q = String(out.standalone_query ?? "").trim();
     const w = WORKFLOWS.includes(out.workflow as Workflow) ? (out.workflow as Workflow) : null;
-    return { query: q || latest, workflow: w };
+    return { query: redactPII(q || latest).text, workflow: w };
   } catch {
     return { query: latest, workflow: null };
   }
@@ -184,6 +152,7 @@ export interface ToolOptions {
 export interface GenerateArgs {
   history: HistoryMessage[];
   question: string;
+  pageContext?: string;
   userId: string | null;
   contextText: string;
   websiteCopy: string;
@@ -216,7 +185,16 @@ export function buildUserTurn(args: GenerateArgs, liveToolsUnavailable = false):
     web: Boolean(t?.web) && !liveToolsUnavailable,
     grantCheck: Boolean(t?.grantCheck) && !liveToolsUnavailable,
   }));
-  if (liveToolsUnavailable && t?.ctx.transcript.length) {
+  if (t && !liveToolsUnavailable) {
+    const route = routeEvidence(args.question);
+    const first = route === "query_records" && !t.ctx.isDirector ? "get_metric" : route;
+    if (!t.ctx.isDirector) parts.push("Private record lookup is unavailable. Use permitted metrics and documents.");
+    parts.push("Today is " + new Date().toISOString().slice(0, 10) + ". " +
+      "For a fresh lookup use " + (first === "search_drive" && !t.drive ? "search_docs" : first) +
+      " first unless the requested evidence is already in thread memory or tool results. Use the tools before answering. " +
+      "If the question is a lookup, use answer workflow even for grant or event questions.");
+  }
+  if (t?.ctx.transcript.length) {
     parts.push("", "LIVE TOOL RESULTS ALREADY GATHERED FOR THIS MESSAGE (cite by their SOURCE number):", truncate(t.ctx.transcript.join("\n\n"), 20_000));
   }
   parts.push(
@@ -225,16 +203,20 @@ export function buildUserTurn(args: GenerateArgs, liveToolsUnavailable = false):
     args.historical ? "The director is asking about history/past status: Outdated records may be discussed, labeled as Outdated." : "Do not present Outdated records as active.",
     "",
     "Latest message" + (args.userId ? " from <@" + args.userId + ">" : "") + ":",
-    args.question,
+    args.question + (args.pageContext ?? ""),
   );
   return parts.join("\n");
+}
+
+export function answerModel(question: string) {
+  return /\b(summarize|summarise|summary|recap|briefing)\b/i.test(question) ? SUMMARY_MODEL : DRAFT_MODEL;
 }
 
 export async function generateCard(args: GenerateArgs): Promise<GeneratedCard> {
   const isDraft = args.workflowHint !== "answer";
   const t = args.tools;
-  const effort: Effort = isDraft ? DRAFT_EFFORT : (t && (t.drive || t.web) ? "medium" : "low");
-  if (t && (t.drive || t.web || t.grantCheck)) {
+  const effort: Effort = isDraft ? DRAFT_EFFORT : "medium";
+  if (t) {
     try {
       return await generateWithTools(args, t, effort, true);
     } catch (e) {
@@ -253,7 +235,7 @@ export async function generateCard(args: GenerateArgs): Promise<GeneratedCard> {
     }
   }
   const out = await callJson<CardOutput>({
-    model: DRAFT_MODEL,
+    model: answerModel(args.question), ctx: t?.ctx,
     system: SYSTEM_PROMPT,
     messages: withFinalUser(args.history, buildUserTurn(args, Boolean(t))),
     schema: CARD_SCHEMA,
@@ -282,7 +264,7 @@ const BUDGET_SPENT = "Tool budget for this Slack reply is used up. Do not call m
 async function generateWithTools(args: GenerateArgs, opts: ToolOptions, effort: Effort, structured: boolean): Promise<GeneratedCard> {
   const ctx = opts.ctx;
   // deno-lint-ignore no-explicit-any
-  const tools: any[] = [];
+  const tools: any[] = RECORD_TOOLS.filter(t => t.name !== "query_records" || ctx.isDirector);
   if (opts.drive) tools.push(...driveTools(opts.knownSheets ?? []));
   if (opts.grantCheck) tools.push(GRANT_CHECK_TOOL);
   if (opts.web) tools.push(WEB_SEARCH_TOOL);
@@ -294,23 +276,21 @@ async function generateWithTools(args: GenerateArgs, opts: ToolOptions, effort: 
   const webResults = new Map<string, string>();
   let rounds = 0;
   let resumes = 0;
-  const c = anthropic();
   const started = Date.now();
 
   for (let guard = 0; guard < MAX_TOOL_ROUNDS + MAX_PAUSE_RESUMES + 2; guard++) {
     // deno-lint-ignore no-explicit-any
     const params: any = {
-      model: DRAFT_MODEL,
+      model: answerModel(args.question),
       max_tokens: 16000,
       output_config: structured ? { effort, format: { type: "json_schema", schema: CARD_SCHEMA } } : { effort },
       system: structured ? SYSTEM_PROMPT : SYSTEM_PROMPT + JSON_IN_TEXT + JSON.stringify(CARD_SCHEMA),
-      tools,
+      tools: tools.map(t => t.type ? t : { ...t, strict: true }),
+      tool_choice: { type: "auto" },
       messages,
     };
     // deno-lint-ignore no-explicit-any
-    const resp: any = SERVER_FALLBACK_MODELS.test(DRAFT_MODEL)
-      ? await c.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
-      : await c.messages.create(params);
+    const resp: any = await requestMessage(params, ctx);
     collectWebResults(resp.content, webResults);
 
     if (resp.stop_reason === "pause_turn") {
@@ -358,25 +338,26 @@ function collectWebResults(content: any[], into: Map<string, string>) {
 function normalizeCard(o: Partial<CardOutput>, hint: Workflow): CardOutput {
   const wc = o.website_change ?? ({} as CardOutput["website_change"]);
   const ad = o.ad_set ?? ({} as CardOutput["ad_set"]);
-  const arr = (v: unknown) => (Array.isArray(v) ? v.map(String).filter((s) => s.trim()) : []);
+  const safe = (v: unknown) => redactPII(String(v ?? "")).text.replaceAll("—", "-");
+  const arr = (v: unknown) => (Array.isArray(v) ? v.map(safe).filter((s) => s.trim()) : []);
   return {
     workflow: WORKFLOWS.includes(o.workflow as Workflow) ? (o.workflow as Workflow) : hint,
-    title: truncate(String(o.title ?? "").trim() || "USM Second Brain", 140),
-    body: String(o.body ?? "").trim(),
+    title: truncate(safe(o.title ?? "").trim() || "USM Second Brain", 140),
+    body: safe(o.body ?? "").trim(),
     sources_used: Array.isArray(o.sources_used) ? o.sources_used.map(Number).filter(Number.isInteger) : [],
     needs_director_confirmation: Boolean(o.needs_director_confirmation),
-    drive_image_file_id: String(o.drive_image_file_id ?? "").replace(/[^A-Za-z0-9_-]/g, ""),
+    drive_image_file_id: safe(o.drive_image_file_id ?? "").replace(/[^A-Za-z0-9_-]/g, ""),
     website_change: {
-      target_page: String(wc.target_page ?? ""),
-      target_section: String(wc.target_section ?? ""),
-      change_summary: String(wc.change_summary ?? ""),
-      current_copy: String(wc.current_copy ?? ""),
-      proposed_copy: String(wc.proposed_copy ?? ""),
+      target_page: safe(wc.target_page ?? ""),
+      target_section: safe(wc.target_section ?? ""),
+      change_summary: safe(wc.change_summary ?? ""),
+      current_copy: safe(wc.current_copy ?? ""),
+      proposed_copy: safe(wc.proposed_copy ?? ""),
       review_flags: arr(wc.review_flags),
     },
     ad_set: {
-      campaign_theme: String(ad.campaign_theme ?? ""),
-      landing_page: String(ad.landing_page ?? ""),
+      campaign_theme: safe(ad.campaign_theme ?? ""),
+      landing_page: safe(ad.landing_page ?? ""),
       headlines: arr(ad.headlines),
       descriptions: arr(ad.descriptions),
       keywords: arr(ad.keywords),
@@ -391,7 +372,7 @@ export async function shortenTo250(title: string, content: string): Promise<{ ti
   let result = { title, body: content };
   for (let i = 0; i < 2; i++) {
     result = await callJson<{ title: string; body: string }>({
-      model: DRAFT_MODEL,
+      model: SUMMARY_MODEL,
       system: SHORTEN_SYSTEM,
       messages: [{ role: "user", content: "Title: " + title + "\n\nDraft:\n" + content + note }],
       schema: SHORTEN_SCHEMA,
@@ -413,4 +394,26 @@ export async function shortenTo250(title: string, content: string): Promise<{ ti
   const cut = kept.lastIndexOf(". ");
   const body = (cut > kept.length * 0.6 ? kept.slice(0, cut + 1) : kept.trimEnd() + "…").trim();
   return { title: result.title || title, body, words: wordCount(body) };
+}
+
+// Use Haiku to fill the selected read tool's input schema. An invalid plan
+// cannot bypass executeTool validation. Opus can refine an empty result.
+export async function primeLookup(query: string, ctx: ToolContext, drive: boolean) {
+  const route = routeEvidence(query);
+  if (route === "search_docs" || (route === "query_records" && !ctx.isDirector) || (route === "search_drive" && !drive)) return;
+  const tool = [...RECORD_TOOLS, ...driveTools([])].find(t => t.name === route);
+  if (!tool) return;
+  try {
+    const input = await callJson<Record<string, unknown>>({
+      model: FAST_MODEL, ctx, effort: "low", maxTokens: 1400, schema: tool.input_schema,
+      system: "Prepare one read-only " + route + " call for today's date " + new Date().toISOString().slice(0, 10) +
+        ". " + tool.description + " Use only filters the user requested. Omit unused properties. For event attendance use list, not count. " +
+        "For training completion questions list matching chapters. Never count mentions or chapters as students. Search meetings for decisions. Search by short consecutive keywords without dates. For a photo, find its folder.",
+      messages: [{ role: "user", content: query }],
+    }, "primeLookup");
+    const result = await executeTool(route, input, ctx);
+    ctx.transcript.push(route + " " + JSON.stringify(input) + "\n" + result.content);
+  } catch {
+    console.warn("Initial lookup unavailable. Retrying in answer tool loop.");
+  }
 }

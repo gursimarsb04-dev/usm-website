@@ -27,13 +27,12 @@ import {
   updateCardBlocks,
 } from "./cards.ts";
 import { fileKind, ingestSlackFile, type SlackFile } from "./files.ts";
-import { googleConfigured } from "./google.ts";
-import { dedupeExisting, type ExistingGrant, formatExistingGrants, grantsFromRows, loadExistingGrants, wantsGrantDiscovery } from "./grant-discovery.ts";
-import { grantsChannelId, handleGrantAction, permitted, publishHome } from "./grants.ts";
-import { generateCard, rewriteQuery, shortenTo250 } from "./llm.ts";
-import { formatThreadMemory, maxIndex, offsetRows, type PriorReply, sourceMapFromRows, sourcesFromMap } from "./memory.ts";
+import { answerQuestion } from "./answer.ts";
+import { wantsGrantDiscovery } from "./grant-discovery.ts";
+import { grantsChannelId, handleGrantAction, isListedDirector, permitted, publishHome } from "./grants.ts";
+import { rewriteQuery, shortenTo250 } from "./llm.ts";
+import { type PriorReply, requiresDirector } from "./memory.ts";
 import { describeRedactions, redactPII } from "./pii.ts";
-import { formatContext, retrieve } from "./retrieval.ts";
 import { downloadDriveImage, ToolContext } from "./tools.ts";
 import {
   type Block,
@@ -60,8 +59,6 @@ import {
   getOutput,
   getTrackedThread,
   loadThreadReplies,
-  loadKnownSheets,
-  loadWebsiteCopy,
   setStagedMessageTs,
   trackThread,
   updateOutput,
@@ -153,7 +150,7 @@ async function respond(event: any, bot: string | null) {
 
   await react(channel, ts, "eyes");
   try {
-    const question = stripMentions(String(event.text ?? ""));
+    const question = redactPII(stripMentions(String(event.text ?? ""))).text;
     if (isHelpRequest(question)) {
       await postCard(channel, threadTs, helpCard(), "USM Second Brain: what I can do");
       await trackThread(channel, threadTs, null);
@@ -178,11 +175,20 @@ async function respond(event: any, bot: string | null) {
     }
 
     const inThread = Boolean(event.thread_ts) && event.thread_ts !== event.ts;
-    const [history, tracked, priorReplies] = await Promise.all([
-      inThread ? fetchThreadHistory(channel, threadTs, ts, bot) : Promise.resolve([] as HistoryMessage[]),
+    const ctx = new ToolContext(1);
+    ctx.isDirector = isListedDirector(event.user);
+    if (!ctx.isDirector && event.user) {
+      const { data } = await adminClient().rpc("agent_profile_for_slack", { p_slack: event.user });
+      ctx.isDirector = ["director", "usm_admin"].includes(data?.role);
+    }
+    const [tracked, priorReplies] = await Promise.all([
       inThread ? getTrackedThread(channel, threadTs) : Promise.resolve(null),
       inThread ? loadThreadReplies(channel, threadTs) : Promise.resolve([] as PriorReply[]),
     ]);
+    // Avoid replaying restricted figures in bot turns during query rewriting.
+    const allowedReplies = ctx.isDirector ? undefined : new Set(priorReplies
+      .filter(r => !r.sources.some(requiresDirector)).map(r => r.message_ts));
+    const history: HistoryMessage[] = inThread ? await fetchThreadHistory(channel, threadTs, ts, bot, 15, allowedReplies) : [];
 
     // Decide the workflow and a good search query.
     // In #grants, anything the router doesn't place is a grants request.
@@ -201,46 +207,10 @@ async function respond(event: any, bot: string | null) {
     const discovery = (workflow === "grants" || routed === null) && wantsGrantDiscovery(question);
     if (discovery) workflow = "grants";
 
-    const drive = googleConfigured();
-    const [retrieval, websiteCopy, pipelineGrants, knownSheets] = await Promise.all([
-      retrieve(searchQuery, workflow),
-      workflow === "website" ? loadWebsiteCopy() : Promise.resolve(""),
-      discovery ? loadExistingGrants() : Promise.resolve([] as ExistingGrant[]),
-      drive ? loadKnownSheets() : Promise.resolve([]),
-    ]);
-
-    // Thread citation memory: the latest reply's numbered sources keep their numbers; new excerpts follow.
-    const prior = priorReplies[0]?.sources ?? [];
-    const rows = offsetRows(retrieval.rows, maxIndex(prior));
-    const newEntries = sourceMapFromRows(rows);
-    const existingGrants = discovery ? dedupeExisting([...pipelineGrants, ...grantsFromRows(rows)]) : [];
-    const ctx = new ToolContext(Math.max(maxIndex(prior), maxIndex(newEntries)) + 1, existingGrants);
-
-    const gen = await generateCard({
-      history,
-      question,
-      userId: event.user ?? null,
-      contextText: formatContext(rows),
-      websiteCopy,
-      workflowHint: workflow,
-      historical: retrieval.historical,
-      threadMemory: formatThreadMemory(priorReplies, question),
-      existingGrants: discovery ? formatExistingGrants(existingGrants) : undefined,
-      tools: { drive, web: discovery, grantCheck: discovery, knownSheets, ctx },
+    const { raw, sources, sourceMap } = await answerQuestion({
+      ctx,
+      history, priorReplies, question, searchQuery, workflow, discovery, userId: event.user ?? null,
     });
-    const raw = gen.card;
-    for (const w of gen.webSources.slice(0, 8)) {
-      raw.sources_used.push(ctx.addSource({ title: w.title, url: w.url, snippet: "", kind: "web" }));
-    }
-    if (ctx.calls.length) console.log("tool calls:", JSON.stringify(ctx.calls));
-    // Output-side PII pass (belt and braces on top of the prompt rules).
-    raw.body = redactPII(raw.body).text;
-    raw.website_change.proposed_copy = redactPII(raw.website_change.proposed_copy).text;
-
-    const cited = new Set(raw.sources_used);
-    // Stored with the reply so a later "where did you get that?" resolves against exactly these excerpts.
-    const sourceMap = [...prior.filter((e) => cited.has(e.index)), ...newEntries, ...ctx.sources];
-    const sources = sourcesFromMap([...newEntries, ...prior, ...ctx.sources], raw.sources_used);
     const preview = buildCard(raw, sources, null);
     const outputId = await createOutput({
       category: categoryFor(raw.workflow),
@@ -349,7 +319,7 @@ async function fileBraindump(event: any, teamId: string | undefined) {
 
   const files = (Array.isArray(event.files) ? event.files : []) as SlackFile[];
   for (const f of files) {
-    const name = String(f.name ?? f.title ?? "file");
+    const name = redactPII(String(f.name ?? f.title ?? "file")).text;
     if (!fileKind(f)) {
       await slackApi("chat.postMessage", { channel, thread_ts: ts, text: "Skipped " + name, blocks: fileSkippedCard(name, "only .txt, .md and .pdf files are filed for now") });
       continue;
@@ -427,7 +397,7 @@ async function handleBlockActions(payload: any) {
         {
           source_type: "slack",
           external_id: "slack-saved-output:" + output.id,
-          title: "Director-approved: " + output.title,
+          title: "Director-approved: " + redactPII(output.title).text,
           source_url: permalink(channel, messageTs),
           trust_level: "verified",
           currency: "Current",
@@ -476,6 +446,7 @@ async function handleBlockActions(payload: any) {
       await react(channel, messageTs, "eyes");
       try {
         const short = await shortenTo250(output.title, output.content);
+        short.title = redactPII(short.title).text;
         short.body = redactPII(short.body).text;
         const childId = await createOutput({
           category: output.category,

@@ -47,7 +47,7 @@ Deno.test("toSlackMrkdwn converts markdown the model may emit", () => {
   assertEquals(out, "*Need Statement*\n*Bold* and <https://www.unitedsikhmovement.org|site>\n• item");
 });
 
-Deno.test("redactPII removes personal contact details but keeps org email, EIN and grant budgets", () => {
+Deno.test("redactPII removes all contact details but keeps EIN and grant budgets", () => {
   const r = redactPII(
     "Email jane.doe@gmail.com or call (916) 555-0123. Org: info@unitedsikhmovement.org. EIN 81-5233460. " +
       "She lives at 1234 Elm Street, Apt 5. The donor gave $5,000 last spring. Program budget: $12,000 for travel.",
@@ -56,10 +56,10 @@ Deno.test("redactPII removes personal contact details but keeps org email, EIN a
   assert(!r.text.includes("555-0123"));
   assert(!r.text.includes("1234 Elm Street"));
   assert(!r.text.includes("$5,000"));
-  assertStringIncludes(r.text, "info@unitedsikhmovement.org");
+  assert(!r.text.includes("info@unitedsikhmovement.org"));
   assertStringIncludes(r.text, "81-5233460");
   assertStringIncludes(r.text, "$12,000");
-  assertEquals(r.kinds, { email: 1, phone: 1, address: 1, donor_amount: 1 });
+  assertEquals(r.kinds, { email: 2, phone: 1, address: 1, donor_amount: 1 });
 });
 
 Deno.test("chunkText splits at paragraph boundaries under the size", () => {
@@ -160,6 +160,7 @@ Deno.test("website card renders preview fields, staging notice and approve butto
   const text = JSON.stringify(built.blocks);
   assertStringIncludes(text, "https://www.unitedsikhmovement.org/about");
   assertStringIncludes(text, "Staged only");
+  assertStringIncludes(text, "/portal/review");
   assertStringIncludes(text, "approve_staged_update");
   assertStringIncludes(built.content, "Proposed copy:\nNew intro");
   assert(built.needsConfirm);

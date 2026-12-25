@@ -139,6 +139,7 @@ export async function fetchThreadHistory(
   currentTs: string,
   botId: string | null,
   max = 15,
+  allowedReplies?: ReadonlySet<string | null>,
 ): Promise<HistoryMessage[]> {
   const r = await slackRead("conversations.replies", { channel, ts: threadTs, limit: 200, inclusive: true });
   if (!r.ok || !Array.isArray(r.messages)) return [];
@@ -150,6 +151,7 @@ export async function fetchThreadHistory(
   const turns: HistoryMessage[] = [];
   for (const m of msgs) {
     const isBot = Boolean(m.bot_id) || (botId !== null && m.user === botId);
+    if (isBot && allowedReplies && !allowedReplies.has(m.ts)) continue;
     let text = messageText(m);
     if (!text) continue;
     text = truncate(text, 6000);
@@ -251,7 +253,7 @@ export async function uploadImageToThread(
   const step1 = await slackRead("files.getUploadURLExternal", { filename, length: bytes.byteLength });
   if (!step1.ok || !step1.upload_url || !step1.file_id) return { ok: false, error: step1.error ?? "no_upload_url" };
   try {
-    const up = await fetch(String(step1.upload_url), { method: "POST", body: new Blob([bytes as Uint8Array<ArrayBuffer>]), headers: { "Content-Type": "application/octet-stream" } });
+    const up = await fetch(String(step1.upload_url), { method: "POST", body: new Blob([bytes.slice()]), headers: { "Content-Type": "application/octet-stream" } });
     if (!up.ok) return { ok: false, error: "upload HTTP " + up.status };
   } catch (e) {
     return { ok: false, error: (e as Error).message };
