@@ -8,13 +8,15 @@ import { redactPII } from "../../second-brain-slack/pii.ts";
 import { routeWorkflow } from "../../second-brain-slack/text.ts";
 import { executeTool, ToolContext } from "../../second-brain-slack/tools.ts";
 import { splitPortalQuestion } from "../../usm-agent/portal.ts";
-import { SUMMARY_ATTEMPTS, summaryFailure } from "../../usm-summaries/lib.ts";
-import { generateDrafts } from "../../usm-marketing/draft-model.ts";
+import { providerUnavailable, SUMMARY_ATTEMPTS, summaryFailure } from "../../usm-summaries/lib.ts";
+import { draftAttempts, generateDrafts } from "../../usm-marketing/draft-model.ts";
 
 for (
   const text of [
     "Spring 2026 Blood Drive",
     "Fall 2025 Food Drive",
+    "150 Students Joined Blood Drive",
+    "100 Students Food Drive",
     "3 Teams Won First Place",
     "45 Students Are On The Way",
     "October 120 Members Joined Our Drive",
@@ -39,6 +41,8 @@ Deno.test("sensitive dates, payment numbers and phone numbers are still redacted
       "Card: 4000 0000 0000 0000",
       "123 Elm Street",
       "123 Main Drive",
+      "100 Students Food Drive, Boston",
+      "123 Blood Drive",
       "42 Main Court, Boston",
       "https://wa.me/14155550100",
       "wa.me/+14155550100",
@@ -74,6 +78,8 @@ Deno.test("figure checks preserve headings, shared citations and formatted times
 Deno.test("only attendance questions trigger the 13Hacks cross-check", () => {
   assert(!asksAbout13HacksAttendance("How many sponsors did 13Hacks have?"));
   assert(asksAbout13HacksAttendance("How many people attended 13Hacks?"));
+  assert(asksAbout13HacksAttendance("How many people came to 13Hacks?"));
+  assert(!asksAbout13HacksAttendance("How many people came to 13Hacks 2025?"));
 });
 
 Deno.test("portal page text reaches the answer without influencing search, routing or model choice", () => {
@@ -169,23 +175,37 @@ Deno.test("record tools disclose truncation and incomplete backfills, including 
   }
 });
 
-Deno.test("marketing discards partial and declined drafts before using the next model", async () => {
-  const models: string[] = [];
-  const send = (async (_url, init) => {
-    const call = JSON.parse(String(init?.body));
-    models.push(call.model);
-    assert(init?.signal instanceof AbortSignal);
-    assertEquals(call.max_tokens, 16000);
-    assertEquals(call.output_config.format.type, "json_schema");
-    assertEquals(call.tool_choice, undefined);
-    const stop_reason = ["max_tokens", "refusal", "end_turn"][models.length - 1];
-    const text = JSON.stringify({ posts: [stop_reason], needs_human: [] });
-    return Response.json({ stop_reason, content: [{ type: "text", text }] });
+Deno.test("marketing reserves most of its budget for the primary and retries once", async () => {
+  const primary = "claude-opus-5-5";
+  const fallback = "claude-haiku-5-5";
+  assertEquals(draftAttempts(primary).map((a) => a.timeout), [85_000, 20_000]);
+  assertEquals(draftAttempts(fallback).length, 1);
+  for (const failure of ["max_tokens", "refusal"]) {
+    const models: string[] = [];
+    const send = (async (_url, init) => {
+      const call = JSON.parse(String(init?.body));
+      models.push(call.model);
+      assert(init?.signal instanceof AbortSignal);
+      assertEquals(call.max_tokens, models.length === 1 ? 16000 : 4096);
+      assertEquals(call.output_config.effort, models.length === 1 ? "high" : "medium");
+      assertEquals(call.output_config.format.type, "json_schema");
+      assertEquals(call.tool_choice, undefined);
+      const stop_reason = models.length === 1 ? failure : "end_turn";
+      const text = JSON.stringify({ posts: [stop_reason], needs_human: [] });
+      return Response.json({ stop_reason, content: [{ type: "text", text }] });
+    }) as typeof fetch;
+    const drafts = await generateDrafts(primary, "test", "system", "draft", {}, send);
+    assertEquals(models, [primary, fallback]);
+    assertEquals(drafts.input.posts, ["end_turn"]);
+    assertEquals(drafts.model, fallback);
+  }
+  let calls = 0;
+  const unavailable = (async () => {
+    calls++;
+    return new Response(null, { status: 503 });
   }) as typeof fetch;
-  const drafts = await generateDrafts("claude-opus-5-5", "test", "system", "draft", {}, send);
-  assertEquals(models, ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]);
-  assertEquals(drafts.input.posts, ["end_turn"]);
-  assertEquals(drafts.model, "claude-haiku-5-5");
+  await assertRejects(() => generateDrafts(primary, "test", "system", "draft", {}, unavailable));
+  assertEquals(calls, 2);
 });
 
 Deno.test("Opus availability failures use Haiku with the original output schema", async () => {
@@ -250,6 +270,22 @@ Deno.test("isolate a crashing page, count only its attempts and advance after th
     assertEquals(calls, [["one", "broken", "three"], ["one"], ["broken"], ["three"]]);
     assertEquals(result.failures.map((f) => [f.id, f.attempt]), [["broken", i]]);
     assertEquals(result.advance, i === 3);
+  }
+  assertEquals(state, {});
+});
+
+Deno.test("two failures out of two advance after three attempts only with a healthy control", async () => {
+  const state = {};
+  const badPages = pages.slice(0, 2);
+  const run = (healthy: boolean) => syncBatch(
+    badPages, state, async (p) => p.id, async (ids) => ids.map(() => ({ ok: false })), async () => healthy,
+  );
+  await assertRejects(() => run(false));
+  assertEquals(state, {});
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const result = await run(true);
+    assertEquals(result.failures.map((f) => [f.id, f.attempt, f.skipped]), badPages.map((p) => [p.id, attempt, attempt === 3]));
+    assertEquals(result.advance, attempt === 3);
   }
   assertEquals(state, {});
 });
@@ -357,6 +393,14 @@ Deno.test("non-directors cannot discover, read or reuse director metrics", async
     globalThis.fetch = saved;
     env.forEach((k, i) => prior[i] === undefined ? Deno.env.delete(k) : Deno.env.set(k, prior[i]!));
   }
+});
+
+Deno.test("summary retries distinguish provider outages from rejected records", () => {
+  for (const status of [401, 402, 403, 408, 429, 500, 503, 529]) assert(providerUnavailable({ status }));
+  assert(providerUnavailable({ status: 400, message: "Your credit balance is too low" }));
+  assert(providerUnavailable(new Error("billing_error")));
+  assert(!providerUnavailable({ status: 400, message: "Invalid input" }));
+  assert(!providerUnavailable(new Error("Incomplete summary: max_tokens")));
 });
 
 Deno.test("summary failures defer retries without resetting stale or generated_at", () => {

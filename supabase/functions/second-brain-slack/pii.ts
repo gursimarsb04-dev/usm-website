@@ -79,6 +79,8 @@ export function redactPII(input: string): RedactionResult {
   text = text.replace(STREET, (m, house: string, suffix: string, offset: number, whole: string) => {
     const locality = /^(?:,\s*[A-Z][a-z]+|\s+[A-Z]{2}\b|\s+\d{5}\b)/.test(whole.slice(offset + m.length));
     if (!locality && /^(19|20)\d{2}$/.test(house)) return m;
+    // A turnout headline can match the same title-case pattern as a street.
+    if (!locality && /^\d+\s+(?:Students|Members|Volunteers|People)\s+(?:Joined\s+)?(?:Blood|Food|Clothing)\s+Drive$/.test(m)) return m;
     if (!locality && /^(Drive|Way|Place|Court)$/.test(suffix) &&
       (house.length < 3 || house.length > 5 || PRECEDING_DATE.test(whole.slice(0, offset)))) return m;
     bump(kinds, "address");

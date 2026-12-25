@@ -232,7 +232,7 @@ export async function publishedEvidence(keyword: string): Promise<Evidence[]> {
 }
 
 export function asksAbout13HacksAttendance(question: string) {
-  return /13\s*hacks/i.test(question) && /\b(?:attendance|attend(?:ed|ing)?|attendees?|participants?|turnout)\b/i.test(question) &&
+  return /13\s*hacks/i.test(question) && /\b(?:attendance|attend(?:ed|ing)?|attendees?|participants?|turnout|people\s+(?:came|showed up))\b/i.test(question) &&
     !/\b20(?!26)\d\d\b/.test(question);
 }
 

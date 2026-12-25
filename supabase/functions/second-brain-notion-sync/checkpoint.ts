@@ -48,9 +48,9 @@ export async function syncBatch<T extends Page, I>(
       if (!results[i]?.ok) failed.set(page, "chunk ingest");
     }
   }
-  // Do not charge an outage to every page. A singleton has no healthy
-  // sibling, so check the same pipeline with a separate real Notion page.
-  if (pages.length && failed.size === pages.length && !(pages.length === 1 && await healthyControl?.())) {
+  // If nothing in the batch worked, verify the pipeline with a separate
+  // real page before charging attempts to any of these pages.
+  if (pages.length && failed.size === pages.length && !(await healthyControl?.())) {
     throw new Error("No page succeeded. Retrying the batch without consuming page attempts.");
   }
   const failures = [];

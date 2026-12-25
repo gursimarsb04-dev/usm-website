@@ -1,5 +1,15 @@
 import { redactPII } from "../second-brain-slack/pii.ts";
 
+// Keep generation within 105s of the 150s automation timeout. Leave the
+// remaining time for context gathering and sequential Notion writes.
+export function draftAttempts(primary: string) {
+  const attempts = [{ model: primary, timeout: 85_000, tokens: 16_000 }];
+  if (primary !== "claude-haiku-5-5") {
+    attempts.push({ model: "claude-haiku-5-5", timeout: 20_000, tokens: 4096 });
+  }
+  return attempts;
+}
+
 // A failed attempt never reaches the Notion writer. Only parse a complete
 // structured response, and preserve the actual model name for run logs.
 export async function generateDrafts(
@@ -11,16 +21,16 @@ export async function generateDrafts(
   send = fetch,
 ) {
   const errors: string[] = [];
-  for (const model of new Set([primary, "claude-sonnet-5-5", "claude-haiku-5-5"])) {
+  for (const { model, timeout, tokens } of draftAttempts(primary)) {
     try {
       const res = await send("https://api.anthropic.com/v1/messages", {
         method: "POST",
-        signal: AbortSignal.timeout(35_000),
+        signal: AbortSignal.timeout(timeout),
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model,
-          max_tokens: 16000,
-          system,
+          max_tokens: tokens,
+          system: model === primary ? system : system + "\nKeep every requested post concise. Use brief production notes.",
           output_config: { effort: model === "claude-haiku-5-5" ? "medium" : "high", format: { type: "json_schema", schema } },
           messages: [{ role: "user", content: redactPII(user).text }],
         }),

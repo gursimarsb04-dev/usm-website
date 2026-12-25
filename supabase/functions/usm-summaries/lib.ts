@@ -24,6 +24,15 @@ export function checkSummary(text: string, input: unknown): Checked {
   return { ok: true, summary: s };
 }
 
+// Provider-wide failures say nothing about the current record. Leave the
+// queue intact so the next scheduled run can resume after service recovers.
+export function providerUnavailable(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const { status, message } = error as { status?: number; message?: string };
+  return (typeof status === "number" && (status >= 500 || [401, 402, 403, 408, 429].includes(status))) ||
+    /\bbilling(?:_error)?\b|credit balance|insufficient credits/i.test(message ?? "");
+}
+
 // Stop retrying unchanged inputs after four failures. A source edit resets
 // the counter in migration 031. Do not write stale here: that resets retries.
 export const SUMMARY_ATTEMPTS = 4;

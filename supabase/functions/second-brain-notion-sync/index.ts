@@ -234,7 +234,7 @@ async function sync() {
   const skipped: string[] = [];
   let processed = 0;
   let failures = 0;
-  // Use a normal standalone page only when a singleton cannot be distinguished
+  // Use a normal standalone page only when an entirely failed batch is indistinguishable
   // from a service outage. Do not write synthetic documents to the index.
   const healthyControl = async () => {
     const hub = PAGES[0];

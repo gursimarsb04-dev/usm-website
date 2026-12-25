@@ -8,7 +8,7 @@
 //   ?limit=N   records per run (default 25, max 100)
 import Anthropic from "npm:@anthropic-ai/sdk@1.23.0";
 import { adminClient, timingSafeEqual } from "../second-brain-slack/brain.ts";
-import { checkSummary, inputHash, SUMMARY_ATTEMPTS, summaryFailure, SUMMARY_SYSTEM } from "./lib.ts";
+import { checkSummary, inputHash, providerUnavailable, SUMMARY_ATTEMPTS, summaryFailure, SUMMARY_SYSTEM } from "./lib.ts";
 
 const MODEL = Deno.env.get("USM_SUMMARY_MODEL") ?? "claude-sonnet-5-5";
 const json = (b: unknown, status = 200) => Response.json(b, { status });
@@ -65,6 +65,9 @@ Deno.serve(async (req) => {
       }).match(key);
       written++;
     } catch (e) {
+      if (e instanceof Anthropic.APIConnectionError || providerUnavailable(e)) {
+        return json({ error: "Summary provider unavailable", written, unchanged, failed }, 503);
+      }
       failed++;
       await db.from("record_summaries").update(summaryFailure(row.attempt_count, (e as Error).message)).match(key).eq("stale", true);
     }
