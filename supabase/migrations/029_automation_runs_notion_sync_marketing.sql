@@ -68,7 +68,7 @@ do $$
 begin
   perform cron.unschedule(jobname) from cron.job
    where jobname in ('second_brain_notion_sync', 'marketing_weekly_pulse', 'marketing_daily_queue', 'marketing_newsletter_draft');
-  perform cron.schedule('second_brain_notion_sync', '*/15 * * * *',
+  perform cron.schedule('second_brain_notion_sync', '*/5 * * * *', -- incremental; idle runs take seconds
     $c$select public.invoke_automation('second-brain-notion-sync', 'sync')$c$);
   perform cron.schedule('marketing_weekly_pulse', '0 17 * * 1',
     $c$select public.invoke_automation('usm-marketing', 'weekly_pulse')$c$);

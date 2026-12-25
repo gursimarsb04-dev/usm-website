@@ -1,6 +1,6 @@
 // second-brain-notion-sync: keeps the Second Brain search index in step with Notion.
 //
-// Called every 15 minutes by pg_cron through public.invoke_automation() (migration 029), header x-cron-secret.
+// Called every 5 minutes by pg_cron through public.invoke_automation() (migration 029), header x-cron-secret.
 // For each Second Brain data source it reads pages edited since the last run (per-source watermark in
 // automation_state), turns properties + page body into text chunks, and hands them to second-brain-ingest,
 // which embeds and upserts them. A run stops at MAX_PAGES or the time budget and the next run continues.
