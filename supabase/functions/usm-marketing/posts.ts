@@ -7,10 +7,16 @@
 //   Sikhi reviewer           list, approve and request changes on posts that need Sikhi review
 //   anyone else              403
 // A post that needs Sikhi review can only reach Approved through someone in approval_reviewers, and
-// editing its copy afterwards sends it back to Draft unless the editor is a reviewer.
+// editing its copy afterwards sends it back to Draft unless the editor is a reviewer. It can only be
+// scheduled or posted while its copy is exactly what a reviewer approved. Copy that uses one of the
+// website's Sikhi terms (needs_sikhi_review, migration 021) gets the flag even if nobody ticked it.
 //
-// Every change writes an `activity` row with the person's name; approve and request changes also
-// write a decided `approvals` row (kind content_post, migration 032).
+// Order of every change (content_post_changes, migration 032):
+//   1. insert a 'started' row. A unique index allows one per post, so changes to a post run one at a time.
+//   2. read the post and check the rules, then write who, what and which copy to that row.
+//   3. change Notion.
+//   4. finish_content_post_change() closes the row and logs to activity and approvals.
+// If 1 or 2 cannot be written, Notion is not touched.
 //
 // Body: { action, id?, base_copy?, note?, copy?, link?, results?, platform?, from?, to?, sikhi?, status? }
 
@@ -194,132 +200,192 @@ async function list(b: Any, me: Viewer, deps: PostsDeps) {
   };
 }
 
-async function loadPage(id: unknown, deps: PostsDeps): Promise<Any> {
-  if (!/^[0-9a-f]{32}$/.test(bare(id))) throw new Refusal(400, "Unknown post");
+async function loadPage(id: string, deps: PostsDeps): Promise<Any> {
   const page = await deps.notion("GET", `/pages/${id}`);
   // Only rows of the Content Calendar: this route must not reach any other page in the workspace.
   if (bare(page.parent?.data_source_id) !== bare(CALENDAR_DS) || page.in_trash || page.archived) throw new Refusal(404, "That post is not in the Content Calendar");
   return page;
 }
 
-const VERB: Record<string, [verb: string, words: string]> = {
-  approve: ["approved", "approved"],
-  request_changes: ["changes_requested", "asked for changes to"],
-  edit_copy: ["edited", "edited the copy of"],
-  schedule: ["scheduled", "marked as scheduled:"],
-  posted: ["posted", "marked as posted:"],
-  set_link: ["link_set", "changed the post link of"],
-  results: ["results_logged", "logged results for"],
-  drop: ["dropped", "dropped"],
-  restore: ["restored", "moved back to Draft:"],
+/** How the change reads after the person's name. */
+const WORDS: Record<string, string> = {
+  approve: "approved",
+  request_changes: "asked for changes to",
+  edit_copy: "edited the copy of",
+  schedule: "marked as scheduled:",
+  posted: "marked as posted:",
+  set_link: "changed the post link of",
+  results: "logged results for",
+  drop: "dropped",
+  restore: "moved back to Draft:",
+  flag_sikhi: "sent for Sikhi review:",
 };
 
-async function change(action: string, b: Any, me: Viewer, deps: PostsDeps) {
-  const before = toCard(await loadPage(b.id, deps));
+const CHANGES = "content_post_changes";
+/** Longer than an edge function can run, so an open row this old belongs to one that died. */
+const LOCK_MS = 7 * 60_000;
+
+async function claim(action: string, id: string, me: Viewer, db: Any): Promise<string> {
+  await db.from(CHANGES).update({ state: "unconfirmed", error: "never finished", finished_at: new Date().toISOString() })
+    .eq("post_id", id).eq("state", "started").lt("created_at", new Date(Date.now() - LOCK_MS).toISOString());
+  const { data, error } = await db.from(CHANGES).insert({ org_id: USM_ORG, post_id: id, actor_id: me.id, action }).select("id").single();
+  if (error?.code === "23505") throw new Refusal(409, "Another change to this post is still being saved. Wait a moment, then refresh.");
+  if (error || !data) {
+    console.error("change log insert failed:", error?.message);
+    throw new Refusal(503, NOT_LOGGED);
+  }
+  return data.id as string;
+}
+const NOT_LOGGED = "The change could not be logged, so nothing was saved. Try again.";
+
+async function finish(change: string, state: "done" | "failed" | "unconfirmed", error: string | null, db: Any): Promise<boolean> {
+  for (let i = 0; i < 3; i++) {
+    const r = await db.rpc("finish_content_post_change", { p_id: change, p_state: state, p_error: error });
+    if (!r.error) return true;
+    console.error("change log finish failed:", r.error.message);
+    await new Promise((ok) => setTimeout(ok, 200 * (i + 1)));
+  }
+  return false;
+}
+
+/** The website's own word list (migration 021), so posts and pages follow one rule. */
+async function hasSikhiTerms(copy: string, db: Any): Promise<boolean> {
+  const { data, error } = await db.rpc("needs_sikhi_review", { p_text: copy });
+  if (error) throw new Error("needs_sikhi_review: " + error.message);
+  return data === true;
+}
+
+interface Plan { action: string; props: Record<string, Any>; to: string; copy: string; note: string; gated: boolean; sikhiOk: boolean; flagged: boolean; sentBack: boolean }
+
+/** Checks every rule against the post as it is in Notion now. Throws a Refusal, or says what to write. */
+async function plan(action: string, b: Any, before: Post, me: Viewer, db: Any): Promise<Plan> {
   if (!me.director && !(REVIEWER_ACTIONS.includes(action) && before.needs_sikhi_review)) {
     throw new Refusal(403, "Sikhi reviewers can approve or request changes on posts that need Sikhi review");
   }
   if (!FROM[action].includes(before.status)) {
     throw new Refusal(409, `This post is ${before.status} in Notion now, so that is not possible. Refresh to see the latest.`);
   }
-  // Approve or edit only what the person was looking at.
-  if ((action === "approve" || action === "edit_copy") && b.base_copy !== before.copy) {
+  const usesCopy = ["approve", "edit_copy", "schedule", "posted"].includes(action);
+  // Act only on the copy the person was looking at.
+  if (usesCopy && b.base_copy !== before.copy) {
     throw new Refusal(409, "The copy changed in Notion since you opened this page. Refresh, then try again.");
   }
 
-  const props: Record<string, Any> = {};
-  const status = (name: string) => (props["Status"] = { status: { name } });
-  const note = String(b.note ?? "").trim().slice(0, MAX_NOTE);
-  let sentBack = false;
+  const p: Plan = {
+    action, props: {}, to: before.status, copy: before.copy, note: "", gated: before.needs_sikhi_review,
+    sikhiOk: false, flagged: false, sentBack: false,
+  };
+  const status = (name: string) => {
+    p.props["Status"] = { status: { name } };
+    p.to = name;
+  };
+  if (action === "edit_copy") {
+    p.copy = String(b.copy ?? "").replaceAll("\r\n", "\n").trim();
+    if (!p.copy) throw new Refusal(400, "The copy cannot be empty");
+    if (p.copy.length > MAX_COPY) throw new Refusal(400, "Keep the copy under 20,000 characters");
+    p.props["Copy"] = { rich_text: richText(p.copy) };
+  }
+  if (action === "approve" && !p.copy.trim()) throw new Refusal(400, "Add the copy before approving");
+  if (usesCopy && !p.gated && await hasSikhiTerms(p.copy, db)) {
+    p.gated = p.flagged = true;
+    p.props["Needs Sikhi review"] = { checkbox: true };
+    // Only a reviewer's own approval or edit goes through. Anything else just raises the flag.
+    if (action !== "edit_copy" && !(action === "approve" && me.reviewer)) {
+      p.action = "flag_sikhi";
+      if (before.status !== "Draft") status("Draft");
+      return p;
+    }
+  }
 
   switch (action) {
     case "approve":
-      if (before.needs_sikhi_review && !me.reviewer) throw new Refusal(403, "This post needs Sikhi review. Only a named Sikhi reviewer can approve it.");
-      if (!before.copy.trim()) throw new Refusal(400, "Add the copy before approving");
+      if (p.gated && !me.reviewer) throw new Refusal(403, "This post needs Sikhi review. Only a named Sikhi reviewer can approve it.");
+      p.sikhiOk = me.reviewer;
       status("Approved");
       break;
-    case "request_changes": {
-      if (!note) throw new Refusal(400, "Say what should change");
-      const line = `[${new Date().toISOString().slice(0, 10)}] ${me.name} asked for changes: ${note}`;
+    case "request_changes":
+      p.note = String(b.note ?? "").trim().slice(0, MAX_NOTE);
+      if (!p.note) throw new Refusal(400, "Say what should change");
       status("Draft");
-      props["Notes / Lesson"] = { rich_text: richText([before.notes, line].filter(Boolean).join("\n").slice(-MAX_COPY)) };
+      p.props["Notes / Lesson"] = {
+        rich_text: richText([before.notes, `[${new Date().toISOString().slice(0, 10)}] ${me.name} asked for changes: ${p.note}`].filter(Boolean).join("\n").slice(-MAX_COPY)),
+      };
       break;
-    }
-    case "edit_copy": {
-      const copy = String(b.copy ?? "").replaceAll("\r\n", "\n").trim();
-      if (!copy) throw new Refusal(400, "The copy cannot be empty");
-      if (copy.length > MAX_COPY) throw new Refusal(400, "Keep the copy under 20,000 characters");
-      props["Copy"] = { rich_text: richText(copy) };
-      let gated = before.needs_sikhi_review;
-      if (!gated) {
-        // The same word list the website approvals use (migration 021).
-        const { data, error } = await deps.db.rpc("needs_sikhi_review", { p_text: copy });
-        if (error) throw new Error("needs_sikhi_review: " + error.message);
-        if (data === true) {
-          gated = true;
-          props["Needs Sikhi review"] = { checkbox: true };
+    case "edit_copy":
+      p.sikhiOk = me.reviewer;
+      if (p.gated && !me.reviewer && ["Approved", "Scheduled"].includes(before.status)) {
+        status("Draft");
+        p.sentBack = true;
+      }
+      break;
+    case "schedule":
+    case "posted":
+      if (p.gated) {
+        const { data, error } = await db.from(CHANGES).select("copy_after").eq("post_id", before.id).eq("state", "done").eq("sikhi_ok", true)
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (error) throw new Error("approved copy lookup: " + error.message);
+        if (data?.copy_after !== before.copy) {
+          throw new Refusal(409, "This copy is not the version a Sikhi reviewer approved here. Use Request changes to send it back for review.");
         }
       }
-      if (gated && !me.reviewer && ["Approved", "Scheduled"].includes(before.status)) {
-        status("Draft");
-        sentBack = true;
+      status(action === "schedule" ? "Scheduled" : "Posted");
+      if (action === "posted") {
+        const link = httpUrl(b.link);
+        if (link) p.props["Post link"] = { url: link };
       }
       break;
-    }
-    case "schedule": status("Scheduled"); break;
-    case "posted": {
-      status("Posted");
-      const link = httpUrl(b.link);
-      if (link) props["Post link"] = { url: link };
-      break;
-    }
-    case "set_link": props["Post link"] = { url: httpUrl(b.link) }; break;
+    case "set_link": p.props["Post link"] = { url: httpUrl(b.link) }; break;
     case "results":
-      for (const [k, v] of Object.entries(cleanResults(b.results))) props[RESULT_FIELDS[k as ResultKey]] = { number: v };
+      for (const [k, v] of Object.entries(cleanResults(b.results))) p.props[RESULT_FIELDS[k as ResultKey]] = { number: v };
       break;
     case "drop": status("Dropped"); break;
     case "restore": status("Draft"); break;
   }
-
-  const post = toCard(await deps.notion("PATCH", `/pages/${before.id}`, { properties: props }));
-  const logged = await log(action, before, post, note, sentBack, me, deps.db).catch((e) => {
-    console.error("content post log failed:", (e as Error).message);
-    return false;
-  });
-  return { post, logged, sent_back: sentBack };
+  return p;
 }
 
-/** Notion already changed by now, so a log failure is reported, not raised. */
-async function log(action: string, before: Post, after: Post, note: string, sentBack: boolean, me: Viewer, db: Any): Promise<boolean> {
-  const [verb, words] = VERB[action];
-  const base = { title: after.title.slice(0, 300), platform: after.platform, publish_date: after.date, url: after.url };
-  const activity = await db.from("activity").insert({
-    org_id: USM_ORG, subject_type: "content_post", subject_id: after.id, verb, actor_id: me.id,
-    summary: `${me.name} ${words} "${after.title.slice(0, 300)}"${note ? `: ${note}` : ""}${sentBack ? " (back to Draft for Sikhi review)" : ""}`,
-    payload: {
-      ...base, from: before.status, to: after.status, ...(note ? { note } : {}),
-      ...(action === "edit_copy" ? { copy_before: before.copy, copy_after: after.copy } : {}),
-      ...(action === "results" ? { results: { reach: after.reach, shares: after.shares, saves: after.saves, clicks: after.clicks, signups: after.signups } } : {}),
-    },
-  });
-  if (activity.error) throw new Error(activity.error.message);
-  if (action !== "approve" && action !== "request_changes") return true;
-  const now = new Date().toISOString();
-  const signed = action === "approve" && before.needs_sikhi_review;
-  const approval = await db.from("approvals").insert({
-    org_id: USM_ORG, kind: "content_post",
-    target_ref: { table: "notion_content_calendar", id: after.id },
-    payload: { ...base, summary: [after.platform, after.title].filter(Boolean).join(": ").slice(0, 300), decided_by_name: me.name, ...(note ? { note } : {}) },
-    diff: { after: before.copy },
-    requested_by: before.drafted_by || "Content Calendar",
-    reviewer_role: before.needs_sikhi_review ? "sikhi" : "director",
-    sikhi_signed_off_by: signed ? me.id : null,
-    sikhi_signed_off_at: signed ? now : null,
-    status: action === "approve" ? "applied" : "rejected",
-    decided_by: me.id, decided_at: now,
-  });
-  if (approval.error) throw new Error(approval.error.message);
-  return true;
+async function change(action: string, b: Any, me: Viewer, deps: PostsDeps) {
+  const { db, notion } = deps;
+  if (!/^[0-9a-f]{32}$/.test(bare(b.id))) throw new Refusal(400, "Unknown post");
+  const id = bare(b.id).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+  const row = await claim(action, id, me, db);
+
+  let before: Post, p: Plan;
+  try {
+    before = toCard(await loadPage(id, deps));
+    p = await plan(action, b, before, me, db);
+    const { error } = await db.from(CHANGES).update({
+      action: p.action, summary: `${WORDS[p.action]} "${before.title.slice(0, 300)}"${p.sentBack ? " (back to Draft for Sikhi review)" : ""}`,
+      title: before.title.slice(0, 300), platform: before.platform, url: before.url, drafted_by: before.drafted_by,
+      from_status: before.status, to_status: p.to, gated: p.gated, sikhi_ok: p.sikhiOk,
+      copy_before: before.copy, copy_after: p.copy, note: p.note || null,
+    }).eq("id", row);
+    if (error) {
+      console.error("change log update failed:", error.message);
+      throw new Refusal(503, NOT_LOGGED);
+    }
+  } catch (e) {
+    // Notion was not touched, so there is nothing to record. A row left behind expires after LOCK_MS.
+    await db.from(CHANGES).delete().eq("id", row);
+    throw e;
+  }
+
+  let post: Post;
+  try {
+    post = toCard(await notion("PATCH", `/pages/${id}`, { properties: p.props }));
+    // Someone can still type in Notion between our read and our write. The status must not stick to
+    // copy nobody looked at.
+    if (["approve", "schedule", "posted"].includes(p.action) && post.copy !== before.copy) {
+      await notion("PATCH", `/pages/${id}`, { properties: { Status: { status: { name: before.status } } } });
+      await finish(row, "failed", "copy changed in Notion while saving", db);
+      throw new Refusal(409, "The copy changed in Notion while this was being saved, so the status was put back. Refresh and look at the new copy.");
+    }
+  } catch (e) {
+    // A 4xx means Notion refused it. Anything else may or may not have been saved.
+    if (!(e instanceof Refusal)) await finish(row, /^notion 4/.test((e as Error).message) ? "failed" : "unconfirmed", (e as Error).message, db);
+    throw e;
+  }
+  return { post, logged: await finish(row, "done", null, db), sent_back: p.sentBack, flagged: p.flagged };
 }
 
 export async function handlePosts(req: Request, raw: string, deps: PostsDeps): Promise<Response> {

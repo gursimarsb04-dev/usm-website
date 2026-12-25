@@ -28,6 +28,7 @@ interface ApprovalRow {
   status: string;
   decided_by: string | null;
   decided_at: string | null;
+  applied_ref: { published_by?: string } | null;
   expires_at: string | null;
   created_at: string;
 }
@@ -67,19 +68,22 @@ function preview(v: unknown) {
   }
 }
 
-/** decided_by is a profile id, 'portal:<id>' from this page, or a Slack user id from the bot. */
+/**
+ * decided_by is a profile id, 'portal:<id>' from this page, or a Slack user id from the bot. Names come
+ * from profiles only: the payload is written by whoever asked for the change.
+ */
 const deciderId = (a: ApprovalRow) => a.decided_by?.replace(/^portal:/, '') ?? null;
+const publisherId = (a: ApprovalRow) => a.applied_ref?.published_by ?? null;
 const isUuid = (v: string | null) => !!v && /^[0-9a-f-]{36}$/i.test(v);
 function decider(a: ApprovalRow, names: Record<string, string>): string {
   const id = deciderId(a);
-  if (typeof a.payload?.decided_by_name === 'string') return ` by ${a.payload.decided_by_name}`;
   if (!id) return '';
   return names[id] ? ` by ${names[id]}` : isUuid(id) ? '' : ' in Slack';
 }
 /** Approving a Slack website update queues it. Someone then changes the site and marks it live. */
 const isQueued = (a: ApprovalRow) => a.kind === 'staged_update' && a.status === 'approved';
 
-const COLS = 'id, kind, target_ref, payload, diff, requested_by, reviewer_role, sikhi_signed_off_at, status, decided_by, decided_at, expires_at, created_at';
+const COLS = 'id, kind, target_ref, payload, diff, requested_by, reviewer_role, sikhi_signed_off_at, status, decided_by, decided_at, applied_ref, expires_at, created_at';
 
 const needsSignoff = (a: ApprovalRow) => a.reviewer_role === 'sikhi' && !a.sikhi_signed_off_at;
 
@@ -97,7 +101,7 @@ export default async function ReviewPage({ searchParams }: { searchParams?: { fo
   const open = waiting.data.filter((a) => a.status === 'pending' || needsSignoff(a));
   const queued = waiting.data.filter((a) => isQueued(a) && !open.includes(a));
   const history = [...waiting.data.filter((a) => !open.includes(a) && !queued.includes(a)), ...past.data];
-  const names = await loadNames([...queued, ...history].map(deciderId).filter(isUuid));
+  const names = await loadNames([...queued, ...history].flatMap((a) => [deciderId(a), publisherId(a)]).filter(isUuid));
 
   return (
     <>
@@ -189,7 +193,7 @@ export default async function ReviewPage({ searchParams }: { searchParams?: { fo
                 <div>
                   <p className="font-semibold">{title(a)}</p>
                   <p className="text-xs text-teal-soft">
-                    {kindLabel(a.kind)} · {a.kind === 'content_post' ? (a.status === 'rejected' ? 'changes requested' : 'approved') : a.status}{decider(a, names)} · {fmtDate(a.decided_at || a.created_at)}
+                    {kindLabel(a.kind)} · {a.kind === 'content_post' ? (a.status === 'rejected' ? 'changes requested' : 'approved') : a.status}{decider(a, names)}{names[publisherId(a) ?? ''] ? `, marked live by ${names[publisherId(a)!]}` : ''} · {fmtDate(a.decided_at || a.created_at)}
                   </p>
                 </div>
                 <ApprovalActions id={a.id} kind={a.kind} status={a.status} isDirector={isDirector} needsSignoff={false} />

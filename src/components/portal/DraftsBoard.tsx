@@ -1,10 +1,10 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import { AskPageContext } from './AskUsm';
 import PostCard from './PostCard';
 import {
-  applyOptimistic, filterPosts, groupPosts, NO_FILTERS, postsContext, STATUS_GROUPS,
+  applyOptimistic, covers, filterPosts, groupPosts, NO_FILTERS, PLATFORMS, postsContext, STATUS_GROUPS,
   type Post, type PostAction, type PostFilters, type PostInput, type PostList,
 } from '@/lib/posts';
 import { fmtAsOf } from '@/lib/metrics-format';
@@ -25,34 +25,41 @@ async function call(body: Record<string, unknown>) {
 
 export default function DraftsBoard({ initial, today, loadedFrom }: { initial: PostList; today: string; loadedFrom: string }) {
   const [list, setList] = useState(initial);
-  const [from, setFrom] = useState(loadedFrom);
+  // Without a start date the page goes back as far as the first load did.
+  const asLoaded = (f: PostFilters): PostFilters => ({ ...f, from: f.from || loadedFrom });
+  const [scope, setScope] = useState<PostFilters>(asLoaded(NO_FILTERS));
+  const request = useRef(0);
   const [filters, setFilters] = useState<PostFilters>(NO_FILTERS);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [notes, setNotes] = useState<Record<string, CardNote | null>>({});
 
-  const platforms = useMemo(() => Array.from(new Set(list.posts.map((p) => p.platform).filter(Boolean))).sort(), [list.posts]);
+  const platforms = useMemo(() => Array.from(new Set([...PLATFORMS, ...list.posts.map((p) => p.platform).filter(Boolean)])), [list.posts]);
   const shown = useMemo(() => filterPosts(list.posts, filters), [list.posts, filters]);
   const groups = useMemo(() => groupPosts(shown), [shown]);
   const filtering = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
   // Ask USM reads the open work first; the agent only takes a few thousand characters.
   const context = useMemo(() => postsContext(STATUS_GROUPS.flatMap((g) => groups[g.status])), [groups]);
 
-  async function refresh(start = from) {
+  async function refresh(f: PostFilters = filters) {
+    const want = asLoaded(f);
+    const mine = ++request.current;
     setLoading(true);
     setLoadError(null);
-    const r = await call({ action: 'list', from: start });
+    const r = await call({ action: 'list', from: want.from, to: want.to || undefined, platform: want.platform || undefined, sikhi: want.sikhi || undefined });
+    if (mine !== request.current) return; // a newer filter is already loading
     setLoading(false);
     if (!r.ok) return setLoadError(r.error);
     setList(r.data as PostList);
-    setFrom(start);
+    setScope(want);
   }
 
   function setFilter(patch: Partial<PostFilters>) {
-    setFilters((f) => ({ ...f, ...patch }));
-    // Older posts than the first load: fetch them once.
-    if (patch.from && patch.from < from) refresh(patch.from);
+    const next = { ...filters, ...patch };
+    setFilters(next);
+    // Filter what is already here when that is enough; ask Notion when it is not.
+    if (!covers(scope, list.truncated, asLoaded(next))) refresh(next);
   }
 
   const put = (post: Post) => setList((l) => ({ ...l, posts: l.posts.map((p) => (p.id === post.id ? post : p)) }));
@@ -73,8 +80,9 @@ export default function DraftsBoard({ initial, today, loadedFrom }: { initial: P
       return false;
     }
     put(r.data.post as Post);
-    if (r.data.sent_back) note(true, 'Saved. The new copy needs Sikhi review, so this went back to Draft.');
-    else if (r.data.logged === false) note(true, 'Saved in Notion, but the change could not be added to the log.');
+    if (r.data.flagged) note(true, 'The copy uses Gurbani or Sikhi terms, so this post now needs Sikhi review.');
+    else if (r.data.sent_back) note(true, 'Saved. The new copy needs Sikhi review, so this went back to Draft.');
+    else if (r.data.logged === false) note(true, 'Saved in Notion. The log entry could not be closed, so it shows as not confirmed below.');
     return true;
   };
 
@@ -104,7 +112,7 @@ export default function DraftsBoard({ initial, today, loadedFrom }: { initial: P
             </label>
           )}
           {filtering && (
-            <button type="button" onClick={() => setFilters(NO_FILTERS)} className="min-h-[40px] text-left text-sm font-semibold text-brand hover:underline">Clear filters</button>
+            <button type="button" onClick={() => setFilter(NO_FILTERS)} className="min-h-[40px] text-left text-sm font-semibold text-brand hover:underline">Clear filters</button>
           )}
         </div>
       </fieldset>
@@ -113,7 +121,7 @@ export default function DraftsBoard({ initial, today, loadedFrom }: { initial: P
         <button type="button" disabled={loading} onClick={() => refresh()} className="min-h-[32px] font-semibold text-brand hover:underline disabled:opacity-60">
           {loading ? 'Refreshing' : 'Refresh'}
         </button>
-        {list.truncated && <span className="text-amber-800">Only the first 500 posts are shown. Narrow the dates to see the rest.</span>}
+        {list.truncated && <span className="text-amber-800">Only the first 500 posts that match are shown. Narrow the filters to see the rest.</span>}
         {loadError && <span className="text-red-700">{loadError}</span>}
       </p>
 

@@ -191,6 +191,25 @@ export function series(rows: SnapshotRow[], w: Pick<Widget, 'grain' | 'where' | 
   return out.slice(-(w.limit ?? 12));
 }
 
+/**
+ * The rows a widget shows, in the order it shows them. The renderer and Ask USM both use this, so the
+ * agent reads exactly what is on screen. `head` is the total (null when there is none).
+ */
+export function widgetRows(rows: SnapshotRow[], w: Widget, labelOf: (by: string, v: string) => string = (_, v) => v) {
+  const period = pickPeriod(rows, w);
+  const head = period ? totalRow(rows, period, w.where) : null;
+  let list: SnapshotRow[] = [];
+  if (period && w.type !== 'stat' && w.type !== 'trend') {
+    const by = w.by as string;
+    list = breakdown(rows, period, by, w.where);
+    if (w.type === 'gap_list') list = list.filter((r) => (r.value ?? 0) > 0);
+    if (w.type === 'list') list = [...list].sort((a, b) => labelOf(by, a.dims[by]).localeCompare(labelOf(by, b.dims[by])));
+    if (w.type === 'table') list = [...list].sort((a, b) => (a.value ?? Infinity) - (b.value ?? Infinity));
+    list = list.slice(0, w.limit ?? 12);
+  }
+  return { period, head, list, asOfRow: head ?? list[0] ?? null };
+}
+
 // ── Trust ──────────────────────────────────────────────────────────────────
 
 /**

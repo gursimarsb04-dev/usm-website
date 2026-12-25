@@ -9,9 +9,9 @@ import { AD_GRANTS_CTR_FLOOR, MARKETING_DASHBOARD, MARKETING_SECTIONS } from '@/
 import { metricsContext } from '@/lib/metrics-context';
 import { fmtAsOf, loadMetrics } from '@/lib/metrics-data';
 import { okPortal, portalDb } from '@/lib/portal';
-import { shippedVsPlanned, topPosts } from '@/lib/posts';
+import { postedBetween, shippedVsPlanned, topPosts } from '@/lib/posts';
 import { callPosts } from '@/lib/posts-server';
-import { addDays, todayET } from '@/lib/work';
+import { addDays, todayPT } from '@/lib/work';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,16 +24,17 @@ const WINDOW_DAYS = 90;
 export default async function MarketingDashboardPage() {
   const ctx = await okPortal(['director']);
   if (!ctx) redirect('/portal');
-  const today = todayET();
-  const from = addDays(today, -WINDOW_DAYS);
+  const today = todayPT();
+  const from = addDays(today, 1 - WINDOW_DAYS); // today counts as one of the days
   const [bundle, list] = await Promise.all([
     loadMetrics(portalDb(), Array.from(new Set(MARKETING_DASHBOARD.widgets.map((w) => w.metric)))),
     callPosts({ action: 'list', from }),
   ]);
 
   const shipped = list.ok ? shippedVsPlanned(list.data.posts, today) : [];
-  const top = list.ok ? topPosts(list.data.posts) : [];
-  const missing = list.ok ? list.data.posts.filter((p) => p.status === 'Posted' && p.reach === null).length : 0;
+  const posted = list.ok ? postedBetween(list.data.posts, from, today) : [];
+  const top = topPosts(posted);
+  const missing = posted.filter((p) => p.reach === null).length;
   const ctr = series(bundle.rows.get('ad_grants_ctr') ?? [], { grain: 'month' }).filter((m) => m.value !== null);
   const below = ctr.filter((m) => (m.value as number) < AD_GRANTS_CTR_FLOOR).length;
 
@@ -48,10 +49,11 @@ export default async function MarketingDashboardPage() {
       ? `${below} of ${ctr.length} month${ctr.length === 1 ? '' : 's'} on record ${below === 1 ? 'is' : 'are'} under ${AD_GRANTS_CTR_FLOOR}%. Google can pause an Ad Grants account that stays under ${AD_GRANTS_CTR_FLOOR}% for two months in a row.${typeof span === 'string' ? ` The latest month covers ${span}.` : ''}`
       : 'No ad numbers have been entered yet.',
   };
-  const source = list.ok && <p className="mt-4 text-xs text-muted">Source: Notion, USM Content Calendar, as of {fmtAsOf(list.data.fetched_at)}</p>;
+  const source = list.ok && <p className="mt-4 text-xs text-muted">Source: Notion, USM Content Calendar, as of {fmtAsOf(list.data.fetched_at)}. Days are Pacific time.{list.data.truncated && <span className="text-amber-800"> The calendar has more posts than this page reads, so these counts are incomplete.</span>}</p>;
   const failed = !list.ok && <p className="text-sm text-amber-800">{list.error}</p>;
 
   const context = [
+    list.ok && list.data.truncated ? '- The post counts are incomplete: the calendar has more posts than the page reads.' : '',
     ...shipped.map((s) => `- Posts shipped, ${s.label.toLowerCase()} (${s.from} to ${s.to}): ${s.shipped} of ${s.planned} planned`),
     ...top.map((t) => `- Top post: "${t.post.title}" ${t.score.toFixed(1)} shares and saves per 1,000 reach`),
     metricsContext(MARKETING_DASHBOARD, bundle, LABELS),

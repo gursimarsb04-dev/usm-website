@@ -7,11 +7,10 @@ import RowActionButton from './RowActionButton';
 import { BarList, TrendLine, type Point } from './Chart';
 import {
   asOfDate,
-  breakdown,
-  pickPeriod,
   series,
   totalRow,
   trustOf,
+  widgetRows,
   type DashboardSpec,
   type SnapshotRow,
   type Trust,
@@ -110,10 +109,10 @@ function WidgetPanel({
     );
   }
   const unit = def.unit;
-  const period = pickPeriod(rows, w);
-  const head = period ? totalRow(rows, period, w.where) : null;
-  const trust = trustOf({ row: head ?? rows[0] ?? null, freshnessHours: def.freshness_hours, verifiedValue: period ? verified?.get(period) : undefined, now });
-  const asOfRow = head ?? rows[0];
+  const picked = widgetRows(rows, w, (by, v) => label(dimLabels, by, v));
+  const { period, head } = picked;
+  const asOfRow = picked.asOfRow ?? rows[0] ?? null;
+  const trust = trustOf({ row: asOfRow, freshnessHours: def.freshness_hours, verifiedValue: period ? verified?.get(period) : undefined, now });
   const asOf = asOfRow ? asOfDate(asOfRow) : undefined;
   const targetLabel = w.target === undefined ? '' : `${fmtValue(w.target, unit)}${w.target_label ? ` ${w.target_label}` : ''}`;
 
@@ -138,11 +137,7 @@ function WidgetPanel({
     body = <TrendLine points={s.map((p) => ({ label: fmtPeriod(p.period), value: p.value, display: fmtValue(p.value, unit) }))} target={w.target === undefined ? undefined : { value: w.target, label: targetLabel }} />;
   } else {
     const by = w.by as string;
-    let list = breakdown(rows, period, by, w.where);
-    if (w.type === 'gap_list') list = list.filter((r) => (r.value ?? 0) > 0);
-    if (w.type === 'list') list = [...list].sort((a, b) => label(dimLabels, by, a.dims[by]).localeCompare(label(dimLabels, by, b.dims[by])));
-    if (w.type === 'table') list = [...list].sort((a, b) => (a.value ?? Infinity) - (b.value ?? Infinity));
-    list = list.slice(0, w.limit ?? 12);
+    const { list } = picked;
     shown = list;
     const pts: (Point & { key: string })[] = list.map((r) => ({ key: r.dims[by], label: label(dimLabels, by, r.dims[by]), value: r.value, display: fmtValue(r.value, unit) }));
     if (!pts.length) body = <p className="text-sm text-teal-soft">{w.type === 'gap_list' ? 'Nothing to fix.' : 'No rows.'}</p>;

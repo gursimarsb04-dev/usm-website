@@ -43,6 +43,8 @@ export const STATUS_GROUPS = [
   { status: 'Dropped', title: 'Dropped', empty: '' },
 ] as const;
 
+export const PLATFORMS = ['Instagram', 'LinkedIn', 'Blog', 'Email', 'YouTube', 'TikTok'];
+
 export type PostFilters = { platform: string; from: string; to: string; sikhi: boolean };
 export const NO_FILTERS: PostFilters = { platform: '', from: '', to: '', sikhi: false };
 
@@ -55,6 +57,18 @@ export function filterPosts(posts: Post[], f: PostFilters): Post[] {
       && (!f.from || !day || day >= f.from)
       && (!f.to || !day || day <= f.to);
   });
+}
+
+/**
+ * Can the browser answer this filter from the rows it holds? `scope` is the filter those rows were
+ * loaded with. A cut-off list can only answer the exact filter it was loaded for.
+ */
+export function covers(scope: PostFilters, truncated: boolean, f: PostFilters): boolean {
+  if (truncated) return scope.platform === f.platform && scope.sikhi === f.sikhi && scope.from === f.from && scope.to === f.to;
+  return (!scope.platform || scope.platform === f.platform)
+    && (!scope.sikhi || f.sikhi)
+    && (!scope.from || (!!f.from && f.from >= scope.from))
+    && (!scope.to || (!!f.to && f.to <= scope.to));
 }
 
 /** Soonest first; posted and dropped rows newest first. */
@@ -103,9 +117,12 @@ export const hasResults = (p: Post) => RESULT_FIELDS.some((f) => p[f.key] !== nu
 /** (shares + saves) per 1,000 reach, the measure the weekly pulse uses. Null without reach. */
 export const per1k = (p: Post) => (p.reach && p.reach > 0 ? (((p.shares ?? 0) + (p.saves ?? 0)) / p.reach) * 1000 : null);
 
+/** Posted rows with a publish date from `from` to `to`, both days included. */
+export const postedBetween = (posts: Post[], from: string, to: string) =>
+  posts.filter((p) => p.status === 'Posted' && !!p.date && p.date.slice(0, 10) >= from && p.date.slice(0, 10) <= to);
+
 export function topPosts(posts: Post[], limit = 5): { post: Post; score: number }[] {
   return posts
-    .filter((p) => p.status === 'Posted')
     .map((post) => ({ post, score: per1k(post) }))
     .filter((x): x is { post: Post; score: number } => x.score !== null)
     .sort((a, b) => b.score - a.score || (b.post.reach ?? 0) - (a.post.reach ?? 0))

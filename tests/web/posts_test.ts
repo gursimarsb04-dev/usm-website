@@ -1,5 +1,5 @@
 import { assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
-import { applyOptimistic, approveBlock, blanks, filterPosts, groupPosts, NO_FILTERS, postsContext, shippedVsPlanned, topPosts, type Post } from '../../src/lib/posts.ts';
+import { applyOptimistic, approveBlock, blanks, covers, filterPosts, groupPosts, NO_FILTERS, postedBetween, postsContext, shippedVsPlanned, topPosts, type Post } from '../../src/lib/posts.ts';
 
 const post = (p: Partial<Post>): Post => ({
   id: p.title ?? 'x', url: 'https://app.notion.com/p/x', title: 'x', status: 'Draft', platform: 'Instagram', format: 'Reel', pillar: '',
@@ -69,4 +69,22 @@ Deno.test('optimistic result keeps what the action did not touch', () => {
 Deno.test('Ask context lists what is on screen, with the copy only when a few posts are showing', () => {
   assertEquals(postsContext([post({ title: 'A' })]), '- 2027-01-04 Instagram Reel: "A" (Draft)\n  Copy: Copy');
   assertEquals(postsContext([1, 2, 3, 4].map((n) => post({ title: String(n) }))).includes('Copy:'), false);
+});
+
+Deno.test('only posted rows dated inside the window count', () => {
+  const rows = [
+    post({ title: 'first', status: 'Posted', date: '2026-09-27' }), post({ title: 'today', status: 'Posted', date: '2026-12-25' }),
+    post({ title: 'early', status: 'Posted', date: '2026-09-26' }), post({ title: 'future', status: 'Posted', date: '2027-01-01' }),
+    post({ title: 'undated', status: 'Posted', date: null }), post({ title: 'draft', date: '2026-12-01' }),
+  ];
+  assertEquals(postedBetween(rows, '2026-09-27', '2026-12-25').map((p) => p.title), ['first', 'today']);
+});
+
+Deno.test('the browser filters on its own only when it holds every matching row', () => {
+  const all = { ...NO_FILTERS, from: '2026-09-01' };
+  assertEquals(covers(all, false, { ...all, platform: 'Blog', to: '2026-12-01' }), true);
+  assertEquals(covers(all, false, { ...all, from: '2026-08-01' }), false);
+  assertEquals(covers(all, true, { ...all, from: '2026-11-01' }), false, 'a cut-off list may be missing later rows');
+  assertEquals(covers(all, true, all), true);
+  assertEquals(covers({ ...all, platform: 'Blog', to: '2026-12-01' }, false, all), false, 'clearing a filter needs the rest');
 });

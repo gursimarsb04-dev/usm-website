@@ -43,6 +43,11 @@ export function todayET(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
+/** Today's date in Los Angeles: the marketing jobs (usm-marketing) plan the Content Calendar on Pacific days. */
+export function todayPT(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
 export function addDays(ymd: string, n: number): string {
   const d = new Date(ymd + 'T00:00:00Z');
   d.setUTCDate(d.getUTCDate() + n);

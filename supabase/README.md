@@ -274,7 +274,9 @@ Add `role_assignments` rows (for example `grant_lead`) so steps are assigned aut
   - The portal sends the person's own access token. The function checks it with the auth API, then their profile. The function must stay deployed with `--no-verify-jwt` (cron and Slack use it too).
   - Directors can do everything except approve a post marked **Needs Sikhi review**. People in `approval_reviewers` can approve or send back those posts, and see only those unless they are also directors.
   - Allowed moves: Idea/Draft to Approved to Scheduled to Posted, back to Draft with a note, or Dropped. A Sikhi-gated post whose copy is edited after approval goes back to Draft.
-  - Each change adds an `activity` row (`subject_type = 'content_post'`, `subject_id` = the Notion page id). Approve and request changes also add a decided `approvals` row (`kind = 'content_post'`), shown in the `/portal/review` history.
+  - Every change is written to `content_post_changes` before Notion is touched; if that fails, nothing changes. An open row also locks the post, so changes to one post run one at a time. The table holds the copy, so only directors and (for gated posts) Sikhi reviewers can read it.
+  - `finish_content_post_change()` closes the row and adds a one-line `activity` entry without copy. Approve and request changes also add a decided `approvals` row (`kind = 'content_post'`), shown in the `/portal/review` history.
+  - A gated post is scheduled or posted only with the exact copy a reviewer approved in the portal. Copy that matches `needs_sikhi_review()` is flagged even if nobody ticked the box.
 - **`/portal/dashboards/marketing`** draws `MARKETING_SECTIONS` (`src/lib/dashboards`) from `metric_snapshots`. Posts shipped and top posts are read live from Notion.
 - **`ad_grants_metrics`** is typed in by hand. To add a month, or to replace the December 1 to 18 row once the month closes:
 
@@ -286,6 +288,7 @@ on conflict (org_id, kind, period_start) do update set period_end = excluded.per
 ```
 
 - **Ask USM panel** (`src/components/portal/AskUsm.tsx`) is on every staff page and sends what the page shows inside the question, after the line `(Asked from the portal page ...)`. The `usm-agent` request has the same fields as before.
-- **Website updates staged in Slack** appear in `/portal/review`. Approving one queues it; **Mark as live** closes it after someone changes the site.
+- **Director metrics are for directors.** Metrics with `audience = 'director'` are hidden from other staff in the tables and in the agent's `list_metrics` and `get_metric`. Before 032 every staff member could read them.
+- **Website updates staged in Slack** appear in `/portal/review`. Approving one queues it; **Mark as live** closes it after someone changes the site, and records who did.
 
 **Go live:** apply `032_ad_grants_metrics.sql`, then deploy `usm-marketing`. Name a Sikhi reviewer (see `approval_reviewers` above) so gated posts can be approved.

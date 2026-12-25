@@ -10,6 +10,7 @@ import {
   totalRow,
   trustOf,
   validateSpec,
+  widgetRows,
   type SnapshotRow,
 } from '../../src/lib/dashboard-spec.ts';
 import { BUILTIN_DASHBOARDS, MARKETING_DASHBOARD, OPS_DASHBOARD } from '../../src/lib/dashboards/index.ts';
@@ -141,4 +142,13 @@ Deno.test('page context for Ask USM carries value, period, as-of date, source an
     },
   );
   assertEquals(text, '- CTR: 3.54% [target: at least 5%] (Dec 2026, as of Dec 19, 2026, source: Audit)');
+});
+
+Deno.test('Ask USM reads the same rows, in the same order, as the widget shows', () => {
+  const rows = ['a', 'b', 'c'].map((k, i) => row('all', i + 1, { k }));
+  const w = (type: 'table' | 'bar' | 'stat', extra = {}) => ({ type, metric: 'm', title: type, by: 'k', limit: 2, ...extra });
+  assertEquals(widgetRows(rows, w('table')).list.map((r) => r.value), [1, 2], 'a table lists the lowest first');
+  const bundle = { defs: new Map([['m', { label: 'M', unit: 'count' }]]), rows: new Map([['m', rows]]) };
+  const text = metricsContext({ version: 1, title: 'T', widgets: [w('table'), w('bar'), w('stat', { where: { k: 'zzz' } })] }, bundle);
+  assertEquals(text.split('\n').map((l) => l.split(' (')[0]), ['- table: a 1, b 2', '- bar: c 3, b 2', '- stat: no value']);
 });
