@@ -11,5 +11,8 @@ async function signOut(req: Request) {
   return NextResponse.redirect(new URL('/', req.url), { status: 303 });
 }
 
+// Only POST signs out. A GET can come from link prefetching or a crawler, so it never ends a session.
 export const POST = signOut;
-export const GET = signOut;
+export function GET(req: Request) {
+  return NextResponse.redirect(new URL('/portal', req.url), { status: 303 });
+}

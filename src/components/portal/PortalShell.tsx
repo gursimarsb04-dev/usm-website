@@ -89,9 +89,12 @@ export default function PortalShell({
             <Link href="/" className={`hover:text-gold ${isLeader ? '' : 'hidden sm:inline'}`}>
               Public site
             </Link>
-            <Link href="/logout" className="rounded-btn border border-white/20 px-3 py-1 hover:border-gold hover:text-gold">
-              Sign out
-            </Link>
+            {/* A form, not a Link: Next prefetches Links, and prefetching a sign-out URL signs the user out. */}
+            <form action="/logout" method="post">
+              <button type="submit" className="rounded-btn border border-white/20 px-3 py-1 hover:border-gold hover:text-gold">
+                Sign out
+              </button>
+            </form>
           </div>
         </div>
         {!isLeader && (
