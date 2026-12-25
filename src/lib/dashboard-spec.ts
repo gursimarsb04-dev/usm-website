@@ -36,6 +36,9 @@ export type Widget = {
   row_href?: string;
   /** gap_list: an inline fix per row for people allowed to act (see ROW_ACTIONS). */
   action?: RowAction;
+  /** stat/trend: a line the number should stay above, in the metric's own unit (e.g. 5 for 5%). */
+  target?: number;
+  target_label?: string;
   /** Columns out of 4 on wide screens. */
   span?: 1 | 2 | 3 | 4;
 };
@@ -72,7 +75,7 @@ export function validateSpec(input: unknown, knownMetrics?: Iterable<string>): S
     if (!WIDGET_TYPES.includes(w.type as WidgetType)) errors.push(`${at}.type must be one of ${WIDGET_TYPES.join(', ')}`);
     if (typeof w.metric !== 'string' || !KEY.test(w.metric)) errors.push(`${at}.metric must be a metric key`);
     else if (known && !known.has(w.metric)) errors.push(`${at}.metric "${w.metric}" is not a known metric`);
-    for (const k of ['title', 'hint', 'period', 'href'] as const) {
+    for (const k of ['title', 'hint', 'period', 'href', 'target_label'] as const) {
       if (w[k] !== undefined && !str(w[k], 200)) errors.push(`${at}.${k} must be short text`);
     }
     if (typeof w.href === 'string' && !w.href.startsWith('/')) errors.push(`${at}.href must be a site path`);
@@ -93,6 +96,7 @@ export function validateSpec(input: unknown, knownMetrics?: Iterable<string>): S
     if (w.limit !== undefined && !(Number.isInteger(w.limit) && (w.limit as number) >= 1 && (w.limit as number) <= 100)) {
       errors.push(`${at}.limit must be 1-100`);
     }
+    if (w.target !== undefined && !(typeof w.target === 'number' && Number.isFinite(w.target))) errors.push(`${at}.target must be a number`);
     if (w.span !== undefined && ![1, 2, 3, 4].includes(w.span as number)) errors.push(`${at}.span must be 1-4`);
     if (['bar', 'table', 'list', 'gap_list'].includes(w.type as string) && w.by === undefined) {
       errors.push(`${at}.by is required for ${String(w.type)}`);
@@ -187,7 +191,35 @@ export function series(rows: SnapshotRow[], w: Pick<Widget, 'grain' | 'where' | 
   return out.slice(-(w.limit ?? 12));
 }
 
+/**
+ * The rows a widget shows, in the order it shows them. The renderer and Ask USM both use this, so the
+ * agent reads exactly what is on screen. `head` is the total (null when there is none).
+ */
+export function widgetRows(rows: SnapshotRow[], w: Widget, labelOf: (by: string, v: string) => string = (_, v) => v) {
+  const period = pickPeriod(rows, w);
+  const head = period ? totalRow(rows, period, w.where) : null;
+  let list: SnapshotRow[] = [];
+  if (period && w.type !== 'stat' && w.type !== 'trend') {
+    const by = w.by as string;
+    list = breakdown(rows, period, by, w.where);
+    if (w.type === 'gap_list') list = list.filter((r) => (r.value ?? 0) > 0);
+    if (w.type === 'list') list = [...list].sort((a, b) => labelOf(by, a.dims[by]).localeCompare(labelOf(by, b.dims[by])));
+    if (w.type === 'table') list = [...list].sort((a, b) => (a.value ?? Infinity) - (b.value ?? Infinity));
+    list = list.slice(0, w.limit ?? 12);
+  }
+  return { period, head, list, asOfRow: head ?? list[0] ?? null };
+}
+
 // ── Trust ──────────────────────────────────────────────────────────────────
+
+/**
+ * When the number was true. Hand-entered numbers (Google Ad Grants) carry their own as_of date in
+ * source_ref; the hourly refresh only re-reads them, so computed_at would make them look current.
+ */
+export function asOfDate(row: Pick<SnapshotRow, 'computed_at' | 'source_ref'>): string {
+  const d = row.source_ref?.as_of;
+  return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : row.computed_at;
+}
 
 export type Trust = 'verified' | 'fresh' | 'stale' | 'error' | 'missing';
 
@@ -201,6 +233,6 @@ export function trustOf(opts: {
   if (!row) return 'missing';
   if (row.source_ref && 'error' in row.source_ref) return 'error';
   if (opts.verifiedValue !== undefined && opts.verifiedValue === row.value) return 'verified';
-  const age = (opts.now ?? Date.now()) - Date.parse(row.computed_at);
+  const age = (opts.now ?? Date.now()) - Date.parse(asOfDate(row));
   return age <= opts.freshnessHours * 3_600_000 ? 'fresh' : 'stale';
 }

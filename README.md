@@ -48,7 +48,7 @@ Supabase’s default email SMTP is **rate-limited** (about 2 messages/hour) and 
 
 1. Create a free [Brevo](https://www.brevo.com/) account (300 sends/day on free).
 2. Supabase → Project Settings → Authentication → SMTP Settings → enable custom SMTP with Brevo credentials.
-3. Confirm Auth email templates still include the magic link **and** the 6-digit code.
+3. Confirm Auth email templates still include the magic link **and** the code (8 digits on this project; the form takes 6 to 8).
 
 ### 2c. Free-tier pause
 

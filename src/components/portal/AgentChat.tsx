@@ -1,11 +1,15 @@
 'use client';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { OFF_REASON, plainFromMrkdwn, type AskMode } from '@/lib/agent-chat';
+import { useId, useMemo, useState } from 'react';
+import { OFF_REASON, plainFromMrkdwn, type AskMode, type PageContext } from '@/lib/agent-chat';
 
 type Turn = { role: 'you' | 'agent'; text: string; approvals?: number; dashboards?: string[]; note?: string };
 
-export default function AgentChat({ page, initialMode = 'ask' }: { page: string | null; initialMode?: AskMode }) {
+export default function AgentChat({
+  page, context = null, initialMode = 'ask',
+}: { page: string | null; context?: PageContext | null; initialMode?: AskMode }) {
+  const inputId = useId();
+  const [useContext, setUseContext] = useState(true);
   const conversation = useMemo(() => Math.random().toString(36).slice(2, 12) + Date.now().toString(36), []);
   const [mode, setMode] = useState<AskMode>(initialMode);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -19,7 +23,7 @@ export default function AgentChat({ page, initialMode = 'ask' }: { page: string 
     const res = await fetch('/api/agent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: text, mode, conversation, page }),
+      body: JSON.stringify({ question: text, mode, conversation, page, context: useContext ? context?.text : undefined }),
     }).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
     setBusy(false);
@@ -76,10 +80,16 @@ export default function AgentChat({ page, initialMode = 'ask' }: { page: string 
         e.currentTarget.reset();
         send(text);
       }}>
-        <label htmlFor="agent-q" className="sr-only">{mode === 'notes' ? 'Meeting notes' : 'Question'}</label>
-        <textarea id="agent-q" name="q" rows={mode === 'notes' ? 10 : 3} maxLength={mode === 'notes' ? 12000 : 4000}
+        <label htmlFor={inputId} className="sr-only">{mode === 'notes' ? 'Meeting notes' : 'Question'}</label>
+        <textarea id={inputId} name="q" rows={mode === 'notes' ? 10 : 3} maxLength={mode === 'notes' ? 12000 : 4000}
           placeholder={mode === 'notes' ? 'Paste the notes. The agent proposes the action items as tasks; a director approves them in Review.' : 'e.g. Which chapters have had no contact in 90 days?'}
           className="w-full rounded-xl border border-teal/20 bg-white p-3 text-sm" />
+        {context && mode === 'ask' && (
+          <label className="flex items-center gap-2 text-xs text-muted">
+            <input type="checkbox" checked={useContext} onChange={(e) => setUseContext(e.target.checked)} />
+            Include what is on this page: {context.label}
+          </label>
+        )}
         <div className="flex items-center gap-3">
           <button disabled={busy} className="rounded-btn bg-teal px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
             {busy ? 'Working… (up to 2 minutes)' : mode === 'notes' ? 'Propose tasks' : 'Ask'}

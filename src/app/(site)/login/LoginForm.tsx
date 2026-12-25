@@ -1,13 +1,14 @@
 'use client';
 import { useState } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
+import { CODE_MAX, CODE_MIN, codeDigits, sendErrorMessage } from '@/lib/login-code';
 import { getSupabaseAnonKey, getSupabaseUrl } from '@/lib/supabase-config';
 
-// Magic-link / email-code sign-in is invite-only for now.
+// Sign-in is invite-only: password, magic link or email code for existing accounts.
 const ALLOW_SIGNUP = false;
 
 type State = 'idle' | 'loading' | 'sent' | 'error';
-type Mode = 'link' | 'code';
+type Mode = 'password' | 'link' | 'code';
 
 function safeNext(value: string | undefined): string | undefined {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return undefined;
@@ -17,7 +18,8 @@ function safeNext(value: string | undefined): string | undefined {
 export default function LoginForm({ next }: { next?: string }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [mode, setMode] = useState<Mode>('link');
+  const [password, setPassword] = useState('');
+  const [mode, setMode] = useState<Mode>('password');
   const [state, setState] = useState<State>('idle');
   const [message, setMessage] = useState('');
   const [awaitingCode, setAwaitingCode] = useState(false);
@@ -41,16 +43,12 @@ export default function LoginForm({ next }: { next?: string }) {
         options: {
           emailRedirectTo: redirectTo,
           shouldCreateUser: ALLOW_SIGNUP,
-          // Supabase emails include a 6-digit code as well as a link when templates allow it.
+          // The same email carries the link and the code, when the Supabase template includes both.
         },
       });
       if (error) {
         setState('error');
-        setMessage(
-          /signups? not allowed|not found/i.test(error.message)
-            ? "We couldn't find an account for that email. Contact your USM coordinator to be invited."
-            : 'Something went wrong sending your link. Please try again in a moment.',
-        );
+        setMessage(sendErrorMessage(error));
         return;
       }
       setState('sent');
@@ -58,6 +56,36 @@ export default function LoginForm({ next }: { next?: string }) {
     } catch {
       setState('error');
       setMessage('Something went wrong sending your link. Please try again in a moment.');
+    }
+  }
+
+  // Password sign-in sends no email, so it is not affected by the hourly email limit.
+  async function signInPassword(e: React.FormEvent) {
+    e.preventDefault();
+    const url = getSupabaseUrl();
+    const anon = getSupabaseAnonKey();
+    if (!url || !anon) {
+      setState('error');
+      setMessage('Sign-in is not available right now.');
+      return;
+    }
+    setState('loading');
+    try {
+      const supabase = createBrowserClient(url, anon);
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) {
+        setState('error');
+        setMessage(
+          /invalid login credentials/i.test(error.message)
+            ? 'That email and password do not match. Check them, or sign in with an email link instead.'
+            : 'Something went wrong signing in. Please try again in a moment.',
+        );
+        return;
+      }
+      window.location.href = safeNext(next) || '/portal';
+    } catch {
+      setState('error');
+      setMessage('Something went wrong signing in. Please try again in a moment.');
     }
   }
 
@@ -71,7 +99,7 @@ export default function LoginForm({ next }: { next?: string }) {
       const supabase = createBrowserClient(url, anon);
       const { error } = await supabase.auth.verifyOtp({
         email: email.trim(),
-        token: code.trim(),
+        token: code,
         type: 'email',
       });
       if (error) {
@@ -98,13 +126,13 @@ export default function LoginForm({ next }: { next?: string }) {
         <button
           type="button"
           onClick={() => {
+            // No second email: the one just sent has the code too, and only a few can go out per hour.
             setState('idle');
-            setMode('code');
-            setAwaitingCode(false);
+            setAwaitingCode(true);
           }}
           className="mt-5 text-sm font-semibold text-teal underline decoration-gold decoration-2 underline-offset-8 hover:text-brand"
         >
-          Prefer a 6-digit code instead?
+          Enter the code from the email instead
         </button>
       </div>
     );
@@ -114,19 +142,22 @@ export default function LoginForm({ next }: { next?: string }) {
     return (
       <form onSubmit={verifyCode} className="mt-8 grid gap-4">
         <p className="text-sm text-teal-ink/75">
-          Enter the 6-digit code emailed to <strong>{email}</strong>. This helps when the magic link opens in another browser.
+          Enter the code emailed to <strong>{email}</strong>. This helps when the magic link opens in another browser.
         </p>
         <label className="text-sm font-medium text-teal-ink">
           Code
           <input
             value={code}
-            onChange={(e) => setCode(e.target.value)}
+            onChange={(e) => {
+              setCode(codeDigits(e.target.value));
+              if (state === 'error') setState('idle');
+            }}
             inputMode="numeric"
             autoComplete="one-time-code"
             required
-            pattern="[0-9]{6}"
+            pattern={`[0-9]{${CODE_MIN},${CODE_MAX}}`}
             className="mt-1 w-full rounded-xl border border-teal/20 bg-white px-4 py-3 text-sm tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-teal/30"
-            placeholder="123456"
+            placeholder="12345678"
           />
         </label>
         {state === 'error' && (
@@ -134,7 +165,7 @@ export default function LoginForm({ next }: { next?: string }) {
         )}
         <button
           type="submit"
-          disabled={code.trim().length < 6 || state === 'loading'}
+          disabled={code.length < CODE_MIN || state === 'loading'}
           className="mt-2 w-full rounded-full bg-teal text-white py-3.5 font-display font-semibold text-base hover:bg-teal-ink transition-colors disabled:opacity-40"
         >
           {state === 'loading' ? 'Checking…' : 'Verify code'}
@@ -154,7 +185,7 @@ export default function LoginForm({ next }: { next?: string }) {
   }
 
   return (
-    <form onSubmit={sendOtp} className="mt-8 grid gap-4">
+    <form onSubmit={mode === 'password' ? signInPassword : sendOtp} className="mt-8 grid gap-4">
       <label className="text-sm font-medium text-teal-ink">
         Email
         <input
@@ -172,16 +203,37 @@ export default function LoginForm({ next }: { next?: string }) {
         />
       </label>
 
+      {mode === 'password' && (
+        <label className="text-sm font-medium text-teal-ink">
+          Password
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (state === 'error') setState('idle');
+            }}
+            required
+            autoComplete="current-password"
+            className="mt-1 w-full rounded-xl border border-teal/20 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30 transition-shadow"
+          />
+        </label>
+      )}
+
       <fieldset className="text-sm">
         <legend className="font-medium text-teal-ink">How do you want to sign in?</legend>
         <div className="mt-2 flex flex-wrap gap-3">
+          <label className="flex items-center gap-2">
+            <input type="radio" name="mode" checked={mode === 'password'} onChange={() => setMode('password')} />
+            Password
+          </label>
           <label className="flex items-center gap-2">
             <input type="radio" name="mode" checked={mode === 'link'} onChange={() => setMode('link')} />
             Email me a link
           </label>
           <label className="flex items-center gap-2">
             <input type="radio" name="mode" checked={mode === 'code'} onChange={() => setMode('code')} />
-            Email me a 6-digit code
+            Email me a code
           </label>
         </div>
       </fieldset>
@@ -194,10 +246,23 @@ export default function LoginForm({ next }: { next?: string }) {
 
       <button
         type="submit"
-        disabled={!email || state === 'loading'}
+        disabled={!email || (mode === 'password' && !password) || state === 'loading'}
         className="mt-2 w-full rounded-full bg-teal text-white py-3.5 font-display font-semibold text-base hover:bg-teal-ink transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
       >
-        {state === 'loading' ? 'Sending…' : mode === 'code' ? 'Email me a code' : 'Email me a sign-in link'}
+        {state === 'loading'
+          ? mode === 'password' ? 'Signing in…' : 'Sending…'
+          : mode === 'password' ? 'Sign in' : mode === 'code' ? 'Email me a code' : 'Email me a sign-in link'}
+      </button>
+      <button
+        type="button"
+        disabled={!email.trim() || state === 'loading'}
+        onClick={() => {
+          setState('idle');
+          setAwaitingCode(true);
+        }}
+        className="text-sm font-semibold text-teal underline disabled:opacity-40"
+      >
+        I already have a code
       </button>
     </form>
   );

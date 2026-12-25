@@ -6,11 +6,13 @@ import EmptyState from '@/components/EmptyState';
 import ApprovalActions from '@/components/portal/ApprovalActions';
 import { okPortal, portalDb, safeQuery } from '@/lib/portal';
 import { fmtDate } from '@/lib/dashboard';
+import { loadNames } from '@/lib/work-data';
 import { redirect } from 'next/navigation';
 
 // One queue for every change that needs a yes before it goes live (migration 021 `approvals`):
 // website block edits (site_edit), content_changes patches, Slack-staged website updates and
-// CRM record merges (record_merge, migration 024).
+// CRM record merges (record_merge, migration 024). Posts are decided in /portal/drafts; those
+// decisions (content_post, migration 032) only show in the history.
 // Directors see everything; a named Sikhi reviewer sees the items waiting on their sign-off
 // (row-level security decides, not this page).
 
@@ -24,7 +26,9 @@ interface ApprovalRow {
   reviewer_role: 'director' | 'sikhi';
   sikhi_signed_off_at: string | null;
   status: string;
+  decided_by: string | null;
   decided_at: string | null;
+  applied_ref: { published_by?: string } | null;
   expires_at: string | null;
   created_at: string;
 }
@@ -41,6 +45,7 @@ const KIND_LABEL: Record<string, string> = {
   email_draft: 'Email draft',
   task_create: 'New tasks',
   skill_change: 'Agent skill',
+  content_post: 'Post',
 };
 const kindLabel = (k: string) => KIND_LABEL[k] ?? k.replace(/_/g, ' ');
 
@@ -48,8 +53,9 @@ function title(a: ApprovalRow): string {
   const p = a.payload ?? {};
   if (a.kind === 'site_edit') return `${p.page_slug === 'home' ? 'Homepage' : '/' + p.page_slug} · ${p.section_key}`;
   if (a.kind === 'content_change') return `${p.table_name}.${p.field_name}`;
+  if (a.kind === 'content_post') return `${p.title ?? 'Post'}${p.note ? `: ${p.note}` : ''}`;
   if (a.kind !== 'staged_update') return p.summary ?? kindLabel(a.kind);
-  return [p.page, p.section].filter(Boolean).join(' › ') + (p.summary ? ` — ${p.summary}` : '');
+  return [p.page, p.section].filter(Boolean).join(' › ') + (p.summary ? `: ${p.summary}` : '');
 }
 
 function preview(v: unknown) {
@@ -62,6 +68,23 @@ function preview(v: unknown) {
   }
 }
 
+/**
+ * decided_by is a profile id, 'portal:<id>' from this page, or a Slack user id from the bot. Names come
+ * from profiles only: the payload is written by whoever asked for the change.
+ */
+const deciderId = (a: ApprovalRow) => a.decided_by?.replace(/^portal:/, '') ?? null;
+const publisherId = (a: ApprovalRow) => a.applied_ref?.published_by ?? null;
+const isUuid = (v: string | null) => !!v && /^[0-9a-f-]{36}$/i.test(v);
+function decider(a: ApprovalRow, names: Record<string, string>): string {
+  const id = deciderId(a);
+  if (!id) return '';
+  return names[id] ? ` by ${names[id]}` : isUuid(id) ? '' : ' in Slack';
+}
+/** Approving a Slack website update queues it. Someone then changes the site and marks it live. */
+const isQueued = (a: ApprovalRow) => a.kind === 'staged_update' && a.status === 'approved';
+
+const COLS = 'id, kind, target_ref, payload, diff, requested_by, reviewer_role, sikhi_signed_off_at, status, decided_by, decided_at, applied_ref, expires_at, created_at';
+
 const needsSignoff = (a: ApprovalRow) => a.reviewer_role === 'sikhi' && !a.sikhi_signed_off_at;
 
 export default async function ReviewPage({ searchParams }: { searchParams?: { focus?: string } }) {
@@ -69,23 +92,23 @@ export default async function ReviewPage({ searchParams }: { searchParams?: { fo
   if (!ctx) redirect('/portal');
   const isDirector = ctx.role === 'director';
 
-  const { data, error } = await safeQuery<ApprovalRow>(
-    portalDb()
-      .from('approvals')
-      .select('id, kind, target_ref, payload, diff, requested_by, reviewer_role, sikhi_signed_off_at, status, decided_at, expires_at, created_at')
-      .order('created_at', { ascending: false })
-      .limit(80),
-  );
-
-  const open = data.filter((a) => a.status === 'pending' || (a.status === 'approved' && needsSignoff(a)));
-  const history = data.filter((a) => !open.includes(a));
+  // Two reads, so a long history never pushes a waiting item off the page.
+  const [waiting, past] = await Promise.all([
+    safeQuery<ApprovalRow>(portalDb().from('approvals').select(COLS).in('status', ['pending', 'approved']).order('created_at', { ascending: false }).limit(100)),
+    safeQuery<ApprovalRow>(portalDb().from('approvals').select(COLS).not('status', 'in', '(pending,approved)').order('created_at', { ascending: false }).limit(30)),
+  ]);
+  const error = waiting.error ?? past.error;
+  const open = waiting.data.filter((a) => a.status === 'pending' || needsSignoff(a));
+  const queued = waiting.data.filter((a) => isQueued(a) && !open.includes(a));
+  const history = [...waiting.data.filter((a) => !open.includes(a) && !queued.includes(a)), ...past.data];
+  const names = await loadNames([...queued, ...history].flatMap((a) => [deciderId(a), publisherId(a)]).filter(isUuid));
 
   return (
     <>
       <PageHeader
-        eyebrow="Review"
-        title="Approvals"
-        description="Website edits, Slack-staged updates, record changes and merges, grant stages, metrics, dashboards and email drafts in one queue. Approve applies the change; applied website and content edits can be reverted. Gurbani and Sikhi content needs a named Sikhi reviewer's sign-off first."
+        title="Review"
+        description="Website changes, record changes, dashboards and emails that wait for a yes. Anything about Gurbani or Sikhi needs a named Sikhi reviewer first."
+        actions={isDirector ? <Link href="/portal/drafts" className="text-sm font-semibold text-brand hover:underline">Posts are approved in Drafts</Link> : undefined}
       />
       {error && <p className="mt-4 text-sm text-amber-800">{error}</p>}
       <Panel className="mt-6" title={`Waiting (${open.length})`}>
@@ -141,17 +164,36 @@ export default async function ReviewPage({ searchParams }: { searchParams?: { fo
           </ul>
         )}
       </Panel>
+      {queued.length > 0 && (
+        <Panel className="mt-6" title={`Approved, not on the site yet (${queued.length})`}>
+          <p className="mb-2 max-w-[70ch] text-sm text-muted">Approving a website update from Slack does not change the site. Make the change, then mark it as live.</p>
+          <ul className="divide-y divide-teal/10">
+            {queued.map((a) => (
+              <li key={a.id} id={a.id} className="py-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-teal-ink">{title(a)}</p>
+                    <p className="text-xs text-teal-soft">Approved{decider(a, names)}{a.decided_at ? ` on ${fmtDate(a.decided_at)}` : ''}</p>
+                  </div>
+                  <ApprovalActions id={a.id} kind={a.kind} status={a.status} isDirector={isDirector} needsSignoff={needsSignoff(a)} canMarkLive={!a.payload?.target_table} />
+                </div>
+                <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-panel bg-mist/70 p-3 font-body text-sm">{preview(a.diff?.after)}</pre>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <Panel className="mt-6" title="History">
         {!history.length ? (
           <p className="text-sm text-teal-soft">Approved, rejected, applied, reverted and expired items list here.</p>
         ) : (
           <ul className="divide-y divide-teal/10">
-            {history.slice(0, 30).map((a) => (
+            {history.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
                   <p className="font-semibold">{title(a)}</p>
                   <p className="text-xs text-teal-soft">
-                    {kindLabel(a.kind)} · {a.status} · {fmtDate(a.decided_at || a.created_at)}
+                    {kindLabel(a.kind)} · {a.kind === 'content_post' ? (a.status === 'rejected' ? 'changes requested' : 'approved') : a.status}{decider(a, names)}{names[publisherId(a) ?? ''] ? `, marked live by ${names[publisherId(a)!]}` : ''} · {fmtDate(a.decided_at || a.created_at)}
                   </p>
                 </div>
                 <ApprovalActions id={a.id} kind={a.kind} status={a.status} isDirector={isDirector} needsSignoff={false} />

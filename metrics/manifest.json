@@ -140,6 +140,56 @@
       "audience": "director",
       "public_safe": false,
       "freshness_hours": 2
+    },
+    {
+      "key": "email_signups",
+      "label": "Website email signups",
+      "unit": "count",
+      "source_kind": "sql",
+      "view": "metric_email_signups",
+      "audience": "director",
+      "public_safe": false,
+      "freshness_hours": 2
+    },
+    {
+      "key": "event_registrations",
+      "label": "Event registrations",
+      "unit": "count",
+      "source_kind": "sql",
+      "view": "metric_event_registrations",
+      "audience": "director",
+      "public_safe": false,
+      "freshness_hours": 2
+    },
+    {
+      "key": "ad_grants_ctr",
+      "label": "Google Ad Grants click-through rate",
+      "unit": "percent",
+      "source_kind": "sql",
+      "view": "metric_ad_grants_ctr",
+      "audience": "director",
+      "public_safe": false,
+      "freshness_hours": 840
+    },
+    {
+      "key": "ad_grants_spend_30d",
+      "label": "Google Ad Grants spend, 30 days",
+      "unit": "usd",
+      "source_kind": "sql",
+      "view": "metric_ad_grants_spend_30d",
+      "audience": "director",
+      "public_safe": false,
+      "freshness_hours": 840
+    },
+    {
+      "key": "ad_grants_conversions_30d",
+      "label": "Google Ad Grants conversions, 30 days",
+      "unit": "count",
+      "source_kind": "sql",
+      "view": "metric_ad_grants_conversions_30d",
+      "audience": "director",
+      "public_safe": false,
+      "freshness_hours": 840
     }
   ]
 }

@@ -11,10 +11,10 @@ export const dynamic = 'force-dynamic';
 // source_registry table (migration 024), which directors keep current.
 const STEPS: Record<PortalRole, { title: string; body: string; href: string }[]> = {
   director: [
-    { title: 'Check the operations view', body: 'Every number with its source and freshness, plus gaps to fix.', href: '/portal/command' },
-    { title: 'Clear the review queue', body: 'Website edits, record changes, merges and dashboards waiting on you.', href: '/portal/review' },
+    { title: 'Decide on the drafts', body: 'Approve posts, send them back with a note, or fix the copy.', href: '/portal/drafts' },
+    { title: 'Check the marketing numbers', body: 'Every number with its source and date.', href: '/portal/dashboards/marketing' },
+    { title: 'Clear the review queue', body: 'Website edits, record changes and dashboards waiting on you.', href: '/portal/review' },
     { title: 'Turn on the alerts you want', body: 'Rules start switched off. Each posts once when it starts firing.', href: '/portal/admin/alerts' },
-    { title: 'Name owners for where things live', body: 'The list below has no owners yet.', href: '/portal/start#sources' },
     { title: 'Publish a playbook', body: 'Confirm the suggested offsets, then publish.', href: '/portal/playbooks' },
   ],
   sevadaar: [

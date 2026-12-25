@@ -1,6 +1,6 @@
 // usm-marketing: the #marketing agents for United Sikh Movement.
 //
-// Two entry points, both on this one URL:
+// Three entry points:
 //  1. pg_cron via public.invoke_automation() (migration 029), header x-cron-secret, ?job=
 //       weekly_pulse      Mondays: last week's results, Performance Tier update, what needs approval
 //       daily_queue       Weekdays: posts due today/tomorrow that aren't approved or scheduled yet
@@ -8,12 +8,15 @@
 //       health            Checks Notion, Slack and Anthropic access (no posting)
 //  2. Slack slash command /draft <brief> (signed with SLACK_SIGNING_SECRET): Content Studio drafts a
 //     package of posts into the Notion Content Calendar as Draft rows and replies in the channel.
+//  3. The portal, POST /usm-marketing/posts with the signed-in person's access token: /portal/drafts
+//     lists and updates Content Calendar rows (see posts.ts).
 //
 // Rules: AI only ever creates Draft rows. Nothing posts to Instagram/LinkedIn/Mailchimp. Never touches
 // Google Drive. Never invents numbers: the model must use [brackets] for anything not in its context.
 import { generateDrafts } from "./draft-model.ts";
 import { redactPII } from "../second-brain-slack/pii.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
+import { handlePosts } from "./posts.ts";
 
 const NOTION_VERSION = "2025-09-03";
 const CALENDAR_DS = "43bba3cd-3947-816d-9f21-000b2b9dac06";
@@ -501,6 +504,9 @@ const HELP = "Usage: `/draft <brief>`, e.g. `/draft 13Hacks recap package. 92 ch
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   const raw = await req.text();
+
+  // Portal: checks the person's own access token, never the cron secret.
+  if (url.pathname.endsWith("/posts")) return await handlePosts(req, raw, { db, notion });
 
   // Slack slash command
   if (req.headers.get("x-slack-signature")) {

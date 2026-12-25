@@ -90,7 +90,7 @@ export async function middleware(req: NextRequest) {
     portalPath = map[path] ?? '/portal/chapter';
   } else if (path === '/dashboard' || path.startsWith('/dashboard/')) {
     const map: Record<string, string> = {
-      '/dashboard': '/portal/inbox',
+      '/dashboard': '/portal',
       '/dashboard/grants': '/portal/grants',
       '/dashboard/projects': '/portal/projects',
       '/dashboard/chapters': '/portal/chapters',
@@ -102,7 +102,7 @@ export async function middleware(req: NextRequest) {
     if (path.startsWith('/dashboard/grants/')) {
       portalPath = path.replace('/dashboard/grants/', '/portal/grants/');
     } else {
-      portalPath = map[path] ?? '/portal/inbox';
+      portalPath = map[path] ?? '/portal';
     }
   } else if (isLegacySsaPortal(path)) {
     const map: Record<string, string> = {

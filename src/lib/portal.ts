@@ -89,3 +89,9 @@ export async function safeQuery<T = Record<string, any>>(
     return { data: [], error: e instanceof Error ? e.message : 'Query failed' };
   }
 }
+
+/** Is this person a named Sikhi reviewer (approval_reviewers, migration 021)? RLS lets people read their own row. */
+export const isSikhiReviewer = cache(async (userId: string): Promise<boolean> => {
+  const { data } = await safeQuery(portalDb().from('approval_reviewers').select('role').eq('profile_id', userId).eq('role', 'sikhi').limit(1));
+  return data.length > 0;
+});

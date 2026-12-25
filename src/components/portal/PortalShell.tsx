@@ -2,28 +2,19 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { PortalRole } from '@/lib/portal';
+import { AskButton, AskPanel, AskProvider, AskRoom } from './AskUsm';
 
-type NavItem = { href: string; label: string; match?: 'exact' | 'prefix' };
+type NavItem = { href: string; label: string; match?: 'exact' | 'prefix'; also?: string[] };
 
+// Only what the director works in every week. Everything else still works at its own address and is
+// listed under Settings ("More tools").
 const DIRECTOR_NAV: NavItem[] = [
-  { href: '/portal/command', label: 'Command' },
-  { href: '/portal/dashboards', label: 'Dashboards' },
-  { href: '/portal/me', label: 'My week' },
+  { href: '/portal/drafts', label: 'Drafts' },
+  { href: '/portal/dashboards', label: 'Dashboards', also: ['/portal/d', '/portal/command'] },
   { href: '/portal/ask', label: 'Ask' },
-  { href: '/portal/inbox', label: 'Inbox' },
-  { href: '/portal/grants', label: 'Grants' },
-  { href: '/portal/people', label: 'People' },
-  { href: '/portal/orgs', label: 'Orgs' },
-  { href: '/portal/projects', label: 'Projects' },
-  { href: '/portal/playbooks', label: 'Playbooks' },
-  { href: '/portal/chapters', label: 'Chapters' },
-  { href: '/portal/help', label: 'Help' },
-  { href: '/portal/signups', label: 'Sign-ups' },
   { href: '/portal/review', label: 'Review' },
-  { href: '/portal/admin', label: 'Admin' },
-  { href: '/portal/setup', label: 'Setup' },
-  { href: '/portal/resources', label: 'Resources' },
-  { href: '/portal/start', label: 'Start here' },
+  { href: '/portal/grants', label: 'Grants' },
+  { href: '/portal/chapters', label: 'Chapters' },
   { href: '/portal/settings', label: 'Settings' },
 ];
 
@@ -57,29 +48,31 @@ const LEADER_TABS: NavItem[] = [
 
 function active(pathname: string, item: NavItem) {
   if (item.match === 'exact') return pathname === item.href;
-  if (item.href === '/portal/inbox') return pathname === '/portal' || pathname.startsWith('/portal/inbox');
   if (item.href === '/portal/me') return pathname === '/portal' || pathname.startsWith('/portal/me');
   if (item.href === '/portal/chapter') return pathname === '/portal/chapter';
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  return [item.href, ...(item.also ?? [])].some((h) => pathname === h || pathname.startsWith(`${h}/`));
 }
 
 export default function PortalShell({
   role,
   name,
   chapterName,
+  sikhiReviewer = false,
   children,
 }: {
   role: PortalRole;
   name?: string | null;
   chapterName?: string | null;
+  /** A sevadaar who reviews Sikhi content also gets Drafts, for the posts waiting on them. */
+  sikhiReviewer?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || '/portal';
   const isLeader = role === 'ssa_leader';
-  const nav = role === 'director' ? DIRECTOR_NAV : role === 'sevadaar' ? SEVADAAR_NAV : LEADER_TABS;
+  const nav = role === 'director' ? DIRECTOR_NAV : role === 'sevadaar' ? [...(sikhiReviewer ? DIRECTOR_NAV.slice(0, 1) : []), ...SEVADAAR_NAV] : LEADER_TABS;
   const title = isLeader ? chapterName || 'Chapter portal' : 'USM Portal';
 
-  return (
+  const shell = (
     <div className="fixed inset-0 z-[80] flex flex-col bg-sand text-teal-ink">
       <header className="shrink-0 border-b border-teal/10 bg-teal-ink text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -92,7 +85,8 @@ export default function PortalShell({
               <span className="font-semibold capitalize text-gold">{role.replace('_', ' ')}</span>
               {name ? ` · ${name}` : ''}
             </span>
-            <Link href="/" className="hover:text-gold">
+            {!isLeader && <AskButton />}
+            <Link href="/" className={`hover:text-gold ${isLeader ? '' : 'hidden sm:inline'}`}>
               Public site
             </Link>
             <Link href="/logout" className="rounded-btn border border-white/20 px-3 py-1 hover:border-gold hover:text-gold">
@@ -143,7 +137,9 @@ export default function PortalShell({
       )}
 
       <main className={`flex-1 overflow-y-auto ${isLeader ? 'pb-20' : ''}`}>
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</div>
+        <AskRoom>
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</div>
+        </AskRoom>
       </main>
 
       {isLeader && (
@@ -170,6 +166,9 @@ export default function PortalShell({
           </div>
         </nav>
       )}
+      {!isLeader && <AskPanel />}
     </div>
   );
+  // The agent API is staff only, so chapter leaders do not get the panel.
+  return isLeader ? shell : <AskProvider>{shell}</AskProvider>;
 }
