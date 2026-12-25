@@ -20,7 +20,8 @@ export async function POST(req: Request) {
   if (!built.ok) return badRequest(built.error);
 
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // usm-agent accepts the project's secret key (sb_secret_...), not the legacy service_role JWT.
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) return NextResponse.json({ off: true, reason: 'not_configured' });
 
   try {
