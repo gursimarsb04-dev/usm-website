@@ -49,3 +49,22 @@ create index if not exists brain_meetings_date on public.brain_meetings (meeting
 insert into public.agent_policies (tool, kind, mode, roles, description)
 values ('query_records', 'external', 'auto', array['director','usm_admin'], 'Query the private USM Notion mirror.')
 on conflict (org_id, tool) do nothing;
+
+-- Do not let a permanently invalid summary occupy the front of the hourly
+-- queue. The existing mark_summary_stale trigger explicitly sets stale=true
+-- on a source edit, even when the old summary was already stale.
+alter table public.record_summaries
+  add column if not exists attempt_count integer not null default 0,
+  add column if not exists retry_after timestamptz not null default '-infinity';
+
+create or replace function public.reset_summary_retries() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  new.attempt_count := 0;
+  new.retry_after := '-infinity';
+  return new;
+end $$;
+revoke execute on function public.reset_summary_retries() from public, anon, authenticated;
+drop trigger if exists summary_reset_retries on public.record_summaries;
+create trigger summary_reset_retries before update of stale on public.record_summaries
+  for each row execute function public.reset_summary_retries();

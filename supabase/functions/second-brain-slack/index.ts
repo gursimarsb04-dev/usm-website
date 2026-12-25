@@ -31,7 +31,7 @@ import { answerQuestion } from "./answer.ts";
 import { wantsGrantDiscovery } from "./grant-discovery.ts";
 import { grantsChannelId, handleGrantAction, isListedDirector, permitted, publishHome } from "./grants.ts";
 import { rewriteQuery, shortenTo250 } from "./llm.ts";
-import { type PriorReply } from "./memory.ts";
+import { type PriorReply, requiresDirector } from "./memory.ts";
 import { describeRedactions, redactPII } from "./pii.ts";
 import { downloadDriveImage, ToolContext } from "./tools.ts";
 import {
@@ -175,11 +175,20 @@ async function respond(event: any, bot: string | null) {
     }
 
     const inThread = Boolean(event.thread_ts) && event.thread_ts !== event.ts;
-    const [history, tracked, priorReplies] = await Promise.all([
-      inThread ? fetchThreadHistory(channel, threadTs, ts, bot) : Promise.resolve([] as HistoryMessage[]),
+    const ctx = new ToolContext(1);
+    ctx.isDirector = isListedDirector(event.user);
+    if (!ctx.isDirector && event.user) {
+      const { data } = await adminClient().rpc("agent_profile_for_slack", { p_slack: event.user });
+      ctx.isDirector = ["director", "usm_admin"].includes(data?.role);
+    }
+    const [tracked, priorReplies] = await Promise.all([
       inThread ? getTrackedThread(channel, threadTs) : Promise.resolve(null),
       inThread ? loadThreadReplies(channel, threadTs) : Promise.resolve([] as PriorReply[]),
     ]);
+    // Avoid replaying restricted figures in bot turns during query rewriting.
+    const allowedReplies = ctx.isDirector ? undefined : new Set(priorReplies
+      .filter(r => !r.sources.some(requiresDirector)).map(r => r.message_ts));
+    const history: HistoryMessage[] = inThread ? await fetchThreadHistory(channel, threadTs, ts, bot, 15, allowedReplies) : [];
 
     // Decide the workflow and a good search query.
     // In #grants, anything the router doesn't place is a grants request.
@@ -198,12 +207,6 @@ async function respond(event: any, bot: string | null) {
     const discovery = (workflow === "grants" || routed === null) && wantsGrantDiscovery(question);
     if (discovery) workflow = "grants";
 
-    const ctx = new ToolContext(1);
-    ctx.allowRecords = isListedDirector(event.user);
-    if (!ctx.allowRecords && event.user) {
-      const { data } = await adminClient().rpc("agent_profile_for_slack", { p_slack: event.user });
-      ctx.allowRecords = ["director", "usm_admin"].includes(data?.role);
-    }
     const { raw, sources, sourceMap } = await answerQuestion({
       ctx,
       history, priorReplies, question, searchQuery, workflow, discovery, userId: event.user ?? null,

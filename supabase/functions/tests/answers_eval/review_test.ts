@@ -1,17 +1,23 @@
 import { assert, assertEquals, assertRejects, assertStringIncludes } from "jsr:@std/assert@1";
-import { scanQuery, syncBatch } from "../../second-brain-notion-sync/checkpoint.ts";
+import { fullScanDue, scanQuery, syncBatch, trackSkipped } from "../../second-brain-notion-sync/checkpoint.ts";
 import { safeProperties } from "../../second-brain-notion-sync/records.ts";
 import { asksAbout13HacksAttendance, listNotice } from "../../second-brain-slack/evidence.ts";
 import { buildUserTurn, generateCard } from "../../second-brain-slack/llm.ts";
-import { checkFigures, citedIndexes, readSourceMap } from "../../second-brain-slack/memory.ts";
+import { checkFigures, citedIndexes, readSourceMap, requiresDirector } from "../../second-brain-slack/memory.ts";
 import { redactPII } from "../../second-brain-slack/pii.ts";
 import { routeWorkflow } from "../../second-brain-slack/text.ts";
 import { executeTool, ToolContext } from "../../second-brain-slack/tools.ts";
 import { splitPortalQuestion } from "../../usm-agent/portal.ts";
+import { SUMMARY_ATTEMPTS, summaryFailure } from "../../usm-summaries/lib.ts";
 import { generateDrafts } from "../../usm-marketing/draft-model.ts";
 
 for (
   const text of [
+    "Spring 2026 Blood Drive",
+    "Fall 2025 Food Drive",
+    "3 Teams Won First Place",
+    "45 Students Are On The Way",
+    "October 120 Members Joined Our Drive",
     "45 students are on the way",
     "3 teams won first place",
     "120 people joined our blood drive",
@@ -32,6 +38,12 @@ Deno.test("sensitive dates, payment numbers and phone numbers are still redacted
       "birthday is 5/4/1995",
       "Card: 4000 0000 0000 0000",
       "123 Elm Street",
+      "123 Main Drive",
+      "42 Main Court, Boston",
+      "https://wa.me/14155550100",
+      "wa.me/+14155550100",
+      "4111111111111111",
+      "4111 1111 1111 1111",
       "1234567890",
     ]
   ) {
@@ -140,6 +152,7 @@ Deno.test("record tools disclose truncation and incomplete backfills, including 
       return Response.json(rows, { headers: { "content-range": "0-11/21" } });
     }) as typeof fetch;
     const ctx = new ToolContext(1);
+    ctx.isDirector = true;
     const input = { dataset: "tasks", operation: "list", filters: [{ field: "status", op: "eq", value: "open" }] };
     const result = await executeTool("query_records", input, ctx);
     assertEquals(status, "ilike.open");
@@ -147,9 +160,9 @@ Deno.test("record tools disclose truncation and incomplete backfills, including 
     assertStringIncludes(result.content, "Backfill not ready");
     assertEquals(ctx.sources.length, 12);
     assert((await executeTool("query_records", { ...input, operation: "count" }, ctx)).isError);
-    assertStringIncludes(listNotice(0, 0, false, false), "Backfill not ready");
-    assertStringIncludes(listNotice(1, 1, true, true), "skipped");
-    assertEquals(listNotice(12, 12, true, false), "");
+    assertStringIncludes(listNotice(0, 0, false, 0), "Backfill not ready");
+    assertStringIncludes(listNotice(1, 1, true, 1), "skipped");
+    assertEquals(listNotice(12, 12, true, 0), "");
   } finally {
     globalThis.fetch = saved;
     env.forEach((k, i) => prior[i] === undefined ? Deno.env.delete(k) : Deno.env.set(k, prior[i]!));
@@ -161,6 +174,7 @@ Deno.test("marketing discards partial and declined drafts before using the next 
   const send = (async (_url, init) => {
     const call = JSON.parse(String(init?.body));
     models.push(call.model);
+    assert(init?.signal instanceof AbortSignal);
     assertEquals(call.max_tokens, 16000);
     assertEquals(call.output_config.format.type, "json_schema");
     assertEquals(call.tool_choice, undefined);
@@ -209,5 +223,148 @@ Deno.test("Opus availability failures use Haiku with the original output schema"
     globalThis.fetch = saved;
     if (prior === undefined) Deno.env.delete("ANTHROPIC_API_KEY");
     else Deno.env.set("ANTHROPIC_API_KEY", prior);
+  }
+});
+
+Deno.test("relative time and small verified list counts are not unsupported figures", () => {
+  const refs = readSourceMap([
+    { index: 1, title: "A", kind: "record" },
+    { index: 2, title: "B", kind: "record" },
+  ]);
+  const answer = "There are 2 upcoming events in the next 30 days.\n• Retreat [1]\n• Workshop [2]";
+  assertEquals(checkFigures(answer, refs), answer);
+  assertStringIncludes(checkFigures(answer.replace("2 upcoming", "3 upcoming"), refs), "Director to confirm");
+  assertStringIncludes(checkFigures("We had 30 attendees in the past 30 days.", refs), "Director to confirm");
+  assertEquals(redactPII("Reference 4111111111111112").text, "Reference 4111111111111112");
+});
+
+Deno.test("isolate a crashing page, count only its attempts and advance after three failures", async () => {
+  const state = {};
+  for (let i = 1; i <= 3; i++) {
+    const calls: string[][] = [];
+    const result = await syncBatch(pages, state, async (p) => p.id, async (ids) => {
+      calls.push(ids);
+      if (ids.includes("broken")) throw new Error("worker failed");
+      return [{ ok: true }];
+    });
+    assertEquals(calls, [["one", "broken", "three"], ["one"], ["broken"], ["three"]]);
+    assertEquals(result.failures.map((f) => [f.id, f.attempt]), [["broken", i]]);
+    assertEquals(result.advance, i === 3);
+  }
+  assertEquals(state, {});
+});
+
+Deno.test("embedding and Notion outages leave every attempt untouched", async () => {
+  const state = { "attempt:broken": "1" };
+  await assertRejects(() => syncBatch(pages, state, async (p) => p.id, async (ids) => ids.map(() => ({ ok: false }))));
+  await assertRejects(() =>
+    syncBatch(pages, state, async () => {
+      throw new Error("offline");
+    }, async () => [])
+  );
+  await assertRejects(() =>
+    syncBatch([pages[1]], state, async (p) => p.id, async () => {
+      throw new Error("offline");
+    }, async () => false)
+  );
+  assertEquals(state, { "attempt:broken": "1" });
+  const singleton = await syncBatch([pages[1]], state, async (p) => p.id, async () => {
+    throw new Error("worker limit");
+  }, async () => true);
+  assertEquals(singleton.failures[0].attempt, 2);
+});
+
+Deno.test("weekly scans recover skipped pages and incremental recoveries reduce the caveat", () => {
+  const state: Record<string, string> = {};
+  const start = "2026-01-01T00:00:00Z";
+  assert(fullScanDue(undefined));
+  assert(!fullScanDue(start, Date.parse("2026-01-07")));
+  assert(fullScanDue(start, Date.parse("2026-01-08")));
+  const broken = { id: "broken", skipped: true };
+  trackSkipped(state, "events", pages, [broken], start, true);
+  trackSkipped(state, "events", pages, [broken], start, true);
+  assertEquals(state["incomplete:events"], "1");
+  trackSkipped(state, "events", [pages[2]], [], "2026-01-02", false);
+  assertEquals(state["incomplete:events"], "1");
+  trackSkipped(state, "events", [pages[1]], [], "2026-01-03", false);
+  assertEquals(state, {});
+});
+
+Deno.test("a skipped page keeps a qualified count available with its citation", async () => {
+  const saved = globalThis.fetch;
+  const env = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
+  const prior = env.map((k) => Deno.env.get(k));
+  try {
+    Deno.env.set(env[0], "https://fixture.invalid");
+    Deno.env.set(env[1], "fixture");
+    globalThis.fetch = (async (request) => {
+      const url = new URL(request instanceof Request ? request.url : String(request));
+      if (url.pathname.endsWith("/automation_state")) {
+        return Response.json({ value: { "ready:events": "2026-01-01", "incomplete:events": "1" } });
+      }
+      return Response.json([{ title: "Retreat", currency: "Current" }], { headers: { "content-range": "0-0/1" } });
+    }) as typeof fetch;
+    const ctx = new ToolContext(1);
+    ctx.isDirector = true;
+    const result = await executeTool("query_records", { dataset: "events", operation: "count" }, ctx);
+    assert(!result.isError);
+    assertStringIncludes(result.content, "1 page skipped");
+    assertEquals(JSON.parse(ctx.sources[0].snippet).value, 1);
+    assertEquals(readSourceMap(ctx.sources)[0].coverageNote, ctx.sources[0].coverageNote);
+  } finally {
+    globalThis.fetch = saved;
+    env.forEach((k, i) => prior[i] === undefined ? Deno.env.delete(k) : Deno.env.set(k, prior[i]!));
+  }
+});
+
+Deno.test("non-directors cannot discover, read or reuse director metrics", async () => {
+  const saved = globalThis.fetch;
+  const env = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
+  const prior = env.map((k) => Deno.env.get(k));
+  let snapshotReads = 0;
+  try {
+    Deno.env.set(env[0], "https://fixture.invalid");
+    Deno.env.set(env[1], "fixture");
+    globalThis.fetch = (async (request) => {
+      const url = new URL(request instanceof Request ? request.url : String(request));
+      if (url.pathname.endsWith("/metric_definitions")) {
+        const defs = [{ key: "ad_grants", label: "Ad Grants", audience: "director" }, {
+          key: "students_reached",
+          label: "Students reached",
+          audience: "public",
+        }];
+        const audience = url.searchParams.get("audience");
+        const key = url.searchParams.get("key");
+        return Response.json(defs.filter((d) => (!audience || audience.includes(d.audience)) && (!key || key === "eq." + d.key)));
+      }
+      snapshotReads++;
+      return Response.json([{ period: "all", value: 100, id: 1 }]);
+    }) as typeof fetch;
+    const staff = new ToolContext(1);
+    const list = await executeTool("get_metric", {}, staff);
+    assertStringIncludes(list.content, "students_reached");
+    assert(!list.content.includes("ad_grants"));
+    assert((await executeTool("get_metric", { key: "ad_grants", isDirector: true }, staff)).isError);
+    assertEquals(snapshotReads, 0);
+    const director = new ToolContext(1);
+    director.isDirector = true;
+    assert(!(await executeTool("get_metric", { key: "ad_grants" }, director)).isError);
+    assertEquals(snapshotReads, 1);
+    assert(requiresDirector(readSourceMap(director.sources)[0]));
+    assert(!requiresDirector(readSourceMap(staff.sources)[0]));
+    assert(requiresDirector({ ...director.sources[0], audience: undefined }));
+  } finally {
+    globalThis.fetch = saved;
+    env.forEach((k, i) => prior[i] === undefined ? Deno.env.delete(k) : Deno.env.set(k, prior[i]!));
+  }
+});
+
+Deno.test("summary failures defer retries without resetting stale or generated_at", () => {
+  assertEquals(SUMMARY_ATTEMPTS, 4);
+  for (const [n, hours] of [1, 4, 24].entries()) {
+    const patch = summaryFailure(n, "failed", 0);
+    assertEquals(patch.attempt_count, n + 1);
+    assertEquals(Date.parse(patch.retry_after), hours * 3600000);
+    assert(!("stale" in patch) && !("generated_at" in patch));
   }
 });

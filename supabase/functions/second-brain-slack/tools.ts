@@ -116,7 +116,7 @@ export class ToolContext {
   calls: { name: string; ok: boolean; ms: number }[] = [];
   /** Raw tool outputs, so a single-shot fallback can still use what was gathered. */
   transcript: string[] = [];
-  allowRecords = true;
+  isDirector = false;
   costCents = 0;
   authorize?: (name: string, input: Record<string, unknown>) => Promise<void>;
   constructor(public nextIndex: number, public existingGrants: ExistingGrant[] = []) {}
@@ -140,7 +140,7 @@ function asFilter(v: unknown): MimeFilter | null {
 export async function executeTool(name: string, input: Record<string, unknown>, ctx: ToolContext): Promise<{ content: string; isError: boolean }> {
   const started = Date.now();
   try {
-    if (name === "query_records" && !ctx.allowRecords) throw new Error("Director access required");
+    if (name === "query_records" && !ctx.isDirector) throw new Error("Director access required");
     await ctx.authorize?.(name, input);
     const content = redactPII(await run(name, input, ctx)).text;
     ctx.calls.push({ name, ok: true, ms: Date.now() - started });
@@ -159,7 +159,7 @@ async function run(name: string, input: Record<string, unknown>, ctx: ToolContex
       const list = await queryRecords(input);
       return [list.notice, numberEvidence(list.results, ctx)].filter(Boolean).join("\n");
     }
-    if (name === "get_metric") results = await getMetric(input);
+    if (name === "get_metric") results = await getMetric(input, ctx.isDirector);
     else {
       const query = String(input.query ?? "").trim();
       if (!query) throw new Error("query is required");

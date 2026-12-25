@@ -16,6 +16,8 @@ export interface SourceMapEntry {
   url: string | null;
   snippet: string;
   kind: SourceKind;
+  audience?: string;
+  coverageNote?: string;
   records?: { id: string; edited: string; value: number }[];
   source_id?: string | null;
   trust_level?: string;
@@ -59,6 +61,8 @@ export function readSourceMap(v: unknown): SourceMapEntry[] {
       title: redactPII(String(x.title ?? "untitled")).text,
       url: x.url ? String(x.url) : null,
       snippet: redactPII(String(x.snippet ?? "")).text,
+      ...(typeof x.coverageNote === "string" ? { coverageNote: redactPII(x.coverageNote).text } : {}),
+      ...(typeof x.audience === "string" ? { audience: x.audience } : {}),
       ...(Array.isArray(x.records) ? { records: x.records } : {}),
       kind: (["second_brain", "sheet", "drive", "doc", "web", "record", "metric"].includes(x.kind) ? x.kind : "second_brain") as SourceKind,
       source_id: x.source_id ?? null,
@@ -211,6 +215,11 @@ export function citationMap(entries: SourceMapEntry[], body: string, cited: numb
   return entries.filter(e => ids.has(e.index));
 }
 
+// Treat older metric citations with no recorded audience as restricted.
+export function requiresDirector(e: SourceMapEntry): boolean {
+  return e.kind === "record" || (e.kind === "metric" && !["ssa", "volunteer", "public"].includes(e.audience ?? ""));
+}
+
 export function threadSources(replies: PriorReply[]) {
   const byIndex = new Map<number, SourceMapEntry>();
   for (const reply of replies) for (const entry of reply.sources) {
@@ -234,12 +243,25 @@ function numericTokens(s: string): number[] {
 }
 
 export function checkFigures(body: string, entries: SourceMapEntry[]): string {
-  const needsReview = body.split("\n").some(line => {
+  const lines = body.split("\n");
+  const needsReview = lines.some((line, i) => {
     if (/^\s*(?:\*.+\*|#+\s+.+)\s*$/.test(line)) return false;
     const ids = citedIndexes(line);
     const refs = entries.filter(e => ids.includes(e.index));
     const values = new Set(refs.flatMap(e => numericTokens(e.title + " " + e.snippet)));
-    return numericTokens(line).some(n => !values.has(n)) || ids.some(id => !refs.some(e => e.index === id));
+    let claim = line.replace(/\b(?:next|last|past|previous|within(?: the next)?)\s+\d+\s+(?:(?:business|calendar)\s+)?(?:hours?|days?|weeks?|months?|years?)\b/gi, "");
+    // A small count introducing an actual list is verifiable from the reply.
+    const intro = claim.match(/\b(?:there are|here are(?: the)?|these are(?: the)?|we have)\s+(\d{1,2})\b/i);
+    if (intro && Number(intro[1]) <= 12) {
+      let rows = 0;
+      for (const next of lines.slice(i + 1)) {
+        if (!next.trim() && !rows) continue;
+        if (!/^\s*(?:[•*-]|\d+[.)])\s+/.test(next) && !citedIndexes(next).length) break;
+        rows++;
+      }
+      if (Number(intro[1]) === rows || Number(intro[1]) === refs.length) claim = claim.replace(intro[0], "");
+    }
+    return numericTokens(claim).some(n => !values.has(n)) || ids.some(id => !refs.some(e => e.index === id));
   });
   return needsReview ? body + "\n\n[Director to confirm: check figures against the cited sources]" : body;
 }

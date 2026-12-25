@@ -23,7 +23,10 @@ async function external(tool: string, args: Record<string, unknown>): Promise<st
     const r = await retrieve(query, wf, 10);
     return (r.historical ? "(historical question: Outdated sources included)\n\n" : "") + formatContext(r.rows);
   }
-  const res = await executeTool(tool, args, new ToolContext(1));
+  const ctx = new ToolContext(1);
+  // policy() already verified the director profile for query_records.
+  ctx.isDirector = tool === "query_records";
+  const res = await executeTool(tool, args, ctx);
   if (res.isError) throw new Error(res.content.replace(/^Error:\s*/, ""));
   return res.content;
 }

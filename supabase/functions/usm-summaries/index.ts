@@ -8,7 +8,7 @@
 //   ?limit=N   records per run (default 25, max 100)
 import Anthropic from "npm:@anthropic-ai/sdk@1.23.0";
 import { adminClient, timingSafeEqual } from "../second-brain-slack/brain.ts";
-import { checkSummary, inputHash, SUMMARY_SYSTEM } from "./lib.ts";
+import { checkSummary, inputHash, SUMMARY_ATTEMPTS, summaryFailure, SUMMARY_SYSTEM } from "./lib.ts";
 
 const MODEL = Deno.env.get("USM_SUMMARY_MODEL") ?? "claude-sonnet-5-5";
 const json = (b: unknown, status = 200) => Response.json(b, { status });
@@ -23,8 +23,9 @@ Deno.serve(async (req) => {
   const limit = Math.min(Math.max(Number(new URL(req.url).searchParams.get("limit")) || 25, 1), 100);
   const db = adminClient();
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 30_000 });
-  const { data: due, error } = await db.from("record_summaries").select("subject_type, subject_id, source_hash, error")
-    .eq("stale", true).order("generated_at", { ascending: true, nullsFirst: true }).limit(limit);
+  const { data: due, error } = await db.from("record_summaries").select("subject_type, subject_id, source_hash, error, attempt_count")
+    .eq("stale", true).lt("attempt_count", SUMMARY_ATTEMPTS).lte("retry_after", new Date().toISOString())
+    .order("attempt_count").order("generated_at", { ascending: true, nullsFirst: true }).limit(limit);
   if (error) return json({ error: error.message }, 500);
 
   let written = 0, unchanged = 0, failed = 0;
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
     const { data: input, error: inErr } = await db.rpc("summary_input", { p_type: row.subject_type, p_id: row.subject_id });
     if (inErr) {
       failed++;
-      await db.from("record_summaries").update({ stale: true, error: "Could not load summary input" }).match(key);
+      await db.from("record_summaries").update(summaryFailure(row.attempt_count, "Could not load summary input")).match(key).eq("stale", true);
       continue;
     }
     if (!input?.record) {
@@ -65,7 +66,7 @@ Deno.serve(async (req) => {
       written++;
     } catch (e) {
       failed++;
-      await db.from("record_summaries").update({ error: (e as Error).message.slice(0, 300), stale: true }).match(key);
+      await db.from("record_summaries").update(summaryFailure(row.attempt_count, (e as Error).message)).match(key).eq("stale", true);
     }
   }
   return json({ checked: due?.length ?? 0, written, unchanged, failed });

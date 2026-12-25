@@ -187,8 +187,8 @@ export function buildUserTurn(args: GenerateArgs, liveToolsUnavailable = false):
   }));
   if (t && !liveToolsUnavailable) {
     const route = routeEvidence(args.question);
-    const first = route === "query_records" && !t.ctx.allowRecords ? "get_metric" : route;
-    if (!t.ctx.allowRecords) parts.push("Private record lookup is unavailable. Use permitted metrics and documents.");
+    const first = route === "query_records" && !t.ctx.isDirector ? "get_metric" : route;
+    if (!t.ctx.isDirector) parts.push("Private record lookup is unavailable. Use permitted metrics and documents.");
     parts.push("Today is " + new Date().toISOString().slice(0, 10) + ". " +
       "For a fresh lookup use " + (first === "search_drive" && !t.drive ? "search_docs" : first) +
       " first unless the requested evidence is already in thread memory or tool results. Use the tools before answering. " +
@@ -264,7 +264,7 @@ const BUDGET_SPENT = "Tool budget for this Slack reply is used up. Do not call m
 async function generateWithTools(args: GenerateArgs, opts: ToolOptions, effort: Effort, structured: boolean): Promise<GeneratedCard> {
   const ctx = opts.ctx;
   // deno-lint-ignore no-explicit-any
-  const tools: any[] = RECORD_TOOLS.filter(t => t.name !== "query_records" || ctx.allowRecords);
+  const tools: any[] = RECORD_TOOLS.filter(t => t.name !== "query_records" || ctx.isDirector);
   if (opts.drive) tools.push(...driveTools(opts.knownSheets ?? []));
   if (opts.grantCheck) tools.push(GRANT_CHECK_TOOL);
   if (opts.web) tools.push(WEB_SEARCH_TOOL);
@@ -400,7 +400,7 @@ export async function shortenTo250(title: string, content: string): Promise<{ ti
 // cannot bypass executeTool validation. Opus can refine an empty result.
 export async function primeLookup(query: string, ctx: ToolContext, drive: boolean) {
   const route = routeEvidence(query);
-  if (route === "search_docs" || (route === "query_records" && !ctx.allowRecords) || (route === "search_drive" && !drive)) return;
+  if (route === "search_docs" || (route === "query_records" && !ctx.isDirector) || (route === "search_drive" && !drive)) return;
   const tool = [...RECORD_TOOLS, ...driveTools([])].find(t => t.name === route);
   if (!tool) return;
   try {

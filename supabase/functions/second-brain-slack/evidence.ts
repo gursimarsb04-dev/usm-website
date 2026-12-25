@@ -143,10 +143,10 @@ export function recordEvidence(plan: ReturnType<typeof recordPlan>, rows: Row[],
   });
 }
 
-export function listNotice(shown: number, count: number, ready: boolean, incomplete: boolean) {
+export function listNotice(shown: number, count: number, ready: boolean, skipped: number) {
   const notes = [];
   if (!ready) notes.push("Backfill not ready. Results are partial and missing rows do not imply zero.");
-  if (incomplete) notes.push("Sync skipped one or more pages. Do not report totals.");
+  if (skipped) notes.push(skipped + (skipped === 1 ? " page skipped" : " pages skipped") + " during sync. Results may be incomplete.");
   if (count > shown) notes.push("List truncated, showing " + shown + " of " + count + " matching records. Narrow your filters.");
   return notes.join(" ");
 }
@@ -158,8 +158,8 @@ export async function queryRecords(input: Input) {
   const aggregate = operation !== "list";
   const { data: state } = await db.from("automation_state").select("value").eq("key", SYNC_KEY).maybeSingle();
   const ready = Boolean(state?.value?.["ready:" + dataset]);
-  const incomplete = Boolean(state?.value?.["incomplete:" + dataset]);
-  if (aggregate && (!ready || incomplete)) throw new Error("Mirror backfill incomplete. Do not report totals.");
+  const skipped = Number(state?.value?.["incomplete:" + dataset] ?? 0);
+  if (aggregate && !ready) throw new Error("Mirror backfill incomplete. Do not report totals.");
   const columns = aggregate ? "notion_page_id,last_edited,title,currency" + (operation === "sum" ? "," + sum : "") : "*";
   let q = db.from("brain_" + dataset).select(columns, { count: "exact" });
   if (search) q = q.ilike("search_text", literal(search));
@@ -175,20 +175,28 @@ export async function queryRecords(input: Input) {
     .limit(aggregate ? 1000 : 12);
   if (error || count === null) throw new Error("Record lookup failed. Check field types.");
   const results = recordEvidence(plan, data as unknown as Row[], count);
-  return { results, notice: aggregate ? "" : listNotice(results.length, count, ready, incomplete) };
+  const notice = listNotice(aggregate ? count : results.length, count, ready, skipped);
+  if (aggregate && skipped) {
+    results[0].coverageNote = notice;
+    results[0].currency = "Unknown";
+  }
+  return { results, notice };
 }
 
 const USM = "00000000-0000-4000-8000-000000000001";
-export async function getMetric(input: Input): Promise<Evidence[]> {
+export async function getMetric(input: Input, isDirector = false): Promise<Evidence[]> {
   const db = adminClient();
-  let defs = db.from("metric_definitions").select("key,label,unit,freshness_hours,description").eq("org_id", USM).eq(
+  let defs = db.from("metric_definitions").select("key,label,unit,freshness_hours,description,audience").eq("org_id", USM).eq(
     "status",
     "approved",
   );
+  // The Slack service client bypasses RLS. Match migration 032 for both
+  // discovery and direct snapshot lookups before reading any values.
+  if (!isDirector) defs = defs.in("audience", ["ssa", "volunteer", "public"]);
   if (input.key) defs = defs.eq("key", String(input.key));
   const { data, error } = await defs;
   if (error || !data?.length) throw new Error("No matching approved metric");
-  if (!input.key) return data.map((d) => ({ title: d.key, kind: "metric", url: null, snippet: d.description ?? d.label }));
+  if (!input.key) return data.map((d) => ({ title: d.key, kind: "metric", audience: d.audience, url: null, snippet: d.description ?? d.label }));
   const d = data[0];
   let q = db.from("metric_snapshots").select("id,period,value,dims,computed_at,source_ref").eq("org_id", USM).eq(
     "metric_key",
@@ -199,6 +207,7 @@ export async function getMetric(input: Input): Promise<Evidence[]> {
   if (result.error) throw new Error("Snapshot lookup failed");
   return result.data.map((s) => ({
     kind: "metric",
+    audience: d.audience,
     title: d.key + " / " + s.period + " #" + s.id,
     url: null,
     currency: Date.parse(s.computed_at) + d.freshness_hours * 3600000 < Date.now() ? "Outdated" : "Current",

@@ -23,3 +23,15 @@ export function checkSummary(text: string, input: unknown): Checked {
   if (invented.length) return { ok: false, error: "figures not in the record: " + invented.join(", ") };
   return { ok: true, summary: s };
 }
+
+// Stop retrying unchanged inputs after four failures. A source edit resets
+// the counter in migration 031. Do not write stale here: that resets retries.
+export const SUMMARY_ATTEMPTS = 4;
+export function summaryFailure(previousAttempts: number, error: string, now = Date.now()) {
+  const delayHours = [1, 4, 24][previousAttempts] ?? 24;
+  return {
+    attempt_count: previousAttempts + 1,
+    retry_after: new Date(now + delayHours * 3600000).toISOString(),
+    error: error.slice(0, 300),
+  };
+}

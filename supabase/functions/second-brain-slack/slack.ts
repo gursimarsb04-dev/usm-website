@@ -139,6 +139,7 @@ export async function fetchThreadHistory(
   currentTs: string,
   botId: string | null,
   max = 15,
+  allowedReplies?: ReadonlySet<string | null>,
 ): Promise<HistoryMessage[]> {
   const r = await slackRead("conversations.replies", { channel, ts: threadTs, limit: 200, inclusive: true });
   if (!r.ok || !Array.isArray(r.messages)) return [];
@@ -150,6 +151,7 @@ export async function fetchThreadHistory(
   const turns: HistoryMessage[] = [];
   for (const m of msgs) {
     const isBot = Boolean(m.bot_id) || (botId !== null && m.user === botId);
+    if (isBot && allowedReplies && !allowedReplies.has(m.ts)) continue;
     let text = messageText(m);
     if (!text) continue;
     text = truncate(text, 6000);

@@ -15,6 +15,7 @@ export async function generateDrafts(
     try {
       const res = await send("https://api.anthropic.com/v1/messages", {
         method: "POST",
+        signal: AbortSignal.timeout(35_000),
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model,

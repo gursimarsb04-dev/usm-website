@@ -23,6 +23,8 @@ import { cases, evaluate } from "./cases.ts";
 for (const c of cases) {
   Deno.test("first tool: " + c.id + " / " + c.expect, () => {
     assertEquals(routeEvidence(c.question), c.tool);
+    const ctx = new ToolContext(1);
+    ctx.isDirector = true;
     const turn = buildUserTurn({
       question: c.question,
       userId: null,
@@ -31,7 +33,7 @@ for (const c of cases) {
       historical: false,
       contextText: "",
       websiteCopy: "",
-      tools: { ctx: new ToolContext(1), drive: true, grantCheck: false, web: false },
+      tools: { ctx, drive: true, grantCheck: false, web: false },
     });
     assertStringIncludes(turn, "use " + c.tool + " first");
     assertStringIncludes(turn, "search_drive");
@@ -110,7 +112,7 @@ Deno.test("whitelist and role checks reject unsafe inputs before I/O", async () 
     ]
   ) assertThrows(() => recordPlan({ dataset: "events", operation: "list", ...overrides }));
   const ctx = new ToolContext(1);
-  ctx.allowRecords = false;
+  ctx.isDirector = false;
   assert((await executeTool("query_records", { dataset: "events", operation: "list" }, ctx)).isError);
   assertEquals(ctx.sources, []);
 });
@@ -213,7 +215,10 @@ Deno.test("Haiku plans an event lookup, then Opus gets the exact dated row even 
       });
     }) as typeof fetch;
     const question = cases[0].question;
+    const ctx = new ToolContext(1);
+    ctx.isDirector = true;
     const result = await answerQuestion({
+      ctx,
       question,
       searchQuery: question,
       workflow: "event",

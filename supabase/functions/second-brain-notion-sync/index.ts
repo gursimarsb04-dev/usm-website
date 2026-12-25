@@ -8,7 +8,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
 
 import { LABELS, SYNC_KEY } from "../_shared/records.ts";
-import { scanQuery, syncBatch } from "./checkpoint.ts";
+import { fullScanDue, scanQuery, syncBatch, trackSkipped } from "./checkpoint.ts";
 import { clean, safeProperties, typedFields } from "./records.ts";
 
 const NOTION_VERSION = "2025-09-03";
@@ -234,16 +234,23 @@ async function sync() {
   const skipped: string[] = [];
   let processed = 0;
   let failures = 0;
+  // Use a normal standalone page only when a singleton cannot be distinguished
+  // from a service outage. Do not write synthetic documents to the index.
+  const healthyControl = async () => {
+    const hub = PAGES[0];
+    const page = await notion("GET", "/pages/" + hub.id);
+    const [result] = await ingest([await buildItem(page, hub.label)]);
+    return result?.ok === true;
+  };
   // Versioned state backfills existing pages once. Resume the same query by cursor:
   // Notion edit times have minute precision and a page boundary can split a tie.
   for (const ds of DATA_SOURCES) {
     const dataset = LABELS[ds.label];
     const cursorKey = "cursor:" + ds.id;
     const startKey = "start:" + ds.id;
-    const readyKey = "ready:" + dataset;
+    const readyKey = "ready:" + (dataset ?? ds.id);
     const partialKey = "partial:" + ds.id;
-    const incompleteKey = "incomplete:" + dataset;
-    const full = dataset && (!state[readyKey] || Date.now() - Date.parse(state[readyKey]) > 7 * 86400000);
+    const full = fullScanDue(state[readyKey]);
     if (!state[cursorKey]) {
       state[startKey] = new Date().toISOString();
       if (full) delete state[ds.id];
@@ -259,7 +266,7 @@ async function sync() {
           ...(state[cursorKey] ? { start_cursor: state[cursorKey] } : {}),
         });
         const pages = q.results ?? [];
-        const batch = await syncBatch(pages, state, page => buildItem(page, ds.label), ingest);
+        const batch = await syncBatch(pages, state, page => buildItem(page, ds.label), ingest, healthyControl);
         processed += pages.length;
         counts[ds.label] = (counts[ds.label] ?? 0) + pages.length - batch.failures.length;
         failures += batch.failures.length;
@@ -269,8 +276,10 @@ async function sync() {
           if (failure.skipped) {
             skipped.push(failure.id);
             state[partialKey] = "true";
-            if (dataset) state[incompleteKey] = "true";
           }
+        }
+        if (dataset) {
+          trackSkipped(state, dataset, pages, batch.failures, state[startKey], batch.advance && !after && !q.has_more);
         }
         if (!batch.advance) {
           await setState(SYNC_KEY, state);
@@ -289,10 +298,9 @@ async function sync() {
                 if (error) throw error;
               }
               state[previous] = state[startKey];
-              delete state[incompleteKey];
             }
-            state[readyKey] = new Date().toISOString();
           }
+          if (!after) state[readyKey] = new Date().toISOString();
           state[ds.id] = new Date(Date.parse(state[startKey]) - 60000).toISOString();
           delete state[cursorKey];
           delete state[startKey];

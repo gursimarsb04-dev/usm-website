@@ -1,7 +1,7 @@
 import { answerQuestion } from "../second-brain-slack/answer.ts";
 import { adminClient } from "../second-brain-slack/brain.ts";
 import { answerModel, rewriteQuery } from "../second-brain-slack/llm.ts";
-import { type PriorReply, readSourceMap } from "../second-brain-slack/memory.ts";
+import { type PriorReply, readSourceMap, requiresDirector } from "../second-brain-slack/memory.ts";
 import { redactPII } from "../second-brain-slack/pii.ts";
 import { SITE_ORIGIN } from "../second-brain-slack/prompt.ts";
 import { isReferential, routeWorkflow } from "../second-brain-slack/text.ts";
@@ -36,7 +36,7 @@ export async function portalAsk(body: TurnInput, db: AgentDb): Promise<Response 
   const { question, pageContext } = splitPortalQuestion(body.question);
   const client = adminClient();
   const ctx = new ToolContext(1);
-  ctx.allowRecords = profile.role !== "sevadaar";
+  ctx.isDirector = profile.role !== "sevadaar";
   const run = await db.startRun({
     profile_id: profile.id,
     trigger: "portal",
@@ -63,7 +63,7 @@ export async function portalAsk(body: TurnInput, db: AgentDb): Promise<Response 
       .eq("profile_id", profile.id).eq("thread_ts", body.threadTs).eq("trigger", "portal")
       .eq("runtime", "legacy").eq("status", "done").order("created_at", { ascending: false }).limit(3);
     const priorReplies: PriorReply[] = (data ?? [])
-      .filter((r) => ctx.allowRecords || !readSourceMap(r.sources).some((e) => e.kind === "record"))
+      .filter((r) => ctx.isDirector || !readSourceMap(r.sources).some(requiresDirector))
       .map((r) => ({
         title: splitPortalQuestion(r.question).question,
         content: r.answer_preview,

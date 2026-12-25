@@ -12,6 +12,7 @@ import {
   maxIndex,
   offsetRows,
   type PriorReply,
+  requiresDirector,
   resolveCitations,
   sourceMapFromRows,
   sourcesFromMap,
@@ -38,7 +39,7 @@ export async function answerQuestion(args: {
   const { question, searchQuery, priorReplies, workflow, discovery = false } = args;
   const ctx = args.ctx ?? new ToolContext(1);
   const saved = threadSources(priorReplies);
-  const prior = saved.filter((e) => ctx.allowRecords || e.kind !== "record");
+  const prior = saved.filter((e) => ctx.isDirector || !requiresDirector(e));
   ctx.nextIndex = maxIndex(saved) + 1;
   const drive = googleConfigured();
   const memory = priorReplies.length ? [{ ...priorReplies[0], sources: prior }] : [];
@@ -47,7 +48,7 @@ export async function answerQuestion(args: {
 
   // Always cross-check this event against both independently maintained sources.
   if (!resolved && asksAbout13HacksAttendance(searchQuery)) {
-    if (ctx.allowRecords) {
+    if (ctx.isDirector) {
       ctx.transcript.push(
         (await executeTool("query_records", { dataset: "assets", operation: "list", search: "13Hacks" }, ctx)).content,
       );
@@ -107,6 +108,11 @@ export async function answerQuestion(args: {
     }
   }
   const cited = citationMap(all, raw.body, raw.sources_used);
+  for (const entry of cited) {
+    if (!entry.coverageNote) continue;
+    if (!raw.body.includes(entry.coverageNote)) raw.body += "\n\n" + entry.coverageNote + " [" + entry.index + "]";
+    raw.needs_director_confirmation = true;
+  }
   const sources = sourcesFromMap(cited, cited.map((e) => e.index), 0);
   // Keep recent citations through intervening questions, even ones with no citations.
   const ids = new Set(cited.map((e) => e.index));
