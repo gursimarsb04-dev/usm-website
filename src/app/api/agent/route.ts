@@ -5,7 +5,8 @@ import { badRequest, requirePortal } from '@/lib/portal-api';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
-// POST { question, mode?: 'ask' | 'notes', conversation, page? }
+// POST { question, mode?: 'ask' | 'notes', conversation, page?, context? }
+// `context` is a short text of what the page shows; it travels inside the question, so the usm-agent call is unchanged.
 // Runs the agent as the signed-in person (usm-agent sync mode). Staff only. When the agent is off,
 // over budget or not set up, answers { off: true, reason } so the page can say so.
 export async function POST(req: Request) {
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
   const mode: AskMode = b.mode === 'notes' ? 'notes' : 'ask';
   const conv = conversationId(b.conversation);
   if (!conv) return badRequest('Missing conversation');
-  const built = buildQuestion(mode, b.question, safePage(b.page));
+  const built = buildQuestion(mode, b.question, safePage(b.page), b.context);
   if (!built.ok) return badRequest(built.error);
 
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -4,6 +4,8 @@ import DashboardRenderer from '@/components/dashboard/DashboardRenderer';
 import PageHeader from '@/components/dashboard/PageHeader';
 import Panel from '@/components/dashboard/Panel';
 import { DashboardStatusActions, RevokeLinkButton, ShareLinkForm } from '@/components/portal/DashboardControls';
+import { AskPageContext } from '@/components/portal/AskUsm';
+import { metricsContext } from '@/lib/metrics-context';
 import { fmtDate } from '@/lib/dashboard';
 import { metricKeys, opsDimLabels } from '@/lib/dashboard-labels';
 import { DASHBOARD_AUDIENCES, isSlug, needsApproval } from '@/lib/dashboard-slug';
@@ -37,6 +39,7 @@ export default async function DashboardPage({ params }: { params: { slug: string
   const shareable = ['funder', 'public'].includes(d.audience) && d.status === 'published';
   return (
     <>
+      <AskPageContext label="this dashboard's numbers" text={`Dashboard "${d.title}":\n${metricsContext(v.spec, bundle, labels)}`} />
       <PageHeader
         eyebrow={`Dashboard · ${DASHBOARD_AUDIENCES.find((a) => a.key === d.audience)?.label ?? d.audience}`}
         title={d.title}

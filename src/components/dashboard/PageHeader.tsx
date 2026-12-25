@@ -16,7 +16,7 @@ export default function PageHeader({
           <p className="text-xs text-brand font-semibold">{eyebrow}</p>
         )}
         <h1 className="font-display text-3xl font-bold text-teal mt-1">{title}</h1>
-        {description && <p className="mt-2 max-w-2xl text-sm text-teal-soft">{description}</p>}
+        {description && <p className="mt-2 max-w-2xl text-sm text-muted">{description}</p>}
       </div>
       {actions}
     </header>

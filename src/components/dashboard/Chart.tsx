@@ -26,8 +26,8 @@ export function BarList({ points }: { points: Point[] }) {
   );
 }
 
-/** Line over periods; the last point is labelled, every point has a hover title. */
-export function TrendLine({ points, height = 110 }: { points: Point[]; height?: number }) {
+/** Line over periods; the last point is labelled, every point has a hover title. `target` draws a dashed reference line. */
+export function TrendLine({ points, height = 110, target }: { points: Point[]; height?: number; target?: { value: number; label: string } }) {
   const W = 320;
   const H = height;
   const padX = 8;
@@ -35,14 +35,15 @@ export function TrendLine({ points, height = 110 }: { points: Point[]; height?: 
   const padBottom = 8;
   const vals = points.map((p) => p.value).filter((v): v is number => v !== null);
   if (!vals.length) return <p className="text-sm text-teal-soft">No values yet.</p>;
-  const max = Math.max(...vals);
+  const max = Math.max(...vals, ...(target ? [target.value * 1.1] : []));
   const min = Math.min(0, ...vals);
   const span = max - min || 1;
   const step = points.length > 1 ? (W - padX * 2) / (points.length - 1) : 0;
+  const yOf = (v: number) => padTop + (1 - (v - min) / span) * (H - padTop - padBottom);
   const xy = points.map((p, i) => ({
     ...p,
     x: padX + (points.length > 1 ? i * step : (W - padX * 2) / 2),
-    y: p.value === null ? null : padTop + (1 - (p.value - min) / span) * (H - padTop - padBottom),
+    y: p.value === null ? null : yOf(p.value),
   }));
   const path = xy
     .filter((p) => p.y !== null)
@@ -56,6 +57,11 @@ export function TrendLine({ points, height = 110 }: { points: Point[]; height?: 
       </p>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-1 w-full" role="img" aria-label={`Trend, latest ${last.label}: ${last.display}`}>
         <line x1={padX} x2={W - padX} y1={H - padBottom} y2={H - padBottom} className="stroke-teal/15" strokeWidth={1} />
+        {target && (
+          <line x1={padX} x2={W - padX} y1={yOf(target.value)} y2={yOf(target.value)} className="stroke-muted" strokeWidth={1.5} strokeDasharray="5 4">
+            <title>{target.label}</title>
+          </line>
+        )}
         <path d={path} fill="none" className="stroke-brand" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {xy.map((p) =>
           p.y === null ? null : (
@@ -73,6 +79,7 @@ export function TrendLine({ points, height = 110 }: { points: Point[]; height?: 
         <span>{points[0].label}</span>
         {points.length > 1 && <span>{points[points.length - 1].label}</span>}
       </figcaption>
+      {target && <p className="mt-1 text-xs text-muted">Dashed line: {target.label}</p>}
     </figure>
   );
 }

@@ -6,5 +6,5 @@ export default async function PortalHome() {
   if (ctx.status !== 'ok') return null;
   if (ctx.role === 'ssa_leader') redirect('/portal/chapter');
   if (ctx.role === 'sevadaar') redirect('/portal/me');
-  redirect('/portal/inbox');
+  redirect('/portal/drafts');
 }

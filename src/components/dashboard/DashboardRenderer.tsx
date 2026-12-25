@@ -6,6 +6,7 @@ import Badge from './Badge';
 import RowActionButton from './RowActionButton';
 import { BarList, TrendLine, type Point } from './Chart';
 import {
+  asOfDate,
   breakdown,
   pickPeriod,
   series,
@@ -112,7 +113,9 @@ function WidgetPanel({
   const period = pickPeriod(rows, w);
   const head = period ? totalRow(rows, period, w.where) : null;
   const trust = trustOf({ row: head ?? rows[0] ?? null, freshnessHours: def.freshness_hours, verifiedValue: period ? verified?.get(period) : undefined, now });
-  const asOf = (head ?? rows[0])?.computed_at;
+  const asOfRow = head ?? rows[0];
+  const asOf = asOfRow ? asOfDate(asOfRow) : undefined;
+  const targetLabel = w.target === undefined ? '' : `${fmtValue(w.target, unit)}${w.target_label ? ` ${w.target_label}` : ''}`;
 
   let body: React.ReactNode;
   let shown: SnapshotRow[] = [];
@@ -120,11 +123,19 @@ function WidgetPanel({
     body = <p className="text-sm text-teal-soft">No data yet.</p>;
   } else if (w.type === 'stat') {
     shown = head ? [head] : [];
-    body = <p className="font-display text-3xl font-bold text-teal">{fmtValue(head?.value, unit)}</p>;
+    const v = head?.value ?? null;
+    body = (
+      <>
+        <p className="font-display text-3xl font-bold tabular-nums text-teal">{fmtValue(v, unit)}</p>
+        {w.target !== undefined && v !== null && (
+          <p className="mt-2"><Badge tone={v < w.target ? 'bad' : 'good'}>{v < w.target ? 'Below' : 'At or above'} {targetLabel}</Badge></p>
+        )}
+      </>
+    );
   } else if (w.type === 'trend') {
     const s = series(rows, w);
     shown = rows.filter((r) => s.some((p) => p.period === r.period) && totalRow(rows, r.period, w.where) === r);
-    body = <TrendLine points={s.map((p) => ({ label: fmtPeriod(p.period), value: p.value, display: fmtValue(p.value, unit) }))} />;
+    body = <TrendLine points={s.map((p) => ({ label: fmtPeriod(p.period), value: p.value, display: fmtValue(p.value, unit) }))} target={w.target === undefined ? undefined : { value: w.target, label: targetLabel }} />;
   } else {
     const by = w.by as string;
     let list = breakdown(rows, period, by, w.where);
@@ -177,6 +188,7 @@ function WidgetPanel({
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
         {period && <span>{fmtPeriod(period)}</span>}
         {asOf && <span>as of {fmtAsOf(asOf)}</span>}
+        {showLineage && typeof asOfRow?.source_ref?.source === 'string' && <span>Source: {asOfRow.source_ref.source}</span>}
         {w.hint && <span>{w.hint}</span>}
         {csvBase && (
           <a href={`${csvBase}/${def.key}/csv`} className="underline hover:text-brand">
@@ -221,6 +233,7 @@ function WidgetPanel({
 /** Short human summary of a snapshot's source_ref (sheet ranges, tables, rules). */
 function lineage(ref: Record<string, unknown>): string {
   const parts: string[] = [];
+  if (typeof ref.source === 'string') parts.push(ref.source);
   if (typeof ref.sheet === 'string') parts.push(`sheet "${ref.sheet}"${typeof ref.tab === 'string' ? `, tab "${ref.tab}"` : ''}`);
   if (ref.ranges && typeof ref.ranges === 'object') {
     const r = Object.entries(ref.ranges as Record<string, string>).map(([tab, rows]) => `${tab} ${rows}`);

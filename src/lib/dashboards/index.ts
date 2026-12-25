@@ -1,6 +1,6 @@
 // Built-in dashboards. Code templates, validated at build time by the spec test.
 // Custom and agent-built dashboards are rows in public.dashboards with the same shape.
-import type { DashboardSpec } from '../dashboard-spec';
+import type { DashboardSpec, Widget } from '../dashboard-spec';
 
 export const OPS_DASHBOARD: DashboardSpec = {
   version: 1,
@@ -47,6 +47,54 @@ export function chapterDashboard(ssaId: string): DashboardSpec {
   };
 }
 
+/** Google asks Ad Grants accounts to keep at least this click-through rate every month, in percent. */
+export const AD_GRANTS_CTR_FLOOR = 5;
+
+/**
+ * /portal/dashboards/marketing, one section per question. Posts shipped and top posts are drawn by
+ * the page itself: they are read live from Notion, not from metric_snapshots.
+ */
+export const MARKETING_SECTIONS: { key: 'signups' | 'registrations' | 'ads'; title: string; widgets: Widget[] }[] = [
+  {
+    key: 'signups',
+    title: 'Where do email signups come from?',
+    widgets: [
+      { type: 'stat', metric: 'email_signups', period: 'last-30d', title: 'New signups' },
+      { type: 'stat', metric: 'email_signups', period: 'all', title: 'All signups' },
+      { type: 'bar', metric: 'email_signups', by: 'source', period: 'last-30d', title: 'By form, last 30 days' },
+      { type: 'trend', metric: 'email_signups', grain: 'month', limit: 12, title: 'By month', hint: 'The latest month is not over yet' },
+      { type: 'bar', metric: 'email_signups', by: 'source', period: 'all', title: 'By form, all time' },
+    ],
+  },
+  {
+    key: 'registrations',
+    title: 'Are people registering for events?',
+    widgets: [
+      { type: 'stat', metric: 'event_registrations', period: 'last-30d', title: 'Confirmed', hint: 'Paid or free' },
+      { type: 'stat', metric: 'event_registrations', period: 'all', title: 'Confirmed, all events' },
+      { type: 'list', metric: 'event_registrations', by: 'payment_status', period: 'all', title: 'Every registration by status' },
+      { type: 'bar', metric: 'event_registrations', by: 'event_slug', period: 'all', title: 'Confirmed by event', span: 4 },
+    ],
+  },
+  {
+    key: 'ads',
+    title: 'Is the Google Ad Grants account safe?',
+    widgets: [
+      { type: 'stat', metric: 'ad_grants_ctr', grain: 'month', title: 'Click-through rate, latest month', target: AD_GRANTS_CTR_FLOOR, target_label: 'floor' },
+      { type: 'trend', metric: 'ad_grants_ctr', grain: 'month', limit: 12, title: 'Click-through rate by month', target: AD_GRANTS_CTR_FLOOR, target_label: 'monthly floor from Google', span: 3 },
+      { type: 'stat', metric: 'ad_grants_conversions_30d', period: 'last-30d', title: 'Conversions', span: 2 },
+      { type: 'stat', metric: 'ad_grants_spend_30d', period: 'last-30d', title: 'Spend', span: 2 },
+    ],
+  },
+];
+
+export const MARKETING_DASHBOARD: DashboardSpec = {
+  version: 1,
+  title: 'Marketing',
+  description: 'What we shipped, what worked, who signed up, and whether the ads account is healthy.',
+  widgets: MARKETING_SECTIONS.flatMap((s) => s.widgets),
+};
+
 /** Public numbers only (public_safe metrics, read through the public_metrics view). */
 export const IMPACT_METRICS = [
   { metric: 'active_chapters', grain: 'school_year' as const, label: 'SSAs in the network' },
@@ -54,4 +102,4 @@ export const IMPACT_METRICS = [
   { metric: 'students_reached', grain: 'school_year' as const, label: 'Students reached this school year' },
 ];
 
-export const BUILTIN_DASHBOARDS = { ops: OPS_DASHBOARD, chapter: chapterDashboard('00000000-0000-4000-8000-000000000000') } as const;
+export const BUILTIN_DASHBOARDS = { ops: OPS_DASHBOARD, marketing: MARKETING_DASHBOARD, chapter: chapterDashboard('00000000-0000-4000-8000-000000000000') } as const;

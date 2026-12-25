@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-type Action = 'approve' | 'reject' | 'revert' | 'sikhi_signoff';
+type Action = 'approve' | 'reject' | 'revert' | 'sikhi_signoff' | 'mark_live';
 
 // Buttons for one row of the unified approvals queue. The server (RPCs in migration 021) decides who may
 // do what; these only hide buttons that can't apply to the row's state.
@@ -12,12 +12,15 @@ export default function ApprovalActions({
   status,
   isDirector,
   needsSignoff,
+  canMarkLive = false,
 }: {
   id: string;
   kind: string;
   status: string;
   isDirector: boolean;
   needsSignoff: boolean;
+  /** An approved Slack website update that someone still has to put on the site by hand. */
+  canMarkLive?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -56,7 +59,12 @@ export default function ApprovalActions({
           </button>
         </>
       )}
-      {isDirector && status === 'applied' && kind !== 'staged_update' && (
+      {isDirector && canMarkLive && (
+        <button type="button" disabled={busy || needsSignoff} title={needsSignoff ? 'Needs Sikhi review sign-off first' : undefined} onClick={() => act('mark_live')} className={`${btn} bg-teal text-white`}>
+          Mark as live
+        </button>
+      )}
+      {isDirector && status === 'applied' && kind !== 'staged_update' && kind !== 'content_post' && (
         <button type="button" disabled={busy} onClick={() => act('revert')} className={`${btn} border border-amber-500/40 text-amber-800`}>
           Revert
         </button>

@@ -3,6 +3,8 @@ import Badge from '@/components/dashboard/Badge';
 import PageHeader from '@/components/dashboard/PageHeader';
 import Panel from '@/components/dashboard/Panel';
 import DashboardRenderer from '@/components/dashboard/DashboardRenderer';
+import { AskPageContext } from '@/components/portal/AskUsm';
+import { metricsContext } from '@/lib/metrics-context';
 import { OPS_DASHBOARD } from '@/lib/dashboards';
 import { metricKeys, opsDimLabels } from '@/lib/dashboard-labels';
 import { loadMetrics } from '@/lib/metrics-data';
@@ -71,6 +73,7 @@ export default async function CommandPage() {
 
   return (
     <>
+      <AskPageContext label="the operations numbers" text={`Operations dashboard:\n${metricsContext(OPS_DASHBOARD, bundle, labels)}`} />
       <PageHeader
         eyebrow="Command"
         title="Command center"

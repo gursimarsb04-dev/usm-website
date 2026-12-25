@@ -6,6 +6,8 @@ import { okPortal, portalDb, safeQuery } from '@/lib/portal';
 import { redirect } from 'next/navigation';
 import DashboardRenderer from '@/components/dashboard/DashboardRenderer';
 import type { DashboardSpec } from '@/lib/dashboard-spec';
+import { AskPageContext } from '@/components/portal/AskUsm';
+import { metricsContext } from '@/lib/metrics-context';
 import { opsDimLabels } from '@/lib/dashboard-labels';
 import { loadMetrics } from '@/lib/metrics-data';
 
@@ -30,6 +32,7 @@ export default async function ChaptersPage() {
   ]);
   return (
     <>
+      <AskPageContext label="chapter health" text={`Chapter health:\n${metricsContext(HEALTH, health, labels)}`} />
       <PageHeader
         eyebrow="Chapters"
         title="SSA network"

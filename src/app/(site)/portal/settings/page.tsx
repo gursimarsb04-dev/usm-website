@@ -1,9 +1,27 @@
-
+import Link from 'next/link';
 import PageHeader from '@/components/dashboard/PageHeader';
 import Panel from '@/components/dashboard/Panel';
 import Badge from '@/components/dashboard/Badge';
 import EmptyState from '@/components/EmptyState';
 import { okPortal, portalDb, safeQuery } from '@/lib/portal';
+
+// Working pages that are not in the director's menu, because they have no data yet or are only
+// needed now and then.
+const MORE_TOOLS: { href: string; title: string; body: string }[] = [
+  { href: '/portal/signups', title: 'Sign-ups', body: 'Network and program forms from the website' },
+  { href: '/portal/admin', title: 'Admin', body: 'Chapters, applications, subscribers, alerts and the agent' },
+  { href: '/portal/inbox', title: 'Inbox', body: 'Help requests, deadlines and overdue tasks' },
+  { href: '/portal/help', title: 'Help requests', body: 'What chapters asked for' },
+  { href: '/portal/me', title: 'My week', body: 'Your tasks and deadlines' },
+  { href: '/portal/projects', title: 'Projects', body: 'Tasks on a board, list or calendar' },
+  { href: '/portal/playbooks', title: 'Playbooks', body: 'Repeatable checklists' },
+  { href: '/portal/people', title: 'People', body: 'Contacts and history' },
+  { href: '/portal/orgs', title: 'Organizations', body: 'Funders, schools and partners' },
+  { href: '/portal/pipelines', title: 'Pipelines', body: 'Relationships and grants by stage' },
+  { href: '/portal/setup', title: 'Data sources', body: 'Sheets and Notion databases the portal reads' },
+  { href: '/portal/resources', title: 'Resources', body: 'SOPs and documents' },
+  { href: '/portal/start', title: 'Start here', body: 'First-week guide and where things live' },
+];
 
 export default async function SettingsPage() {
   const ctx = await okPortal(['director', 'sevadaar']);
@@ -18,7 +36,21 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Settings" title="Settings" description="People, site copy, and integrations." />
+      <PageHeader title="Settings" description="People, integrations and the tools that are not in the menu." />
+      {ctx.role === 'director' && (
+        <Panel className="mt-6" title="More tools">
+          <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+            {MORE_TOOLS.map((t) => (
+              <li key={t.href}>
+                <Link href={t.href} className="block border-b border-rule py-3 hover:text-brand">
+                  <span className="font-semibold text-teal">{t.title}</span>
+                  <span className="block text-sm text-muted">{t.body}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       {ctx.role === 'director' && (
         <Panel className="mt-6" title="People & roles">
           <EmptyState
@@ -42,7 +74,7 @@ export default async function SettingsPage() {
       </Panel>
       <Panel className="mt-6" title="Integrations">
         <p className="mb-4 text-sm text-teal-soft">
-          Mailchimp sync and Google Ads stay out of the main nav until connected. Slack digest is Phase 2.
+          What the portal is connected to. Google Ads numbers are entered by hand for now; see the marketing dashboard.
         </p>
         <ul className="divide-y divide-teal/10">
           {(integrations.length ? integrations : [

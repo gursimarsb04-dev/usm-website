@@ -1,6 +1,7 @@
 // Website unit tests (pure modules only). Run: scripts/web-test.sh
 import { assert, assertEquals } from 'jsr:@std/assert@1';
 import {
+  asOfDate,
   breakdown,
   grainOf,
   periodSortKey,
@@ -11,7 +12,9 @@ import {
   validateSpec,
   type SnapshotRow,
 } from '../../src/lib/dashboard-spec.ts';
-import { BUILTIN_DASHBOARDS, OPS_DASHBOARD } from '../../src/lib/dashboards/index.ts';
+import { BUILTIN_DASHBOARDS, MARKETING_DASHBOARD, OPS_DASHBOARD } from '../../src/lib/dashboards/index.ts';
+import { metricsContext } from '../../src/lib/metrics-context.ts';
+import { fmtAsOf, fmtPeriod, fmtValue } from '../../src/lib/metrics-format.ts';
 import manifest from '../../metrics/manifest.json' with { type: 'json' };
 
 const KNOWN = (manifest as { metrics: { key: string }[] }).metrics.map((m) => m.key);
@@ -77,10 +80,10 @@ Deno.test('trust badges', () => {
   assertEquals(trustOf({ row: { ...r, source_ref: { error: 'boom' } }, freshnessHours: 24, now }), 'error');
 });
 
-Deno.test('ops dashboard covers every director SQL metric', () => {
-  const used = new Set(OPS_DASHBOARD.widgets.map((w) => w.metric));
+Deno.test('every director SQL metric is on a built-in dashboard', () => {
+  const used = new Set([...OPS_DASHBOARD.widgets, ...MARKETING_DASHBOARD.widgets].map((w) => w.metric));
   for (const m of (manifest as { metrics: { key: string; source_kind: string; audience: string }[] }).metrics) {
-    if (m.source_kind === 'sql' && m.audience === 'director') assert(used.has(m.key), `${m.key} not on the ops dashboard`);
+    if (m.source_kind === 'sql' && m.audience === 'director') assert(used.has(m.key), `${m.key} not on a built-in dashboard`);
   }
 });
 
@@ -108,4 +111,34 @@ Deno.test('row_href and action are validated', () => {
 
 Deno.test('built-in ops dashboard includes the gap lists', () => {
   assertEquals(OPS_DASHBOARD.widgets.filter((w) => w.type === 'gap_list').length, 3);
+});
+
+Deno.test('hand-entered numbers age from their own as-of date, not the hourly refresh', () => {
+  const now = Date.parse('2026-12-25T12:00:00Z');
+  const r = { ...row('2026-12', 3.54), computed_at: '2026-12-25T11:07:00Z', source_ref: { as_of: '2026-12-19' } };
+  assertEquals(asOfDate(r), '2026-12-19');
+  assertEquals(trustOf({ row: r, freshnessHours: 48, now }), 'stale');
+  assertEquals(trustOf({ row: r, freshnessHours: 840, now }), 'fresh');
+  assertEquals(fmtAsOf('2026-12-19'), 'Dec 19, 2026');
+});
+
+Deno.test('percent, cents and months read plainly', () => {
+  assertEquals([fmtValue(3.46, 'percent'), fmtValue(19.61, 'usd'), fmtValue(150, 'usd')], ['3.46%', '$19.61', '$150']);
+  assertEquals([fmtPeriod('2026-11'), fmtPeriod('2025-26'), fmtPeriod('last-30d')], ['Nov 2026', '2025-26', 'last 30 days']);
+});
+
+Deno.test('a widget target must be a number', () => {
+  const spec = (target: unknown) => ({ version: 1, title: 'T', widgets: [{ type: 'stat', metric: 'x', target }] });
+  assertEquals([validateSpec(spec(5)).ok, validateSpec(spec('5')).ok], [true, false]);
+});
+
+Deno.test('page context for Ask USM carries value, period, as-of date, source and target', () => {
+  const text = metricsContext(
+    { version: 1, title: 'T', widgets: [{ type: 'stat', metric: 'ctr', grain: 'month', title: 'CTR', target: 5 }, { type: 'stat', metric: 'gone' }] },
+    {
+      defs: new Map([['ctr', { label: 'CTR', unit: 'percent' }]]),
+      rows: new Map([['ctr', [{ ...row('2026-12', 3.54), source_ref: { as_of: '2026-12-19', source: 'Audit' } }]]]),
+    },
+  );
+  assertEquals(text, '- CTR: 3.54% [target: at least 5%] (Dec 2026, as of Dec 19, 2026, source: Audit)');
 });

@@ -267,3 +267,25 @@ Add `role_assignments` rows (for example `grant_lead`) so steps are assigned aut
   - `share_links` stores only the token's SHA-256, with a maximum life of 180 days, revocation, and a view log.
   - `/share/[token]` uses the service role through `open_share_link()` and shows only public_safe metrics or the metrics listed on the link. It has no CSV, lineage, row links or actions.
 - **Onboarding:** `/portal/start` gives a first-week checklist per role and lists `source_registry`.
+
+## Drafts, marketing dashboard and Ask USM: `032` + `usm-marketing/posts`
+
+- **`/portal/drafts`** is the director's landing page. It reads and writes the Notion Content Calendar through `POST /functions/v1/usm-marketing/posts` (`functions/usm-marketing/posts.ts`), because `NOTION_API_KEY` exists only as a function secret.
+  - The portal sends the person's own access token. The function checks it with the auth API, then their profile. The function must stay deployed with `--no-verify-jwt` (cron and Slack use it too).
+  - Directors can do everything except approve a post marked **Needs Sikhi review**. People in `approval_reviewers` can approve or send back those posts, and see only those unless they are also directors.
+  - Allowed moves: Idea/Draft to Approved to Scheduled to Posted, back to Draft with a note, or Dropped. A Sikhi-gated post whose copy is edited after approval goes back to Draft.
+  - Each change adds an `activity` row (`subject_type = 'content_post'`, `subject_id` = the Notion page id). Approve and request changes also add a decided `approvals` row (`kind = 'content_post'`), shown in the `/portal/review` history.
+- **`/portal/dashboards/marketing`** draws `MARKETING_SECTIONS` (`src/lib/dashboards`) from `metric_snapshots`. Posts shipped and top posts are read live from Notion.
+- **`ad_grants_metrics`** is typed in by hand. To add a month, or to replace the December 1 to 18 row once the month closes:
+
+```sql
+insert into public.ad_grants_metrics (kind, period_start, period_end, clicks, impressions, source, as_of)
+values ('month', '2026-12-01', '2026-12-31', <clicks>, <impressions>, '<where the numbers came from>', '<date read>')
+on conflict (org_id, kind, period_start) do update set period_end = excluded.period_end, clicks = excluded.clicks,
+  impressions = excluded.impressions, source = excluded.source, as_of = excluded.as_of;
+```
+
+- **Ask USM panel** (`src/components/portal/AskUsm.tsx`) is on every staff page and sends what the page shows inside the question, after the line `(Asked from the portal page ...)`. The `usm-agent` request has the same fields as before.
+- **Website updates staged in Slack** appear in `/portal/review`. Approving one queues it; **Mark as live** closes it after someone changes the site.
+
+**Go live:** apply `032_ad_grants_metrics.sql`, then deploy `usm-marketing`. Name a Sikhi reviewer (see `approval_reviewers` above) so gated posts can be approved.
